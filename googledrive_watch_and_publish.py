@@ -22,7 +22,7 @@ import sys
 from datetime import date, datetime
 
 from google_drive_client import DriveError, baixar_arquivo, listar_arquivos_pasta, servico_drive
-from parsing import parse_conteudo
+from parsing import Entrega, parse_conteudo
 from route_optimizer import otimizar_todas
 from site_generator import gerar_site
 
@@ -79,23 +79,72 @@ def _publicar_no_git(repo_dir: str, caminho_estado: str, mensagem: str) -> None:
     log("Publicado no GitHub Pages.")
 
 
-def processar_item(
-    item: dict, servico, repo_dir: str, origem_lat: float, origem_lon: float,
-    estado: dict, caminho_estado: str, chave: str, marca_atual: str,
+def _parte_do_dia(nome_arquivo: str) -> str:
+    """Identifica a parte do dia pelo nome, sem a data nem o " (1)" das
+    copias: "rastro_rotas2_23-12-2026 (1).txt" -> "rastro_rotas2"."""
+    base = _DATA_NO_NOME_RE.sub("", os.path.splitext(nome_arquivo.lower())[0])
+    return re.sub(r"\s*\(\d+\)\s*$", "", base).strip(" _-")
+
+
+def partes_do_dia(itens: list[dict]) -> list[dict]:
+    """O PathFind pode exportar o mesmo dia em mais de um arquivo
+    (rastro_rotas_..., rastro_rotas2_...). Devolve um arquivo por parte,
+    ficando com o mais recente quando a mesma parte foi enviada de novo."""
+    partes: dict[str, dict] = {}
+    for item in itens:
+        parte = _parte_do_dia(item["name"])
+        if parte not in partes or item.get("modifiedTime", "") > partes[parte].get("modifiedTime", ""):
+            partes[parte] = item
+    return [partes[p] for p in sorted(partes)]
+
+
+def juntar_rotas(partes: list[dict[str, list[Entrega]]]) -> dict[str, list[Entrega]]:
+    """Soma as rotas das partes do dia. Entrega repetida entra uma vez so';
+    mesmo codigo de rota com outro veiculo/motorista vira rota separada."""
+    def chave(e: Entrega) -> tuple[str, str]:
+        return e.pedido_num, e.codigo_cliente
+
+    total: dict[str, list[Entrega]] = {}
+    for rotas in partes:
+        for rota, entregas in rotas.items():
+            dono = (entregas[0].veiculo, entregas[0].motorista_nome)
+            codigo, n = rota, 1
+            while codigo in total and (total[codigo][0].veiculo, total[codigo][0].motorista_nome) != dono:
+                n += 1
+                codigo = f"{rota}-{n}"
+            existentes = total.setdefault(codigo, [])
+            vistas = {chave(e) for e in existentes}
+            existentes += [e for e in entregas if chave(e) not in vistas]
+    return total
+
+
+def _marca(item: dict) -> str:
+    # md5Checksum muda toda vez que o conteudo do arquivo e' alterado --
+    # usamos isso (em vez de data de modificacao) pra saber se ja
+    # processamos essa versao exata do arquivo.
+    return item.get("md5Checksum") or item.get("modifiedTime", "")
+
+
+def processar_dia(
+    data_ref: date, itens: list[dict], servico, repo_dir: str, origem_lat: float, origem_lon: float,
+    estado: dict, caminho_estado: str,
 ) -> bool:
-    """Processa um arquivo e publica no git. Devolve True se processou de
-    verdade (usado pra decidir se atualiza o estado la' fora)."""
-    nome_arquivo = item["name"]
-    data_ref = _data_do_nome(nome_arquivo)
-    log(f"Processando {nome_arquivo} (data de referencia: {data_ref.strftime('%d/%m/%Y')}) ...")
+    """Processa todos os arquivos de um dia, juntos, e publica no git (cada
+    geracao substitui o dia inteiro no site). Devolve True se publicou."""
+    usados = partes_do_dia(itens)
+    nomes = " + ".join(i["name"] for i in usados)
+    log(f"Processando {nomes} (data de referencia: {data_ref.strftime('%d/%m/%Y')}) ...")
 
-    conteudo_bytes = baixar_arquivo(servico, item["id"])
-    texto = conteudo_bytes.decode("latin-1", errors="replace")
-
-    rotas = parse_conteudo(texto)
-    if not rotas:
-        log("  Nenhuma entrega reconhecida nesse arquivo, ignorando.")
-        return False
+    partes = []
+    for item in usados:
+        texto = baixar_arquivo(servico, item["id"]).decode("latin-1", errors="replace")
+        rotas_parte = parse_conteudo(texto)
+        if not rotas_parte:
+            # Melhor manter o que esta' no ar do que publicar o dia pela metade.
+            log(f"  Nenhuma entrega reconhecida em {item['name']}; dia nao publicado.")
+            return False
+        partes.append(rotas_parte)
+    rotas = juntar_rotas(partes)
 
     total = sum(len(v) for v in rotas.values())
     log(f"  {len(rotas)} rota(s) / {total} entrega(s).")
@@ -112,10 +161,11 @@ def processar_item(
             f"so' o historico foi atualizado.")
 
     # Salva o estado ANTES de publicar, pra esse mesmo commit ja' incluir a
-    # marca desse arquivo como processado (ver nota em _publicar_no_git).
-    estado[chave] = marca_atual
+    # marca desses arquivos como processados (ver nota em _publicar_no_git).
+    for item in itens:
+        estado[item["id"]] = _marca(item)
     _salvar_estado(caminho_estado, estado)
-    _publicar_no_git(repo_dir, caminho_estado, f"Atualiza rotas de {data_ref.strftime('%d/%m/%Y')} a partir de {nome_arquivo}")
+    _publicar_no_git(repo_dir, caminho_estado, f"Atualiza rotas de {data_ref.strftime('%d/%m/%Y')} a partir de {nomes}")
     return True
 
 
@@ -140,28 +190,26 @@ def main() -> None:
         sys.exit(f"Erro ao consultar o Google Drive: {exc}")
 
     candidatos = [i for i in itens if PADRAO_NOME.search(i.get("name", ""))]
-    candidatos.sort(key=lambda i: _data_do_nome(i["name"]))
     log(f"{len(candidatos)} arquivo(s) candidato(s) encontrados na pasta.")
 
     caminho_estado = os.path.join(repo_dir, ARQUIVO_ESTADO)
     estado = _carregar_estado(caminho_estado)
 
     algo_processado = False
+    por_dia: dict[date, list[dict]] = {}
     for item in candidatos:
-        chave = item["id"]
-        # md5Checksum muda toda vez que o conteudo do arquivo e' alterado --
-        # usamos isso (em vez de data de modificacao) pra saber se ja
-        # processamos essa versao exata do arquivo.
-        marca_atual = item.get("md5Checksum") or item.get("modifiedTime", "")
-        if estado.get(chave) == marca_atual:
+        por_dia.setdefault(_data_do_nome(item["name"]), []).append(item)
+
+    for data_ref, itens_dia in sorted(por_dia.items()):
+        if all(estado.get(i["id"]) == _marca(i) for i in itens_dia):
             continue
         try:
-            processado = processar_item(
-                item, servico, repo_dir, origem_lat, origem_lon,
-                estado, caminho_estado, chave, marca_atual,
+            processado = processar_dia(
+                data_ref, itens_dia, servico, repo_dir, origem_lat, origem_lon,
+                estado, caminho_estado,
             )
-        except Exception as exc:  # nao derruba o job inteiro por um arquivo ruim
-            log(f"  Erro ao processar {item.get('name')}: {exc}")
+        except Exception as exc:  # nao derruba o job inteiro por um dia ruim
+            log(f"  Erro ao processar {data_ref.strftime('%d/%m/%Y')}: {exc}")
             continue
         if processado:
             algo_processado = True
