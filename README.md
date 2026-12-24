@@ -25,6 +25,27 @@ Quando o dia vem em mais de um arquivo (`rastro_rotas_...` e
 `rastro_rotas2_...`), as rotas são somadas. Se a mesma parte for enviada de
 novo, vale a mais recente.
 
+## Acesso dos motoristas
+
+**Motoristas sem senha:** qualquer pessoa com o link de uma rota consegue ver
+nomes de clientes, endereços e a sequência de entrega. Só o painel do
+supervisor, a administração e a tela do analista pedem senha, e essa senha é
+conferida no navegador: segura o acesso casual, não alguém técnico.
+
+## Excluir e recolocar uma rota
+
+Em `admin.html`, seção "Excluir ou recolocar rotas":
+
+- **Excluir** tira a rota da lista e do link do motorista na hora.
+- Ela **não volta sozinha** quando um arquivo novo do mesmo dia é lido.
+- **Recolocar** devolve a rota, com os dados do último arquivo processado.
+- Para só trocar os dados de uma rota, não precisa excluir: basta o arquivo
+  novo do dia.
+
+A marcação fica no Firestore (coleção `ajustes_rotas`, documento
+`<data>_excluida_<placa-motorista>`). Ela esconde a rota nas telas; o arquivo
+HTML continua no repositório.
+
 ## Configuração — passo a passo
 
 ### 1. Conta de serviço no Google Cloud (já feito)
