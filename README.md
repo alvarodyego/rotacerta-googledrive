@@ -21,6 +21,10 @@ GitHub Actions (roda na nuvem, a cada 15 min, de graça)
    -> GitHub Pages atualiza o site sozinho
 ```
 
+Quando o dia vem em mais de um arquivo (`rastro_rotas_...` e
+`rastro_rotas2_...`), as rotas são somadas. Se a mesma parte for enviada de
+novo, vale a mais recente.
+
 ## Acesso dos motoristas
 
 **Motoristas sem senha:** qualquer pessoa com o link de uma rota consegue ver
