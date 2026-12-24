@@ -58,140 +58,214 @@ NUMERO_MOTORISTA_MIN = 720
 NUMERO_MOTORISTA_MAX = 731
 
 _ESTILO = """
-:root { --azul: #1f4e78; --azul-claro: #eaf1f8; --texto: #1a1a1a; --borda: #d9dfe6; }
+:root {
+  --verde: #0a6b41; --verde-escuro: #07502f; --verde-claro: #e8f3ed;
+  --texto: #17211c; --texto-2: #55625b; --fundo: #f3f5f4; --cartao: #fff; --borda: #dfe5e2;
+  --entregue: #15803d; --devolucao: #c81e1e; --fechado: #a16207; --aviso: #c2410c; --pendente: #64748b;
+  --raio: 12px;
+}
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: var(--texto); background: #f4f6f8; -webkit-tap-highlight-color: transparent; animation: entrada 0.15s ease-out; }
-@keyframes entrada { from { opacity: 0; } to { opacity: 1; } }
-header { background: var(--azul); color: #fff; padding: 12px 16px; }
-header h1 { margin: 0; font-size: 1.1rem; }
-header .marca { font-size: 0.75rem; opacity: 0.9; margin-top: 3px; }
-header .sub { font-size: 0.72rem; opacity: 0.75; margin-top: 2px; }
-.filtro-data { display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--borda); flex-wrap: wrap; }
-.filtro-data label { font-size: 0.85rem; }
-.filtro-data select { font-size: 1rem; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--borda); flex: 1; min-width: 160px; }
-.filtro-data select.compacta { flex: 0 1 100px; min-width: 90px; }
-.filtro-data a { font-size: 0.8rem; color: var(--azul); text-decoration: none; white-space: nowrap; }
-.filtro-motorista { display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--borda); flex-wrap: wrap; }
-.filtro-motorista label { font-size: 0.85rem; }
-.filtro-motorista select { font-size: 1rem; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--borda); flex: 1; min-width: 200px; }
-.mapa-geral-details { background: #fff; border-bottom: 1px solid var(--borda); }
-.mapa-geral-details summary { padding: 12px 16px; font-size: 0.85rem; font-weight: bold; color: var(--azul); cursor: pointer; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 16px; line-height: 1.4; color: var(--texto); background: var(--fundo); -webkit-tap-highlight-color: transparent; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--verde); }
+:focus-visible { outline: 3px solid #7cc4a0; outline-offset: 2px; }
+
+/* topo */
+header { display: flex; align-items: center; gap: 14px; background: #fff; border-bottom: 1px solid var(--borda); padding: 10px 16px; }
+header .topo-logo { flex: none; display: block; line-height: 0; }
+header .topo-logo img { width: 62px; height: auto; }
+header h1 { margin: 0; font-size: 1.15rem; line-height: 1.25; font-weight: 700; }
+header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
+.voltar { display: inline-block; padding: 12px 16px; font-size: 0.9rem; font-weight: 600; text-decoration: none; }
+
+/* filtros */
+.filtro-data, .filtro-motorista { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 16px; background: #fff; }
+.filtro-motorista { padding-top: 0; }
+.filtro-data label, .filtro-motorista label { font-size: 0.85rem; color: var(--texto-2); min-width: 72px; }
+.filtro-data select, .filtro-motorista select { font-size: 1rem; min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; flex: 1 1 200px; min-width: 0; max-width: 420px; }
+.filtro-data select.compacta { flex: 1 1 100px; }
+.filtro-data a { font-size: 0.85rem; font-weight: 600; text-decoration: none; white-space: nowrap; padding: 10px 4px; }
+.link-painel { display: block; max-width: 720px; margin: 0 auto; padding: 12px 16px; font-size: 0.9rem; font-weight: 600; text-align: center; }
+
+@media (max-width: 560px) {
+  .filtro-data label, .filtro-motorista label { flex: 1 1 100%; }
+  .filtro-motorista select { max-width: none; }
+}
+
+/* mapas */
+#mapa { width: 100%; height: 48vh; min-height: 320px; background: #e6ebe8; }
+.mapa-geral-details { background: #fff; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); }
+.mapa-geral-details summary { padding: 13px 16px; font-size: 0.9rem; font-weight: 600; color: var(--verde); cursor: pointer; }
 .mapa-geral { width: 100%; height: 60vh; min-height: 400px; }
-.legenda-motoristas { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 10px 16px; font-size: 0.72rem; }
-.legenda-item { display: flex; align-items: center; gap: 5px; }
-.legenda-cor { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(0,0,0,.2); }
-.aviso-linha-reta { background: #fff3cd; color: #664d03; font-size: 0.75rem; padding: 6px 16px; border-bottom: 1px solid #ffe69c; }
-.aviso-ajuste { background: var(--azul-claro); color: var(--azul); font-size: 0.75rem; padding: 6px 16px; border-bottom: 1px solid var(--borda); }
-.resumo { font-size: 0.72rem; background: var(--azul-claro); display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 10px 12px; border-radius: 8px; margin-top: 4px; }
-.resumo > div { display: flex; flex-direction: column; }
-.resumo span { color: #555; }
-.resumo b { color: var(--azul); font-size: 0.8rem; }
-#mapa { width: 100%; height: 68vh; min-height: 460px; }
-main { max-width: 720px; margin: 0 auto; padding: 0 4px; }
-ol.paradas { list-style: none; margin: 0; padding: 8px; }
-.parada { display: flex; gap: 10px; background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
-.parada .num { background: var(--azul); color: #fff; border-radius: 50%; width: 26px; height: 26px; min-width: 26px; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: bold; align-self: flex-start; }
-.parada .info { flex: 1; }
-.parada .codigo { font-size: 0.68rem; color: #888; font-weight: bold; }
-.parada .cliente { font-weight: bold; font-size: 0.85rem; }
-.parada .endereco { font-size: 0.72rem; color: #444; margin-top: 2px; }
-.parada .meta { font-size: 0.68rem; color: var(--azul); margin-top: 4px; }
-.parada .btn-maps { display: inline-block; margin-top: 8px; padding: 6px 12px; background: var(--azul); color: #fff; border-radius: 6px; text-decoration: none; font-size: 0.78rem; font-weight: bold; }
-.parada .btn-maps:visited { color: #fff; }
-.parada.status-entregue { border-left: 4px solid #1e7e34; }
-.parada.status-devolucao { border-left: 4px solid #c00000; }
-.parada.status-fechado { border-left: 4px solid #b8860b; }
-.parada.tem-mensagem { border: 2px solid #ff6d00; background: #fff8f0; }
-.mensagem-admin { background: #ff6d00; color: #fff; border-radius: 6px; padding: 8px 10px; font-size: 0.78rem; font-weight: bold; margin-top: 6px; }
-.status-botoes { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-.status-btn { flex: 1; min-width: 84px; padding: 6px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: bold; background: #fff; cursor: pointer; text-align: center; }
-.status-btn.entregue { border: 1.5px solid #1e7e34; color: #1e7e34; }
-.status-btn.devolucao { border: 1.5px solid #c00000; color: #c00000; }
-.status-btn.fechado { border: 1.5px solid #b8860b; color: #b8860b; }
-.status-btn.entregue.ativo { background: #1e7e34; color: #fff; }
-.status-btn.devolucao.ativo { background: #c00000; color: #fff; }
-.status-btn.fechado.ativo { background: #b8860b; color: #fff; }
-footer { text-align: center; font-size: 0.72rem; color: #888; padding: 16px; }
-footer a { color: var(--azul); }
-ul.lista-rotas { list-style: none; margin: 0; padding: 12px; max-width: 480px; margin: 0 auto; }
+.legenda-motoristas { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; font-size: 0.8rem; }
+.legenda-item { display: flex; align-items: center; gap: 6px; }
+.legenda-cor { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+
+/* avisos */
+.aviso-linha-reta { background: #fef6dc; color: #6b4e05; font-size: 0.85rem; padding: 10px 16px; }
+.aviso-ajuste { background: var(--verde-claro); color: var(--verde-escuro); font-size: 0.85rem; padding: 10px 16px; }
+.rota-excluida { margin: 16px 0; padding: 14px 16px; background: #fef6dc; color: #6b4e05; border-radius: var(--raio); font-size: 0.95rem; text-align: center; }
+
+main { max-width: 720px; margin: 0 auto; padding: 12px; }
+
+/* rota do motorista */
+ol.paradas { list-style: none; margin: 0; padding: 0; }
+.parada { display: flex; gap: 12px; background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px; margin-bottom: 10px; }
+.parada .num { background: #334155; color: #fff; border-radius: 50%; width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: 700; }
+.parada .info { flex: 1; min-width: 0; }
+.parada .cliente { font-weight: 700; font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.parada .endereco { font-size: 0.9rem; margin-top: 3px; }
+.parada .codigo, .parada .meta { font-size: 0.8rem; color: var(--texto-2); margin-top: 4px; }
+.parada .btn-maps { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 12px; padding: 8px 12px; background: var(--verde); color: #fff; border-radius: 8px; text-decoration: none; font-size: 0.95rem; font-weight: 600; }
+.status-botoes { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 8px; margin-top: 8px; }
+.status-btn { min-height: 46px; padding: 6px 4px; border-radius: 8px; font-size: 0.82rem; line-height: 1.2; font-weight: 600; background: #fff; border: 1px solid currentColor; }
+.status-btn.entregue { color: var(--entregue); }
+.status-btn.devolucao { color: var(--devolucao); }
+.status-btn.fechado { color: var(--fechado); }
+.status-btn.entregue.ativo { background: var(--entregue); border-color: var(--entregue); color: #fff; }
+.status-btn.devolucao.ativo { background: var(--devolucao); border-color: var(--devolucao); color: #fff; }
+.status-btn.fechado.ativo { background: var(--fechado); border-color: var(--fechado); color: #fff; }
+.parada.status-entregue .num { background: var(--entregue); }
+.parada.status-devolucao .num { background: var(--devolucao); }
+.parada.status-fechado .num { background: var(--fechado); }
+.parada.status-entregue { background: #f4faf6; }
+.parada.status-devolucao { background: #fdf5f5; }
+.parada.status-fechado { background: #fdf9ee; }
+.parada.tem-mensagem { border-color: var(--aviso); }
+.mensagem-admin { background: var(--aviso); color: #fff; border-radius: 8px; padding: 10px 12px; font-size: 0.9rem; font-weight: 600; margin-top: 10px; }
+.resumo { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 6px 14px; font-size: 0.85rem; }
+.resumo > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.resumo > div + div { border-top: 1px solid #edf1ef; }
+.resumo span { color: var(--texto-2); }
+.resumo b { font-variant-numeric: tabular-nums; }
+
+/* lista de rotas */
+ul.lista-rotas { list-style: none; margin: 0; padding: 0; }
 ul.lista-rotas li { margin-bottom: 10px; }
-ul.lista-rotas a { display: block; background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 14px 16px; text-decoration: none; color: var(--texto); font-weight: bold; }
-ul.lista-rotas a small { display: block; font-weight: normal; color: #666; margin-top: 4px; }
-.link-painel { display: block; text-align: center; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--borda); font-size: 0.85rem; }
-.painel-rota { background: #fff; border: 1px solid var(--borda); border-radius: 8px; margin: 10px; padding: 12px; }
-.painel-rota h2 { margin: 0 0 8px 0; font-size: 0.95rem; }
-.painel-contagem { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.72rem; font-weight: bold; margin-bottom: 8px; }
-.painel-contagem .c-entregue { color: #1e7e34; }
-.painel-contagem .c-devolucao { color: #c00000; }
-.painel-contagem .c-fechado { color: #b8860b; }
-.painel-contagem .c-pendente { color: #888; }
-.painel-linha { display: flex; justify-content: space-between; gap: 8px; font-size: 0.75rem; padding: 5px 0; border-top: 1px solid #f0f0f0; }
-.painel-linha .p-status { font-weight: bold; white-space: nowrap; }
-.painel-linha.status-entregue .p-status { color: #1e7e34; }
-.painel-linha.status-devolucao .p-status { color: #c00000; }
-.painel-linha.status-fechado .p-status { color: #b8860b; }
-.painel-linha.status-pendente .p-status { color: #bbb; }
-.btn-aviso { padding: 3px 8px; border-radius: 5px; border: 1.5px solid #ff6d00; color: #ff6d00; background: #fff; font-size: 0.66rem; font-weight: bold; cursor: pointer; white-space: nowrap; }
-.painel-atualizado { text-align: center; font-size: 0.7rem; color: #888; padding: 8px; }
-.bloqueio { display: none; position: fixed; inset: 0; background: var(--azul); color: #fff; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+ul.lista-rotas a { display: flex; align-items: center; gap: 14px; min-height: 68px; background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 12px 16px; text-decoration: none; color: var(--texto); }
+ul.lista-rotas a:hover { border-color: var(--verde); }
+ul.lista-rotas a::after { content: ''; flex: none; width: 9px; height: 9px; border: solid #8a9791; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+ul.lista-rotas .nome { flex: 1; min-width: 0; font-size: 1.05rem; font-weight: 700; }
+ul.lista-rotas .nome small { display: block; font-size: 0.85rem; font-weight: 400; color: var(--texto-2); margin-top: 2px; }
+ul.lista-rotas .placa { flex: none; min-width: 92px; padding: 6px 8px; border: 1.5px solid #334155; border-radius: 6px; font-size: 0.9rem; font-weight: 700; text-align: center; white-space: nowrap; }
+
+footer { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 20px 16px 28px; }
+footer .marca { margin-top: 8px; }
+
+/* painel do supervisor */
+main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 12px; align-items: start; }
+#painel > .rota-excluida { grid-column: 1 / -1; margin: 0; }
+.painel-rota { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px; min-width: 0; }
+.painel-rota h2 { margin: 0 0 10px; font-size: 1.05rem; }
+.painel-contagem { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 10px; font-size: 0.75rem; color: var(--texto-2); }
+.painel-contagem b { display: block; font-size: 1.4rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.painel-contagem .c-entregue b { color: var(--entregue); }
+.painel-contagem .c-devolucao b { color: var(--devolucao); }
+.painel-contagem .c-fechado b { color: var(--fechado); }
+.painel-contagem .c-pendente b { color: var(--pendente); }
+.painel-linha { display: flex; align-items: center; gap: 10px; font-size: 0.82rem; padding: 6px 0; border-top: 1px solid #edf1ef; }
+.painel-linha .p-seq { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.painel-linha .p-status { font-weight: 600; white-space: nowrap; }
+.painel-linha.status-entregue .p-status { color: var(--entregue); }
+.painel-linha.status-devolucao .p-status { color: var(--devolucao); }
+.painel-linha.status-fechado .p-status { color: var(--fechado); }
+.painel-linha.status-pendente .p-status { color: var(--pendente); font-weight: 400; }
+.btn-aviso { min-height: 34px; padding: 4px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; font-size: 0.78rem; white-space: nowrap; }
+.btn-aviso:hover { border-color: var(--aviso); color: var(--aviso); }
+.painel-atualizado { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 8px; }
+
+/* tela de senha */
+.bloqueio { display: none; position: fixed; inset: 0; background: var(--fundo); align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
 body.bloqueado .bloqueio { display: flex; }
 body.bloqueado > *:not(.bloqueio) { display: none !important; }
-.bloqueio-caixa { max-width: 320px; width: 100%; text-align: center; }
-.bloqueio-caixa h2 { margin: 0 0 4px 0; font-size: 1.1rem; }
-.bloqueio-caixa p { font-size: 0.8rem; opacity: 0.85; margin: 0 0 16px 0; }
-.bloqueio-caixa input { width: 100%; padding: 12px; border-radius: 8px; border: none; font-size: 1rem; text-align: center; margin-bottom: 10px; box-sizing: border-box; }
-.bloqueio-caixa button { width: 100%; padding: 12px; border-radius: 8px; border: none; background: #fff; color: var(--azul); font-weight: bold; font-size: 1rem; cursor: pointer; }
-.bloqueio-erro { color: #ffd6d6; font-size: 0.78rem; margin-top: 10px; min-height: 1em; }
-.admin-linha { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border: 1px solid var(--borda); border-radius: 8px; margin: 0 10px 8px 10px; }
-.admin-linha span { min-width: 40px; font-weight: bold; font-size: 0.85rem; }
-.admin-linha input { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid var(--borda); font-size: 0.9rem; }
-.admin-linha button { padding: 8px 12px; border-radius: 6px; border: none; background: var(--azul); color: #fff; font-size: 0.78rem; font-weight: bold; cursor: pointer; }
-.admin-topo { display: flex; gap: 8px; padding: 10px; flex-wrap: wrap; }
-.admin-topo button { padding: 10px 14px; border-radius: 6px; border: none; background: var(--azul); color: #fff; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
-.admin-msg { text-align: center; font-size: 0.8rem; padding: 8px; min-height: 1.2em; }
-.secao-titulo { font-size: 1rem; margin: 18px 12px 6px 12px; color: var(--azul); }
-.ajuste-rota { background: #fff; border: 1px solid var(--borda); border-radius: 8px; margin: 0 10px 10px 10px; padding: 10px 12px; }
-.ajuste-rota summary { font-weight: bold; cursor: pointer; }
-.ajuste-rota summary small { font-weight: normal; color: #666; }
-.ajuste-campos { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
-.ajuste-campo { display: flex; flex-direction: column; gap: 3px; font-size: 0.78rem; flex: 1; min-width: 160px; }
-.ajuste-campo select, .ajuste-campo input[type=text] { padding: 8px; border-radius: 6px; border: 1px solid var(--borda); font-size: 0.9rem; }
-.ajuste-paradas { max-height: 320px; overflow-y: auto; border: 1px solid var(--borda); border-radius: 6px; margin-bottom: 10px; }
-.ajuste-parada { display: flex; align-items: center; gap: 8px; padding: 6px 8px; font-size: 0.78rem; border-bottom: 1px solid #f0f0f0; }
-.ajuste-parada:last-child { border-bottom: none; }
-.ajuste-parada { flex-wrap: wrap; }
-.ajuste-parada .ap-nome { flex: 1; min-width: 140px; }
-.ajuste-parada .ap-pos { width: 52px; padding: 5px; border-radius: 5px; border: 1px solid var(--borda); text-align: center; }
-.ajuste-parada .ap-mensagem { flex: 1 1 100%; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--borda); font-size: 0.78rem; margin-top: 4px; }
-.ajuste-parada.ap-excluida { opacity: 0.5; text-decoration: line-through; }
-.ajuste-botoes { display: flex; gap: 8px; flex-wrap: wrap; }
-.ajuste-botoes button { padding: 8px 12px; border-radius: 6px; border: none; font-size: 0.78rem; font-weight: bold; cursor: pointer; }
-.ajuste-botoes .btn-salvar { background: var(--azul); color: #fff; }
-.ajuste-botoes .btn-limpar { background: #fff; border: 1.5px solid #c00000 !important; color: #c00000; }
-.ajuste-status { font-size: 0.75rem; margin-top: 6px; min-height: 1.1em; }
-.tag-ajustada { display: inline-block; background: var(--azul); color: #fff; font-size: 0.62rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
-.tag-mensagem { display: inline-block; background: #ff6d00; color: #fff; font-size: 0.62rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
-.rota-excluida { margin: 16px 12px; padding: 14px 16px; background: #fff3cd; color: #664d03; border: 1px solid #ffe69c; border-radius: 8px; font-size: 0.85rem; text-align: center; }
-.exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: #fff; border: 1px solid var(--borda); border-radius: 8px; margin: 0 10px 8px 10px; }
-.exclusao-linha b { display: block; font-size: 0.85rem; }
-.exclusao-linha small { color: #666; font-size: 0.75rem; }
-.exclusao-linha.excluida { background: #f0f0f0; }
-.exclusao-linha.excluida b { text-decoration: line-through; color: #666; }
-.exclusao-linha.excluida small { color: #c00000; font-weight: bold; }
-.exclusao-linha button { min-width: 96px; min-height: 40px; padding: 8px 12px; border-radius: 6px; border: 1.5px solid var(--azul); background: var(--azul); color: #fff; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
-.exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir { background: #fff; border: 1.5px solid #c00000; color: #c00000; }
+.bloqueio-caixa { max-width: 360px; width: 100%; text-align: center; background: #fff; border: 1px solid var(--borda); border-radius: 16px; padding: 28px 24px; }
+.bloqueio-caixa img { width: 128px; height: auto; margin-bottom: 14px; }
+.bloqueio-caixa h2 { margin: 0 0 4px; font-size: 1.2rem; }
+.bloqueio-caixa p { font-size: 0.9rem; color: var(--texto-2); margin: 0 0 18px; }
+.bloqueio-caixa input { width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 8px; border: 1px solid #c3ccc7; margin-bottom: 10px; }
+.bloqueio-caixa button { width: 100%; min-height: 48px; border-radius: 8px; border: none; background: var(--verde); color: #fff; font-weight: 600; }
+.bloqueio-erro { color: var(--devolucao); font-size: 0.85rem; margin-top: 10px; min-height: 1.4em; }
+
+/* administracao */
+.secao-titulo { font-size: 1.1rem; margin: 28px 0 4px; }
+main > .secao-titulo:first-child { margin-top: 8px; }
+.secao-ajuda { font-size: 0.85rem; color: var(--texto-2); margin: 0 0 12px; }
+.admin-msg { text-align: center; font-size: 0.85rem; }
+.admin-msg:not(:empty) { padding: 8px; }
+.admin-linha, .exclusao-linha, .ajuste-rota { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 12px 14px; margin-bottom: 8px; }
+.admin-linha { display: flex; align-items: center; gap: 10px; }
+.admin-linha input { flex: 1; min-width: 0; }
+.admin-linha input, .ajuste-campo select, .ajuste-campo input[type=text] { min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; }
+.admin-linha button, .admin-topo button, .exclusao-linha button, .ajuste-botoes button { min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--verde); background: var(--verde); color: #fff; font-size: 0.9rem; font-weight: 600; }
+.exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir, .ajuste-botoes button.btn-limpar { background: #fff; border-color: var(--devolucao); color: var(--devolucao); }
+.admin-topo { display: flex; gap: 8px; padding: 4px 0; flex-wrap: wrap; }
 .admin-topo button:disabled { opacity: 0.4; cursor: default; }
+.exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.exclusao-linha b { display: block; font-size: 0.95rem; }
+.exclusao-linha small { color: var(--texto-2); font-size: 0.82rem; }
+.exclusao-linha button { min-width: 108px; }
+.exclusao-linha.excluida { background: #eef1ef; }
+.exclusao-linha.excluida b { text-decoration: line-through; color: var(--texto-2); }
+.exclusao-linha.excluida small { color: var(--devolucao); font-weight: 600; }
+.ajuste-rota summary { font-weight: 700; font-size: 0.95rem; cursor: pointer; padding: 4px 0; }
+.ajuste-rota summary small { font-weight: 400; color: var(--texto-2); }
+.ajuste-campos { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+.ajuste-campo { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; flex: 1; min-width: 160px; }
+.ajuste-paradas { max-height: 360px; overflow-y: auto; border: 1px solid var(--borda); border-radius: 8px; margin-bottom: 12px; }
+.ajuste-parada { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; font-size: 0.85rem; border-bottom: 1px solid #edf1ef; }
+.ajuste-parada:last-child { border-bottom: none; }
+.ajuste-parada .ap-nome { flex: 1; min-width: 140px; }
+.ajuste-parada .ap-pos { width: 56px; min-height: 38px; padding: 5px; border-radius: 8px; border: 1px solid #c3ccc7; text-align: center; }
+.ajuste-parada .ap-mensagem { flex: 1 1 100%; min-height: 38px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--borda); }
+.ajuste-parada input[type=checkbox] { width: 18px; height: 18px; vertical-align: middle; accent-color: var(--devolucao); }
+.ajuste-parada.ap-excluida { opacity: 0.55; text-decoration: line-through; }
+.ajuste-botoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.ajuste-status { font-size: 0.85rem; margin-top: 6px; min-height: 1.4em; }
 .ajuste-rota.excluida { opacity: 0.6; }
-.ajuste-rota.excluida summary::after { content: 'excluida'; background: #c00000; color: #fff; font-size: 0.62rem; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
+.tag-ajustada, .tag-mensagem, .ajuste-rota.excluida summary::after { display: inline-block; color: #fff; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; margin-left: 6px; vertical-align: middle; }
+.tag-ajustada { background: var(--verde); }
+.tag-mensagem { background: var(--aviso); }
+.ajuste-rota.excluida summary::after { content: 'excluída'; background: var(--devolucao); }
 """
+
+def _icones(raiz_rel: str, instalavel: bool) -> str:
+    """Icones e cor do aplicativo. `instalavel` liga o manifesto, que faz o
+    atalho da tela inicial abrir sempre a lista de rotas do dia; so' vai nas
+    telas do motorista, para o atalho do painel continuar abrindo o painel."""
+    linhas = [
+        '<meta name="theme-color" content="#0a6b41">',
+        f'<link rel="icon" type="image/png" href="{raiz_rel}assets/icone-192.png">',
+        f'<link rel="apple-touch-icon" href="{raiz_rel}assets/icone-180.png">',
+    ]
+    if instalavel:
+        linhas += [
+            f'<link rel="manifest" href="{raiz_rel}manifest.webmanifest">',
+            '<meta name="apple-mobile-web-app-title" content="Rota Certa">',
+        ]
+    return "\n".join(linhas)
+
+
+def _raiz_rel(hoje_rel: str) -> str:
+    """Caminho relativo ate' docs/, onde ficam assets/ e o manifesto."""
+    return hoje_rel[: hoje_rel.rfind("/") + 1]
+
+
+def _item_lista(slug: str, rotulo: str, paradas: int | str, km: str) -> str:
+    placa, _, motorista = rotulo.partition(" - ")
+    return (
+        f'<li data-pagina="{slug}"><a href="rotas/{slug}.html"><span class="placa">{placa}</span>'
+        f'<span class="nome">{motorista or placa}<small>{paradas} parada{"" if int(paradas) == 1 else "s"} &middot; {km} km</small></span></a></li>'
+    )
+
 
 _ROTA_TEMPLATE = """<!doctype html>
 <html lang="pt-br">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#1f4e78">
+{icones}
 <title>{rotulo} - Rota de entrega</title>
 <link rel="preconnect" href="https://unpkg.com">
 <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
@@ -200,10 +274,13 @@ _ROTA_TEMPLATE = """<!doctype html>
 </head>
 <body>
 <header>
-  <h1>{rotulo}</h1>
-  <div class="marca">{marca}</div>
-  <div class="sub">Atualizado em {gerado_em}</div>
+  <a class="topo-logo" href="{raiz_rel}index.html"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
+  <div>
+    <h1>{rotulo}</h1>
+    <div class="sub">Atualizado em {gerado_em}</div>
+  </div>
 </header>
+<a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
 {aviso_linha_reta}<div id="avisoAjuste"></div><div id="mapa"></div>
 <main>
   <ol class="paradas" id="listaParadas"></ol>
@@ -211,11 +288,11 @@ _ROTA_TEMPLATE = """<!doctype html>
     <div><span>Original (ida/volta)</span><b>{dist_original:.2f} km</b></div>
     <div><span>Otimizada (ida/volta)</span><b>{dist_otimizada:.2f} km</b></div>
     <div><span>Economia</span><b>{economia_km:.2f} km ({economia_pct:.1f}%)</b></div>
-    <div><span>Saida &rarr; 1a parada</span><b>{dist_origem_primeira:.2f} km</b></div>
-    <div><span>Ultima parada &rarr; volta</span><b>{dist_retorno:.2f} km</b></div>
+    <div><span>Saída &rarr; 1ª parada</span><b>{dist_origem_primeira:.2f} km</b></div>
+    <div><span>Última parada &rarr; volta</span><b>{dist_retorno:.2f} km</b></div>
   </div>
 </main>
-<footer><a href="../index.html">Ver todas as rotas desta data</a></footer>
+<footer><div class="marca">{marca}</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -238,7 +315,7 @@ const VEICULO_ORIGINAL = {veiculo_json};
 // pra sincronizar entre o celular do motorista e o painel do supervisor).
 // Escopado por dia (chave inclui DATA_ISO) para que a marcacao de hoje nao
 // apareca, por engano, numa rota de um dia futuro com o mesmo cliente.
-const CORES_STATUS = {{ '': '#1f4e78', entregue: '#1e7e34', devolucao: '#c00000', fechado: '#b8860b' }};
+const CORES_STATUS = {{ '': '#334155', entregue: '#15803d', devolucao: '#c81e1e', fechado: '#a16207' }};
 
 let paradasEfetivas = PARADAS;
 
@@ -343,7 +420,7 @@ function salvarStatusRemoto(p, status) {{
   }}
 }}
 function iconeNumerado(numero, cor) {{
-  cor = cor || '#1f4e78';
+  cor = cor || '#334155';
   return L.divIcon({{
     className: 'icone-parada',
     html: '<div style="background:' + cor + ';color:#fff;border-radius:50%;width:26px;height:26px;' +
@@ -363,7 +440,7 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {{
     if (btn) btn.classList.add('ativo');
   }}
   if (marker) {{
-    const cor = status ? CORES_STATUS[status] : (temMensagem ? '#ff6d00' : CORES_STATUS['']);
+    const cor = status ? CORES_STATUS[status] : (temMensagem ? '#c2410c' : CORES_STATUS['']);
     marker.setIcon(iconeNumerado(numero, cor));
   }}
 }}
@@ -381,7 +458,7 @@ L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{
 
 const iconeOrigem = L.divIcon({{
   className: 'icone-origem',
-  html: '<div style="background:#c00000;color:#fff;border-radius:50%;width:26px;height:26px;' +
+  html: '<div style="background:#0a6b41;color:#fff;border-radius:50%;width:26px;height:26px;' +
         'display:flex;align-items:center;justify-content:center;font-size:14px;' +
         'border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);">&#128666;</div>',
   iconSize: [26, 26],
@@ -390,7 +467,7 @@ const iconeOrigem = L.divIcon({{
 
 const pontos = [[ORIGEM.lat, ORIGEM.lon]];
 L.marker([ORIGEM.lat, ORIGEM.lon], {{ icon: iconeOrigem }})
-  .bindPopup('<b>Saida do caminhao</b>')
+  .bindPopup('<b>Saída do caminhão</b>')
   .addTo(mapa);
 
 const referencias = {{}};  // codigo -> {{ li, marker }}, usado pra aplicar o status vindo do Firestore
@@ -398,26 +475,26 @@ const referencias = {{}};  // codigo -> {{ li, marker }}, usado pra aplicar o st
 paradasEfetivas.forEach(p => {{
   const li = document.createElement('li');
   li.className = 'parada' + (p.mensagem ? ' tem-mensagem' : '');
-  const origemTxt = (p.seq === 1) ? 'saida' : 'parada anterior';
+  const origemTxt = (p.seq === 1) ? 'saída' : 'parada anterior';
   const chegadaTxt = 'de ' + origemTxt + ': ' + p.dist_anterior_km.toFixed(2) + ' km';
-  const proximaTxt = (p.dist_proxima_km === null) ? 'ultima parada'
-    : ('proxima: ' + p.dist_proxima_km.toFixed(2) + ' km');
+  const proximaTxt = (p.dist_proxima_km === null) ? 'última parada'
+    : ('próxima: ' + p.dist_proxima_km.toFixed(2) + ' km');
   const mapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon;
   const mensagemHtml = p.mensagem ? '<div class="mensagem-admin">Aviso: ' + p.mensagem + '</div>' : '';
   li.innerHTML =
     '<div class="num">' + p.seq + '</div>' +
     '<div class="info">' +
-      '<div class="codigo">Pedido ' + parseInt(p.pedido, 10) + ' &middot; ' + p.codigo + '</div>' +
       '<div class="cliente">' + p.cliente + '</div>' +
       '<div class="endereco">' + p.endereco + '</div>' +
-      mensagemHtml +
+      '<div class="codigo">Pedido ' + parseInt(p.pedido, 10) + ' &middot; ' + p.codigo + '</div>' +
       '<div class="meta">' + chegadaTxt + ' &middot; ' + proximaTxt + '</div>' +
-      '<div class="status-botoes">' +
-        '<div class="status-btn entregue" data-status="entregue">Entregue</div>' +
-        '<div class="status-btn devolucao" data-status="devolucao">Devolucao</div>' +
-        '<div class="status-btn fechado" data-status="fechado">Voltar depois/Fechado</div>' +
-      '</div>' +
+      mensagemHtml +
       '<a class="btn-maps" href="' + mapsUrl + '" target="_blank" rel="noopener">Abrir no Google Maps</a>' +
+      '<div class="status-botoes">' +
+        '<button type="button" class="status-btn entregue" data-status="entregue">Entregue</button>' +
+        '<button type="button" class="status-btn devolucao" data-status="devolucao">Devolução</button>' +
+        '<button type="button" class="status-btn fechado" data-status="fechado">Voltar depois / Fechado</button>' +
+      '</div>' +
     '</div>';
   listaEl.appendChild(li);
   pontos.push([p.lat, p.lon]);
@@ -467,8 +544,8 @@ if (pontos.length > 1) {{
   const linhaVolta = (TRACADO_VOLTA && TRACADO_VOLTA.length > 1)
     ? TRACADO_VOLTA
     : [pontos[pontos.length - 1], [ORIGEM.lat, ORIGEM.lon]];
-  L.polyline(linhaIda, {{ color: '#1f4e78', weight: 4, opacity: 0.75 }}).addTo(mapa);
-  L.polyline(linhaVolta, {{ color: '#c00000', weight: 4, opacity: 0.65, dashArray: '6 8' }}).addTo(mapa);
+  L.polyline(linhaIda, {{ color: '#1d4ed8', weight: 5, opacity: 0.75 }}).addTo(mapa);
+  L.polyline(linhaVolta, {{ color: '#64748b', weight: 4, opacity: 0.8, dashArray: '6 8' }}).addTo(mapa);
 }}
 if (pontos.length) {{
   mapa.fitBounds(pontos, {{ padding: [30, 30] }});
@@ -547,7 +624,7 @@ _HTML_FILTRO_DATA = """<div class="filtro-data">
 """
 
 _JS_FILTRO_DATA = """
-const NOMES_MESES = ['Janeiro','Fevereiro','Marco','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const NOMES_MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 fetch('{manifest_rel}').then(r => r.json()).then(dias => {{
   const selAno = document.getElementById('seletorAno');
   const selMes = document.getElementById('seletorMes');
@@ -637,7 +714,7 @@ _HTML_MAPA_GERAL = """<details class="mapa-geral-details" id="detalhesMapaGeral"
 """
 
 _JS_MAPA_GERAL = """
-const PALETA_CORES = ['#1f4e78','#c00000','#1e7e34','#b8860b','#6a1b9a','#008b8b','#d2691e','#4169e1','#a0522d','#2e8b57','#dc143c','#4682b4','#8b008b','#556b2f'];
+const PALETA_CORES = ['#1f4e78','#c00000','#15803d','#a16207','#6a1b9a','#008b8b','#d2691e','#4169e1','#a0522d','#2e8b57','#dc143c','#4682b4','#8b008b','#556b2f'];
 var mapaGeralInstancia = null;
 
 // Ultima localizacao conhecida de cada motorista (colecao
@@ -656,8 +733,8 @@ function tempoDecorrido(timestamp) {{
   if (!timestamp || !timestamp.toDate) return '';
   const diffMin = Math.round((Date.now() - timestamp.toDate().getTime()) / 60000);
   if (diffMin < 1) return 'agora mesmo';
-  if (diffMin < 60) return 'ha ' + diffMin + ' min';
-  return 'ha ' + Math.round(diffMin / 60) + ' h';
+  if (diffMin < 60) return 'há ' + diffMin + ' min';
+  return 'há ' + Math.round(diffMin / 60) + ' h';
 }}
 
 // Acima disso (em metros) a posicao veio estimada pela internet da operadora
@@ -681,7 +758,7 @@ function resumirAparelho(ua) {{
   if (/Windows/i.test(ua)) return 'Computador Windows';
   if (/Macintosh/i.test(ua)) return 'Mac';
   if (/Linux/i.test(ua)) return 'Linux';
-  return ua ? 'Outro aparelho' : 'Aparelho nao informado';
+  return ua ? 'Outro aparelho' : 'Aparelho não informado';
 }}
 
 function listaAcessos(acessos) {{
@@ -692,7 +769,7 @@ function listaAcessos(acessos) {{
     const aviso = precisao > LIMITE_PRECISAO_M ? ' &#9888; aproximada' : '';
     return escaparHtml(quando) + ' - ' + escaparHtml(descreverPrecisao(precisao)) + aviso + ' - ' + escaparHtml(resumirAparelho(a && a.aparelho));
   }});
-  return '<br><br><b>Ultimos acessos</b><br>' + linhas.join('<br>');
+  return '<br><br><b>Últimos acessos</b><br>' + linhas.join('<br>');
 }}
 
 function construirMapaGeral(grupos) {{
@@ -704,7 +781,7 @@ function construirMapaGeral(grupos) {{
 
   const iconeOrigem = L.divIcon({{
     className: 'icone-origem',
-    html: '<div style="background:#c00000;color:#fff;border-radius:50%;width:22px;height:22px;' +
+    html: '<div style="background:#0a6b41;color:#fff;border-radius:50%;width:22px;height:22px;' +
           'display:flex;align-items:center;justify-content:center;font-size:12px;' +
           'border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);">&#128666;</div>',
     iconSize: [22, 22],
@@ -713,7 +790,7 @@ function construirMapaGeral(grupos) {{
 
   const pontos = [[ORIGEM_GERAL.lat, ORIGEM_GERAL.lon]];
   L.marker([ORIGEM_GERAL.lat, ORIGEM_GERAL.lon], {{ icon: iconeOrigem }})
-    .bindPopup('<b>Saida do caminhao</b>')
+    .bindPopup('<b>Saída do caminhão</b>')
     .addTo(mapa);
 
   const legendaEl = document.getElementById('legendaMotoristas');
@@ -754,10 +831,10 @@ function construirMapaGeral(grupos) {{
     // Ponto aproximado nao entra no enquadramento do mapa (senao um ponto
     // estimado em outro estado afasta o zoom de todas as entregas).
     if (!aproximada) pontos.push([loc.lat, loc.lon]);
-    let popup = '<b>' + escaparHtml(loc.rotulo || 'Motorista') + '</b><br>Ultima localizacao: ' + tempoDecorrido(loc.atualizado_em);
-    if (typeof loc.precisao_m === 'number') popup += '<br>Precisao: ' + escaparHtml(descreverPrecisao(loc.precisao_m));
+    let popup = '<b>' + escaparHtml(loc.rotulo || 'Motorista') + '</b><br>Última localização: ' + tempoDecorrido(loc.atualizado_em);
+    if (typeof loc.precisao_m === 'number') popup += '<br>Precisão: ' + escaparHtml(descreverPrecisao(loc.precisao_m));
     if (loc.aparelho) popup += '<br>Aparelho: ' + escaparHtml(resumirAparelho(loc.aparelho));
-    if (aproximada) popup += '<br><span style="color:#b00020">&#9888; Localizacao aproximada: o GPS do celular estava desligado ou fraco e a posicao foi estimada pela internet da operadora. Nao e o lugar exato.</span>';
+    if (aproximada) popup += '<br><span style="color:#b00020">&#9888; Localização aproximada: o GPS do celular estava desligado ou fraco e a posição foi estimada pela internet da operadora. Não é o lugar exato.</span>';
     popup += listaAcessos(loc.acessos);
     L.marker([loc.lat, loc.lon], {{ icon: aproximada ? iconeAproximada : iconeLocalizacao, zIndexOffset: aproximada ? 900 : 1000 }})
       .bindPopup(popup, {{ maxWidth: 320 }})
@@ -825,23 +902,25 @@ _INDEX_TEMPLATE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#1f4e78">
-<title>{titulo_pagina} - PathFind</title>
+{icones}
+<title>{titulo_pagina} - Rota Certa</title>
 <style>{estilo}</style>
 </head>
 <body>
 <header>
-  <h1>{titulo_pagina}</h1>
-  <div class="marca">{marca}</div>
-  <div class="sub">Atualizado em {gerado_em}</div>
+  <a class="topo-logo" href="{raiz_rel}index.html"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
+  <div>
+    <h1>{titulo_pagina}</h1>
+    <div class="sub">Atualizado em {gerado_em}</div>
+  </div>
 </header>
 """ + _HTML_FILTRO_DATA + """{link_painel_index}<main>
   <ul class="lista-rotas">
     {itens}
   </ul>
-  <p class="rota-excluida" id="semRotas" style="display:none;">Nenhuma rota disponivel nesta data.</p>
+  <p class="rota-excluida" id="semRotas" style="display:none;">Nenhuma rota disponível nesta data.</p>
 </main>
-<footer>Gerado automaticamente a partir do relatorio do dia.</footer>
+<footer><div class="marca">{marca}</div></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -874,13 +953,14 @@ _PAINEL_TEMPLATE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#1f4e78">
+{icones}
 <title>Painel do supervisor - {data_atual_br}</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>{estilo}</style>
 </head>
 <body class="bloqueado">
 <div class="bloqueio"><div class="bloqueio-caixa">
+  <img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas">
   <h2>Painel do supervisor</h2>
   <p>Digite a senha administrativa pra continuar.</p>
   <form id="formSenhaAdmin">
@@ -890,13 +970,15 @@ _PAINEL_TEMPLATE = """<!doctype html>
   <div class="bloqueio-erro" id="bloqueioErroAdmin"></div>
 </div></div>
 <header>
-  <h1>Painel do supervisor</h1>
-  <div class="marca">{marca}</div>
-  <div class="sub">Rotas de {data_atual_br}</div>
+  <a class="topo-logo" href="{raiz_rel}index.html"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
+  <div>
+    <h1>Painel do supervisor</h1>
+    <div class="sub">Rotas de {data_atual_br}</div>
+  </div>
 </header>
 """ + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + """<main id="painel"></main>
 <div class="painel-atualizado" id="statusConexao">Conectando ao painel em tempo real...</div>
-<footer><a href="admin.html">Administracao (excluir e recolocar rotas)</a> &middot; <a href="index.html">Ver lista de rotas</a></footer>
+<footer><a href="admin.html">Administração (excluir e recolocar rotas)</a> &middot; <a href="index.html">Ver lista de rotas</a><div class="marca">{marca}</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -913,7 +995,7 @@ try {{
   firebase.initializeApp({firebase_config_json});
   db = firebase.firestore();
 }} catch (e) {{
-  statusConexaoEl.textContent = 'Nao foi possivel conectar ao painel em tempo real.';
+  statusConexaoEl.textContent = 'Não foi possível conectar ao painel em tempo real.';
   console.error(e);
 }}
 
@@ -928,7 +1010,7 @@ if (sessionStorage.getItem('painel_desbloqueado') === 'sim') {{
     ev.preventDefault();
     const erroEl = document.getElementById('bloqueioErroAdmin');
     if (!db) {{
-      erroEl.textContent = 'Sem conexao. Confira sua internet e tente de novo.';
+      erroEl.textContent = 'Sem conexão. Confira sua internet e tente de novo.';
       return;
     }}
     const senhaDigitada = document.getElementById('campoSenhaAdmin').value;
@@ -947,7 +1029,7 @@ if (sessionStorage.getItem('painel_desbloqueado') === 'sim') {{
   }});
 }}
 
-const RESPOSTA_STATUS = {{ entregue: 'Entregue', devolucao: 'Devolucao', fechado: 'Voltar depois/Fechado', '': 'Pendente' }};
+const RESPOSTA_STATUS = {{ entregue: 'Entregue', devolucao: 'Devolução', fechado: 'Fechado', '': 'Pendente' }};
 
 // Mesma logica de _ROTA_TEMPLATE: aplica um ajuste manual (feito pelo
 // administrador) por cima das paradas de uma rota -- oculta removidas,
@@ -988,7 +1070,7 @@ let paginasExcluidas = new Set();  // rotas excluidas no painel administrativo
 function renderizar() {{
   const visiveis = ROTAS.filter(r => !paginasExcluidas.has(r.pagina));
   painelEl.innerHTML = visiveis.length < ROTAS.length
-    ? '<p class="rota-excluida">' + (ROTAS.length - visiveis.length) + ' rota(s) excluida(s) nesta data. Para recolocar, abra a administracao.</p>'
+    ? '<p class="rota-excluida">' + (ROTAS.length - visiveis.length) + ' rota(s) excluída(s) nesta data. Para recolocar, abra a administração.</p>'
     : '';
   visiveis.forEach(rota => {{
     const ajuste = ultimosAjustes[rota.id] || null;
@@ -1000,7 +1082,7 @@ function renderizar() {{
       return '<div class="painel-linha status-' + (status || 'pendente') + '">' +
         '<span class="p-seq">' + p.seq + '. ' + p.cliente + (p.mensagem ? ' <span class="tag-mensagem">aviso</span>' : '') + '</span>' +
         '<span class="p-status">' + RESPOSTA_STATUS[status] + '</span>' +
-        '<button class="btn-aviso" data-rota="' + rota.id + '" data-codigo="' + p.codigo + '">' + (p.mensagem ? 'Editar aviso' : 'Lancar aviso') + '</button>' +
+        '<button class="btn-aviso" data-rota="' + rota.id + '" data-codigo="' + p.codigo + '">' + (p.mensagem ? 'Editar aviso' : 'Lançar aviso') + '</button>' +
         '</div>';
     }}).join('');
     const card = document.createElement('div');
@@ -1009,10 +1091,10 @@ function renderizar() {{
     card.innerHTML =
       '<h2>' + rotuloComAjuste(rota, ajuste) + (ajuste ? ' <span class="tag-ajustada">ajustada</span>' : '') + '</h2>' +
       '<div class="painel-contagem">' +
-        '<span class="c-entregue">Entregues: ' + contagem.entregue + '</span>' +
-        '<span class="c-devolucao">Devolucoes: ' + contagem.devolucao + '</span>' +
-        '<span class="c-fechado">Fechados: ' + contagem.fechado + '</span>' +
-        '<span class="c-pendente">Pendentes: ' + contagem.pendente + '</span>' +
+        '<span class="c-entregue"><b>' + contagem.entregue + '</b>Entregues</span>' +
+        '<span class="c-devolucao"><b>' + contagem.devolucao + '</b>Devoluções</span>' +
+        '<span class="c-fechado"><b>' + contagem.fechado + '</b>Fechados</span>' +
+        '<span class="c-pendente"><b>' + contagem.pendente + '</b>Pendentes</span>' +
       '</div>' +
       '<div class="painel-linhas">' + linhas + '</div>';
     painelEl.appendChild(card);
@@ -1142,8 +1224,8 @@ function montarCardAjuste(rota) {{
         '<select id="ajusteMotorista-' + rota.id + '"></select>' +
       '</div>' +
       '<div class="ajuste-campo">' +
-        '<label for="ajusteVeiculo-' + rota.id + '">Veiculo (placa)</label>' +
-        '<input type="text" id="ajusteVeiculo-' + rota.id + '" placeholder="' + (rota.veiculo || 'sem veiculo') + '">' +
+        '<label for="ajusteVeiculo-' + rota.id + '">Veículo (placa)</label>' +
+        '<input type="text" id="ajusteVeiculo-' + rota.id + '" placeholder="' + (rota.veiculo || 'sem veículo') + '">' +
       '</div>' +
     '</div>' +
     '<div class="ajuste-paradas" id="ajusteParadas-' + rota.id + '"></div>' +
@@ -1220,8 +1302,8 @@ function salvarAjuste(rota) {{
   statusEl.textContent = 'Salvando...';
   statusEl.style.color = '';
   db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + rota.id).set(doc)
-    .then(() => {{ statusEl.textContent = 'Ajustes salvos.'; statusEl.style.color = '#1e7e34'; }})
-    .catch(err => {{ statusEl.textContent = 'Erro ao salvar os ajustes.'; statusEl.style.color = '#c00000'; console.error(err); }});
+    .then(() => {{ statusEl.textContent = 'Ajustes salvos.'; statusEl.style.color = '#15803d'; }})
+    .catch(err => {{ statusEl.textContent = 'Erro ao salvar os ajustes.'; statusEl.style.color = '#c81e1e'; console.error(err); }});
 }}
 
 function limparAjuste(rota) {{
@@ -1229,7 +1311,7 @@ function limparAjuste(rota) {{
   db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + rota.id).delete()
     .then(() => {{
       statusEl.textContent = 'Ajustes removidos, rota voltou ao original do PathFind.';
-      statusEl.style.color = '#1e7e34';
+      statusEl.style.color = '#15803d';
       document.getElementById('ajusteMotorista-' + rota.id).value = '';
       document.getElementById('ajusteVeiculo-' + rota.id).value = '';
       document.querySelectorAll('#ajusteParadas-' + rota.id + ' .ajuste-parada').forEach((linha, i) => {{
@@ -1239,7 +1321,7 @@ function limparAjuste(rota) {{
         linha.querySelector('.ap-mensagem').value = '';
       }});
     }})
-    .catch(err => {{ statusEl.textContent = 'Erro ao limpar os ajustes.'; statusEl.style.color = '#c00000'; console.error(err); }});
+    .catch(err => {{ statusEl.textContent = 'Erro ao limpar os ajustes.'; statusEl.style.color = '#c81e1e'; console.error(err); }});
 }}
 
 // --- exclusao de rotas ---------------------------------------------------
@@ -1271,7 +1353,7 @@ function carregarAjustes() {{
   const listaEl = document.getElementById('listaAjustes');
   listaEl.innerHTML = '';
   if (!ROTAS_HOJE.length) {{
-    listaEl.innerHTML = '<p style="text-align:center; font-size:0.8rem; color:#888;">Nenhuma rota gerada ainda hoje.</p>';
+    listaEl.innerHTML = '<p class="secao-ajuda">Nenhuma rota gerada ainda hoje.</p>';
     return;
   }}
   ROTAS_HOJE.forEach(rota => {{
@@ -1312,14 +1394,15 @@ _ADMIN_TEMPLATE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#1f4e78">
-<title>Administracao de rotas</title>
+{icones}
+<title>Administração de rotas</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>{estilo}</style>
 </head>
 <body class="bloqueado">
 <div class="bloqueio"><div class="bloqueio-caixa">
-  <h2>Administracao</h2>
+  <img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas">
+  <h2>Administração</h2>
   <p>Digite a senha administrativa pra continuar.</p>
   <form id="formSenhaAdmin">
     <input type="password" id="campoSenhaAdmin" placeholder="Senha administrativa" autocomplete="current-password" required>
@@ -1328,16 +1411,18 @@ _ADMIN_TEMPLATE = """<!doctype html>
   <div class="bloqueio-erro" id="bloqueioErroAdmin"></div>
 </div></div>
 <header>
-  <h1>Administracao de rotas</h1>
-  <div class="marca">{marca}</div>
-  <div class="sub">Rotas de {data_atual_br}</div>
+  <a class="topo-logo" href="{raiz_rel}index.html"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
+  <div>
+    <h1>Administração de rotas</h1>
+    <div class="sub">Rotas de {data_atual_br}</div>
+  </div>
 </header>
 """ + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + """<main>
   <h2 class="secao-titulo">Excluir ou recolocar rotas</h2>
-  <p style="font-size:0.78rem; color:#666; margin: 0 12px 10px 12px;">
-    A rota excluida some da lista e do link do motorista na hora, e nao volta
-    sozinha quando um arquivo novo do mesmo dia e' lido. Para devolver, clique
-    em Recolocar: ela volta com os dados do ultimo arquivo.
+  <p class="secao-ajuda">
+    A rota excluída some da lista e do link do motorista na hora, e não volta
+    sozinha quando um arquivo novo do mesmo dia é lido. Para devolver, clique
+    em Recolocar: ela volta com os dados do último arquivo.
   </p>
   <div class="admin-msg" id="exclusaoMsg"></div>
   <div id="listaExclusao"></div>
@@ -1347,23 +1432,23 @@ _ADMIN_TEMPLATE = """<!doctype html>
   </div>
 
   <h2 class="secao-titulo">Ajustar rotas de hoje</h2>
-  <p style="font-size:0.78rem; color:#666; margin: 0 12px 10px 12px;">
-    Corrija motorista, veiculo, ordem de visita ou tire uma parada de uma rota
+  <p class="secao-ajuda">
+    Corrija motorista, veículo, ordem de visita ou tire uma parada de uma rota
     de hoje sem esperar um novo arquivo do PathFind. O km mostrado ao
-    motorista continua sendo o original; a pagina dele so' avisa que a rota
+    motorista continua sendo o original; a página dele só avisa que a rota
     foi ajustada manualmente.
   </p>
   <div id="listaAjustes"></div>
 
   <h2 class="secao-titulo">Senha administrativa</h2>
   <div class="admin-msg" id="adminMsg"></div>
-  <div class="admin-linha" style="margin-top:16px;">
+  <div class="admin-linha">
     <span>Admin</span>
     <input type="text" id="novaSenhaAdmin" placeholder="Nova senha administrativa">
     <button id="btnSalvarAdmin">Salvar</button>
   </div>
 </main>
-<footer><a href="painel.html">Painel do supervisor</a> &middot; <a href="index.html">Ver lista de rotas</a></footer>
+<footer><a href="painel.html">Painel do supervisor</a> &middot; <a href="index.html">Ver lista de rotas</a><div class="marca">{marca}</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1400,7 +1485,7 @@ popularFiltroMotorista(ROTAS_HOJE);
 
 function mensagem(texto, ehErro) {{
   adminMsgEl.textContent = texto;
-  adminMsgEl.style.color = ehErro ? '#c00000' : '#1e7e34';
+  adminMsgEl.style.color = ehErro ? '#c81e1e' : '#15803d';
 }}
 
 {js_ajuste_rotas}
@@ -1416,7 +1501,7 @@ function montarListaExclusao() {{
     linha.className = 'exclusao-linha' + (fora ? ' excluida' : '');
     linha.innerHTML = '<span><b></b><small></small></span><button></button>';
     linha.querySelector('b').textContent = rota.rotulo;
-    linha.querySelector('small').textContent = fora ? 'Excluida' : rota.paradas.length + ' paradas';
+    linha.querySelector('small').textContent = fora ? 'Excluída' : rota.paradas.length + ' paradas';
     const btn = linha.querySelector('button');
     btn.textContent = fora ? 'Recolocar' : 'Excluir';
     if (!fora) btn.className = 'btn-excluir';
@@ -1429,7 +1514,7 @@ function montarListaExclusao() {{
 
 function mudarExclusao(rotas, excluir) {{
   const nome = rotas.length === 1 ? 'a rota ' + rotas[0].rotulo : 'TODAS as ' + rotas.length + ' rotas de {data_atual_br}';
-  if (excluir && !confirm('Excluir ' + nome + '? O motorista deixa de ver na hora. Voce pode recolocar depois.')) return;
+  if (excluir && !confirm('Excluir ' + nome + '? O motorista deixa de ver na hora. Você pode recolocar depois.')) return;
   const lote = db.batch();
   rotas.forEach(rota => {{
     if (excluir) {{
@@ -1448,10 +1533,10 @@ function mudarExclusao(rotas, excluir) {{
   exclusaoMsgEl.style.color = '';
   exclusaoMsgEl.textContent = 'Salvando...';
   lote.commit().then(() => {{
-    exclusaoMsgEl.style.color = '#1e7e34';
-    exclusaoMsgEl.textContent = excluir ? 'Excluida(s): ' + nome + '.' : 'Recolocada(s): ' + nome + '.';
+    exclusaoMsgEl.style.color = '#15803d';
+    exclusaoMsgEl.textContent = excluir ? 'Excluída(s): ' + nome + '.' : 'Recolocada(s): ' + nome + '.';
   }}).catch(err => {{
-    exclusaoMsgEl.style.color = '#c00000';
+    exclusaoMsgEl.style.color = '#c81e1e';
     exclusaoMsgEl.textContent = 'Erro ao salvar. Confira sua internet e tente de novo.';
     console.error(err);
   }});
@@ -1482,7 +1567,7 @@ if (sessionStorage.getItem('painel_desbloqueado') === 'sim') {{
     ev.preventDefault();
     const erroEl = document.getElementById('bloqueioErroAdmin');
     if (!db) {{
-      erroEl.textContent = 'Sem conexao. Confira sua internet e tente de novo.';
+      erroEl.textContent = 'Sem conexão. Confira sua internet e tente de novo.';
       return;
     }}
     const senhaDigitada = document.getElementById('campoSenhaAdmin').value;
@@ -1513,13 +1598,14 @@ _ANALISTA_TEMPLATE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#1f4e78">
+{icones}
 <title>Painel do analista</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>{estilo}</style>
 </head>
 <body class="bloqueado">
 <div class="bloqueio"><div class="bloqueio-caixa">
+  <img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas">
   <h2>Painel do analista</h2>
   <p>Digite a senha pra continuar.</p>
   <form id="formSenhaAnalista">
@@ -1529,20 +1615,23 @@ _ANALISTA_TEMPLATE = """<!doctype html>
   <div class="bloqueio-erro" id="bloqueioErroAnalista"></div>
 </div></div>
 <header>
-  <h1>Painel do analista</h1>
-  <div class="marca">{marca}</div>
+  <a class="topo-logo" href="{raiz_rel}index.html"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
+  <div>
+    <h1>Painel do analista</h1>
+    <div class="sub">Rotas de {data_atual_br}</div>
+  </div>
 </header>
 """ + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + """<main>
   <h2 class="secao-titulo">Ajustar rotas de hoje</h2>
-  <p style="font-size:0.78rem; color:#666; margin: 0 12px 10px 12px;">
-    Corrija motorista, veiculo, ordem de visita ou tire uma parada de uma rota
+  <p class="secao-ajuda">
+    Corrija motorista, veículo, ordem de visita ou tire uma parada de uma rota
     de hoje sem esperar um novo arquivo do PathFind. O km mostrado ao
-    motorista continua sendo o original; a pagina dele so' avisa que a rota
+    motorista continua sendo o original; a página dele só avisa que a rota
     foi ajustada manualmente.
   </p>
   <div id="listaAjustes"></div>
 </main>
-<footer><a href="index.html">Ver lista de rotas</a></footer>
+<footer><a href="index.html">Ver lista de rotas</a><div class="marca">{marca}</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1583,7 +1672,7 @@ if (sessionStorage.getItem('analista_desbloqueado') === 'sim') {{
     ev.preventDefault();
     const erroEl = document.getElementById('bloqueioErroAnalista');
     if (!db) {{
-      erroEl.textContent = 'Sem conexao. Confira sua internet e tente de novo.';
+      erroEl.textContent = 'Sem conexão. Confira sua internet e tente de novo.';
       return;
     }}
     const senhaDigitada = document.getElementById('campoSenhaAnalista').value;
@@ -1669,6 +1758,8 @@ def gerar_admin(
     de caminho relativo que _gerar_paginas ja usa pro filtro de data."""
     html_admin = _ADMIN_TEMPLATE.format(
         estilo=_ESTILO,
+        icones=_icones(_raiz_rel(hoje_rel), instalavel=False),
+        raiz_rel=_raiz_rel(hoje_rel),
         marca=MARCA,
         numero_min=NUMERO_MOTORISTA_MIN,
         numero_max=NUMERO_MOTORISTA_MAX,
@@ -1706,6 +1797,8 @@ def gerar_analista(
     mesmo padrao de _gerar_paginas."""
     html_analista = _ANALISTA_TEMPLATE.format(
         estilo=_ESTILO,
+        icones=_icones(_raiz_rel(hoje_rel), instalavel=False),
+        raiz_rel=_raiz_rel(hoje_rel),
         marca=MARCA,
         numero_min=NUMERO_MOTORISTA_MIN,
         numero_max=NUMERO_MOTORISTA_MAX,
@@ -1745,6 +1838,8 @@ def gerar_painel(
     caminho relativo que _gerar_paginas ja usa pro filtro de data."""
     html_painel = _PAINEL_TEMPLATE.format(
         estilo=_ESTILO,
+        icones=_icones(_raiz_rel(hoje_rel), instalavel=False),
+        raiz_rel=_raiz_rel(hoje_rel),
         marca=MARCA,
         data_atual_iso=data_iso,
         data_atual_br=data_br,
@@ -1852,6 +1947,7 @@ def _gerar_paginas(
     arquivos_gerados = []
     origem_json = json.dumps({"lat": origem_lat, "lon": origem_lon})
 
+    raiz_rel = _raiz_rel(hoje_rel)
     itens_index = []
     paginas = paginas_por_rota(resultados)
     for rota in sorted(resultados):
@@ -1861,8 +1957,8 @@ def _gerar_paginas(
         paradas = _resultado_para_paradas(resultado)
 
         aviso_linha_reta = (
-            '<div class="aviso-linha-reta">Nao foi possivel calcular a distancia real de '
-            'estrada agora (servico indisponivel); os valores abaixo sao em linha reta, '
+            '<div class="aviso-linha-reta">Não foi possível calcular a distância real de '
+            'estrada agora (serviço indisponível); os valores abaixo são em linha reta, '
             'menos precisos que o normal.</div>\n'
         ) if not resultado.usou_distancia_real else ""
 
@@ -1870,6 +1966,8 @@ def _gerar_paginas(
         veiculo_orig = veiculo_atual(resultado)
         html_rota = _ROTA_TEMPLATE.format(
             rotulo=rotulo,
+            icones=_icones("../" + raiz_rel, instalavel=True),
+            raiz_rel="../" + raiz_rel,
             rotulo_json=json.dumps(rotulo, ensure_ascii=False),
             estilo=_ESTILO,
             marca=MARCA,
@@ -1901,9 +1999,7 @@ def _gerar_paginas(
         arquivos_gerados.append(os.path.join("rotas", f"{slug}.html"))
 
         itens_index.append(
-            f'<li data-pagina="{slug}"><a href="rotas/{slug}.html">{rotulo} '
-            f'<small>{len(paradas)} paradas &middot; '
-            f'{resultado.distancia_total_otimizada_km:.1f} km</small></a></li>'
+            _item_lista(slug, rotulo, len(paradas), f"{resultado.distancia_total_otimizada_km:.1f}")
         )
 
     link_painel_index = (
@@ -1912,6 +2008,8 @@ def _gerar_paginas(
     )
     html_index = _INDEX_TEMPLATE.format(
         estilo=_ESTILO,
+        icones=_icones(_raiz_rel(hoje_rel), instalavel=True),
+        raiz_rel=_raiz_rel(hoje_rel),
         marca=MARCA,
         gerado_em=gerado_em,
         titulo_pagina=titulo_pagina,
@@ -2003,7 +2101,7 @@ def gerar_site(
     if e_a_mais_recente:
         arquivos_hoje = _gerar_paginas(
             resultados, docs_dir, origem_lat, origem_lon, gerado_em,
-            titulo_pagina="Cargas otimizadas",
+            titulo_pagina="Rotas do dia",
             manifest_rel="historico/manifest.json",
             historico_base_rel="historico/",
             hoje_rel="index.html",
