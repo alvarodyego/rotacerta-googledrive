@@ -120,6 +120,18 @@ body.bloqueado > *:not(.bloqueio) { display: none !important; }
 .ajuste-status { font-size: 0.75rem; margin-top: 6px; min-height: 1.1em; }
 .tag-ajustada { display: inline-block; background: var(--azul); color: #fff; font-size: 0.62rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
 .tag-mensagem { display: inline-block; background: #ff6d00; color: #fff; font-size: 0.62rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+.rota-excluida { margin: 16px 12px; padding: 14px 16px; background: #fff3cd; color: #664d03; border: 1px solid #ffe69c; border-radius: 8px; font-size: 0.85rem; text-align: center; }
+.exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: #fff; border: 1px solid var(--borda); border-radius: 8px; margin: 0 10px 8px 10px; }
+.exclusao-linha b { display: block; font-size: 0.85rem; }
+.exclusao-linha small { color: #666; font-size: 0.75rem; }
+.exclusao-linha.excluida { background: #f0f0f0; }
+.exclusao-linha.excluida b { text-decoration: line-through; color: #666; }
+.exclusao-linha.excluida small { color: #c00000; font-weight: bold; }
+.exclusao-linha button { min-width: 96px; min-height: 40px; padding: 8px 12px; border-radius: 6px; border: 1.5px solid var(--azul); background: var(--azul); color: #fff; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
+.exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir { background: #fff; border: 1.5px solid #c00000; color: #c00000; }
+.admin-topo button:disabled { opacity: 0.4; cursor: default; }
+.ajuste-rota.excluida { opacity: 0.6; }
+.ajuste-rota.excluida summary::after { content: 'excluida'; background: #c00000; color: #fff; font-size: 0.62rem; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
 </style>
 </head>
 <body>
@@ -137,18 +149,21 @@ body.bloqueado > *:not(.bloqueio) { display: none !important; }
 </div>
 <main>
   <ul class="lista-rotas">
-    <li><a href="rotas/TVA-5A26-Motorista-729.html">TVA-5A26 - Motorista 729 <small>19 paradas &middot; 111.1 km</small></a></li>
-    <li><a href="rotas/RMB-6G44-Motorista-725.html">RMB-6G44 - Motorista 725 <small>46 paradas &middot; 295.7 km</small></a></li>
-    <li><a href="rotas/TVA-6H36-Motorista-720.html">TVA-6H36 - Motorista 720 <small>67 paradas &middot; 330.4 km</small></a></li>
-    <li><a href="rotas/TVA-6H37-Motorista-726.html">TVA-6H37 - Motorista 726 <small>53 paradas &middot; 305.8 km</small></a></li>
-    <li><a href="rotas/RMB-6G45-Motorista-724.html">RMB-6G45 - Motorista 724 <small>41 paradas &middot; 331.0 km</small></a></li>
-    <li><a href="rotas/RMB-6G42-Motorista-728.html">RMB-6G42 - Motorista 728 <small>33 paradas &middot; 33.4 km</small></a></li>
-    <li><a href="rotas/RMB-6G43-Motorista-730.html">RMB-6G43 - Motorista 730 <small>17 paradas &middot; 23.1 km</small></a></li>
-    <li><a href="rotas/TVA-4H02-Sem-motorista-definido.html">TVA-4H02 - Sem motorista definido <small>4 paradas &middot; 23.6 km</small></a></li>
+    <li data-pagina="TVA-5A26-Motorista-729"><a href="rotas/TVA-5A26-Motorista-729.html">TVA-5A26 - Motorista 729 <small>19 paradas &middot; 111.1 km</small></a></li>
+    <li data-pagina="RMB-6G44-Motorista-725"><a href="rotas/RMB-6G44-Motorista-725.html">RMB-6G44 - Motorista 725 <small>46 paradas &middot; 295.7 km</small></a></li>
+    <li data-pagina="TVA-6H36-Motorista-720"><a href="rotas/TVA-6H36-Motorista-720.html">TVA-6H36 - Motorista 720 <small>67 paradas &middot; 330.4 km</small></a></li>
+    <li data-pagina="TVA-6H37-Motorista-726"><a href="rotas/TVA-6H37-Motorista-726.html">TVA-6H37 - Motorista 726 <small>53 paradas &middot; 305.8 km</small></a></li>
+    <li data-pagina="RMB-6G45-Motorista-724"><a href="rotas/RMB-6G45-Motorista-724.html">RMB-6G45 - Motorista 724 <small>41 paradas &middot; 331.0 km</small></a></li>
+    <li data-pagina="RMB-6G42-Motorista-728"><a href="rotas/RMB-6G42-Motorista-728.html">RMB-6G42 - Motorista 728 <small>33 paradas &middot; 33.4 km</small></a></li>
+    <li data-pagina="RMB-6G43-Motorista-730"><a href="rotas/RMB-6G43-Motorista-730.html">RMB-6G43 - Motorista 730 <small>17 paradas &middot; 23.1 km</small></a></li>
+    <li data-pagina="TVA-4H02-Sem-motorista-definido"><a href="rotas/TVA-4H02-Sem-motorista-definido.html">TVA-4H02 - Sem motorista definido <small>4 paradas &middot; 23.6 km</small></a></li>
   </ul>
+  <p class="rota-excluida" id="semRotas" style="display:none;">Nenhuma rota disponivel nesta data.</p>
 </main>
 <footer>Gerado automaticamente a partir do relatorio do dia.</footer>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const NOMES_MESES = ['Janeiro','Fevereiro','Marco','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 fetch('../manifest.json').then(r => r.json()).then(dias => {
@@ -224,6 +239,24 @@ fetch('../manifest.json').then(r => r.json()).then(dias => {
   selDia.addEventListener('change', navegarParaDiaSelecionado);
 }).catch(() => {});
 
+// Esconde da lista as rotas excluidas no painel administrativo.
+try {
+  firebase.initializeApp({"apiKey": "AIzaSyDZpcc1GgdbknHdkuI4dOx1myDR6PsLPic", "authDomain": "rotacertaog.firebaseapp.com", "projectId": "rotacertaog", "storageBucket": "rotacertaog.firebasestorage.app", "messagingSenderId": "1048075742585", "appId": "1:1048075742585:web:424f99f9a29fa0f23593a8"});
+  firebase.firestore().collection('ajustes_rotas').where('data', '==', '2026-11-06')
+    .onSnapshot(snapshot => {
+      const excluidas = new Set();
+      snapshot.forEach(doc => { if (doc.data().excluida) excluidas.add(doc.data().pagina); });
+      let visiveis = 0;
+      document.querySelectorAll('.lista-rotas li').forEach(li => {
+        const fora = excluidas.has(li.dataset.pagina);
+        li.style.display = fora ? 'none' : '';
+        if (!fora) visiveis++;
+      });
+      document.getElementById('semRotas').style.display = visiveis ? 'none' : '';
+    }, err => console.error('Falha ao buscar rotas excluidas:', err));
+} catch (e) {
+  console.error('Firebase nao inicializou:', e);
+}
 </script>
 </body>
 </html>

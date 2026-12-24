@@ -9,9 +9,10 @@ grava uma copia arquivada em docs/historico/<AAAA-MM-DD>/, para permitir o
 filtro por data na pagina inicial. O historico nunca é apagado
 automaticamente; ele so cresce um dia por vez.
 
-Nao existe backend nem senha: qualquer pessoa com o link de uma rota
-consegue abri-la (decisao do usuario). Por isso os arquivos NAO devem conter
-nada alem do que e necessario para a entrega (sem dados financeiros da
+As paginas dos motoristas NAO tem senha: qualquer pessoa com o link de uma
+rota consegue abri-la (decisao do usuario). So' as telas de gestao (painel,
+admin e analista) pedem senha, conferida no proprio navegador. Por isso os arquivos
+NAO devem conter nada alem do que e necessario para a entrega (sem dados financeiros da
 empresa, por exemplo, alem do que ja constava no relatorio original).
 """
 from __future__ import annotations
@@ -49,19 +50,12 @@ FIRESTORE_COLECAO_MOTORISTAS = "motoristas"
 FIRESTORE_COLECAO_AJUSTES = "ajustes_rotas"
 FIRESTORE_COLECAO_LOCALIZACAO = "localizacao_motoristas"
 
-# Faixa de numeros de motorista da empresa (720 a 731). Usado pra pre-gerar
-# senhas padrao na pagina de administracao. NAO e' derivado dos dados do
-# dia -- e' o quadro fixo de motoristas, independente de quem estiver
-# escalado numa rota especifica hoje.
+# Faixa de numeros de motorista da empresa (720 a 731), usada na lista de
+# escolha de motorista do ajuste manual. NAO e' derivado dos dados do dia --
+# e' o quadro fixo de motoristas, independente de quem estiver escalado numa
+# rota especifica hoje.
 NUMERO_MOTORISTA_MIN = 720
 NUMERO_MOTORISTA_MAX = 731
-
-
-def senha_padrao(numero: int) -> str:
-    """Gera a senha padrao de um motorista no formato pedido (ex: 720 ->
-    '720OG0', 731 -> '731OG1'): o numero do motorista + 'OG' + o ultimo
-    digito do numero."""
-    return f"{numero}OG{numero % 10}"
 
 _ESTILO = """
 :root { --azul: #1f4e78; --azul-claro: #eaf1f8; --texto: #1a1a1a; --borda: #d9dfe6; }
@@ -178,6 +172,18 @@ body.bloqueado > *:not(.bloqueio) { display: none !important; }
 .ajuste-status { font-size: 0.75rem; margin-top: 6px; min-height: 1.1em; }
 .tag-ajustada { display: inline-block; background: var(--azul); color: #fff; font-size: 0.62rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
 .tag-mensagem { display: inline-block; background: #ff6d00; color: #fff; font-size: 0.62rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+.rota-excluida { margin: 16px 12px; padding: 14px 16px; background: #fff3cd; color: #664d03; border: 1px solid #ffe69c; border-radius: 8px; font-size: 0.85rem; text-align: center; }
+.exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: #fff; border: 1px solid var(--borda); border-radius: 8px; margin: 0 10px 8px 10px; }
+.exclusao-linha b { display: block; font-size: 0.85rem; }
+.exclusao-linha small { color: #666; font-size: 0.75rem; }
+.exclusao-linha.excluida { background: #f0f0f0; }
+.exclusao-linha.excluida b { text-decoration: line-through; color: #666; }
+.exclusao-linha.excluida small { color: #c00000; font-weight: bold; }
+.exclusao-linha button { min-width: 96px; min-height: 40px; padding: 8px 12px; border-radius: 6px; border: 1.5px solid var(--azul); background: var(--azul); color: #fff; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
+.exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir { background: #fff; border: 1.5px solid #c00000; color: #c00000; }
+.admin-topo button:disabled { opacity: 0.4; cursor: default; }
+.ajuste-rota.excluida { opacity: 0.6; }
+.ajuste-rota.excluida summary::after { content: 'excluida'; background: #c00000; color: #fff; font-size: 0.62rem; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
 """
 
 _ROTA_TEMPLATE = """<!doctype html>
@@ -193,7 +199,7 @@ _ROTA_TEMPLATE = """<!doctype html>
 <style>{estilo}</style>
 </head>
 <body>
-{bloqueio_html}<header>
+<header>
   <h1>{rotulo}</h1>
   <div class="marca">{marca}</div>
   <div class="sub">Atualizado em {gerado_em}</div>
@@ -223,6 +229,7 @@ const DATA_ISO = '{data_atual_iso}';
 const ROTULO_ROTA = {rotulo_json};
 const NUMERO_MOTORISTA = {numero_motorista_json};
 const ROTA_ID = {rota_id_json};
+const PAGINA = {pagina_json};
 const VEICULO_ORIGINAL = {veiculo_json};
 
 // Status de entrega marcado pelo motorista (Entregue / Devolucao / Voltar
@@ -267,9 +274,9 @@ try {{
   console.error('Firebase nao inicializou (marcacao vai funcionar so neste aparelho):', e);
 }}
 
-// Registra a localizacao do aparelho quando a rota e' aberta -- so' DEPOIS
-// da senha certa (chamada no inicio de iniciarPagina), para quem so' recebeu
-// o link nao gerar ponto no mapa. Guarda tambem os ultimos acessos (data,
+// Registra a localizacao do aparelho quando a rota e' aberta (chamada no
+// inicio de iniciarPagina). Como a rota nao tem senha, qualquer aparelho que
+// abrir o link e autorizar a localizacao gera ponto no mapa. Guarda tambem os ultimos acessos (data,
 // precisao e aparelho) no mesmo documento, para dar para investigar um
 // ponto estranho depois. Falha em silencio: nunca atrapalha a rota.
 const LIMITE_ACESSOS_GUARDADOS = 30;
@@ -362,7 +369,7 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {{
 }}
 
 function iniciarPagina() {{
-registrarLocalizacao();  // so' depois da senha certa
+registrarLocalizacao();
 const listaEl = document.getElementById('listaParadas');
 const mapa = L.map('mapa', {{ preferCanvas: true }});
 L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{
@@ -468,16 +475,9 @@ if (pontos.length) {{
 }}
 }}  // fim de iniciarPagina()
 
-// --- controle de acesso por senha (por motorista) ---------------------
-// Protecao simples: impede abertura casual do link. Nao e' seguranca forte
-// (o codigo roda todo no navegador, alguem tecnico poderia contornar), mas
-// evita que quem receba o link por engano veja dados do cliente. A senha
-// fica guardada no Firestore (colecao "{firestore_colecao_motoristas}"),
-// nunca no codigo desta pagina.
-// Antes de decidir a senha/rotulo, busca se ha algum ajuste manual salvo
-// pelo administrador pra essa rota+dia (troca de motorista/veiculo, ordem
-// ou paradas removidas). Se houver, ele manda: inclusive a senha exigida
-// passa a ser a do motorista definido no ajuste, nao a original do PathFind.
+// Antes de montar a pagina, busca se ha algum ajuste manual salvo pelo
+// administrador pra essa rota+dia (troca de motorista/veiculo, ordem ou
+// paradas removidas). Se houver, ele manda.
 function iniciarComAjuste(ajuste) {{
   paradasEfetivas = aplicarAjustePartadas(PARADAS, ajuste);
   const numeroEfetivo = (ajuste && ajuste.motorista_numero) || NUMERO_MOTORISTA;
@@ -496,46 +496,34 @@ function iniciarComAjuste(ajuste) {{
     }}
   }}
 
-  if (!numeroEfetivo) {{
-    iniciarPagina();  // sem motorista definido (original nem ajustado): nao da pra proteger, abre direto
-    return;
-  }}
-  const chaveDesbloqueio = 'desbloqueado_motorista_' + numeroEfetivo;
-  if (localStorage.getItem(chaveDesbloqueio) === 'sim') {{
-    iniciarPagina();
-    return;
-  }}
-  const form = document.getElementById('formSenha');
-  if (!form) {{ iniciarPagina(); return; }}
-  document.body.classList.add('bloqueado');
-  const erroEl = document.getElementById('bloqueioErro');
-  form.addEventListener('submit', ev => {{
-    ev.preventDefault();
-    if (!db) {{
-      erroEl.textContent = 'Sem conexao com o servidor de senhas. Confira sua internet e tente de novo.';
-      return;
-    }}
-    const senhaDigitada = document.getElementById('campoSenha').value;
-    erroEl.textContent = 'Verificando...';
-    db.collection('{firestore_colecao_motoristas}').doc(numeroEfetivo).get().then(doc => {{
-      if (doc.exists && doc.data().senha === senhaDigitada) {{
-        localStorage.setItem(chaveDesbloqueio, 'sim');
-        document.body.classList.remove('bloqueado');
-        iniciarPagina();
-      }} else {{
-        erroEl.textContent = 'Senha incorreta.';
-      }}
-    }}).catch(err => {{
-      erroEl.textContent = 'Erro ao verificar a senha. Confira sua internet.';
-      console.error(err);
-    }});
-  }});
+  iniciarPagina();
 }}
 
-if (db && ROTA_ID) {{
-  db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + ROTA_ID).get()
-    .then(doc => iniciarComAjuste(doc.exists ? doc.data() : null))
-    .catch(err => {{ console.error('Falha ao buscar ajuste manual:', err); iniciarComAjuste(null); }});
+function mostrarRotaExcluida() {{
+  document.getElementById('mapa').style.display = 'none';
+  document.querySelector('main').innerHTML =
+    '<p class="rota-excluida">Esta rota foi retirada pelo administrativo. Fale com o supervisor antes de sair.</p>';
+}}
+
+// Rota excluida no painel administrativo: o registro e' por dia + pagina
+// (placa/motorista), nao pelo codigo RTxxxxxx, porque o PathFind troca esses
+// codigos entre caminhoes quando exporta o mesmo dia de novo. Se a consulta
+// falhar (sem internet), a rota abre normalmente.
+if (db) {{
+  const refExclusao = db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_excluida_' + PAGINA);
+  Promise.all([
+    refExclusao.get().catch(err => {{ console.error('Falha ao verificar exclusao:', err); return null; }}),
+    db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + ROTA_ID).get()
+      .catch(err => {{ console.error('Falha ao buscar ajuste manual:', err); return null; }})
+  ]).then(([exclusao, ajuste]) => {{
+    const excluida = !!(exclusao && exclusao.exists);
+    if (excluida) mostrarRotaExcluida();
+    else iniciarComAjuste(ajuste && ajuste.exists ? ajuste.data() : null);
+    // Se o administrativo excluir ou recolocar com a pagina aberta, recarrega.
+    refExclusao.onSnapshot(doc => {{
+      if (!doc.metadata.fromCache && doc.exists !== excluida) window.location.reload();
+    }}, err => console.error('Falha ao acompanhar exclusao:', err));
+  }});
 }} else {{
   iniciarComAjuste(null);
 }}
@@ -851,10 +839,31 @@ _INDEX_TEMPLATE = """<!doctype html>
   <ul class="lista-rotas">
     {itens}
   </ul>
+  <p class="rota-excluida" id="semRotas" style="display:none;">Nenhuma rota disponivel nesta data.</p>
 </main>
 <footer>Gerado automaticamente a partir do relatorio do dia.</footer>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>""" + _JS_FILTRO_DATA + """
+// Esconde da lista as rotas excluidas no painel administrativo.
+try {{
+  firebase.initializeApp({firebase_config_json});
+  firebase.firestore().collection('{firestore_colecao_ajustes}').where('data', '==', '{data_atual_iso}')
+    .onSnapshot(snapshot => {{
+      const excluidas = new Set();
+      snapshot.forEach(doc => {{ if (doc.data().excluida) excluidas.add(doc.data().pagina); }});
+      let visiveis = 0;
+      document.querySelectorAll('.lista-rotas li').forEach(li => {{
+        const fora = excluidas.has(li.dataset.pagina);
+        li.style.display = fora ? 'none' : '';
+        if (!fora) visiveis++;
+      }});
+      document.getElementById('semRotas').style.display = visiveis ? 'none' : '';
+    }}, err => console.error('Falha ao buscar rotas excluidas:', err));
+}} catch (e) {{
+  console.error('Firebase nao inicializou:', e);
+}}
 </script>
 </body>
 </html>
@@ -887,7 +896,7 @@ _PAINEL_TEMPLATE = """<!doctype html>
 </header>
 """ + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + """<main id="painel"></main>
 <div class="painel-atualizado" id="statusConexao">Conectando ao painel em tempo real...</div>
-<footer><a href="index.html">Ver lista de rotas</a></footer>
+<footer><a href="admin.html">Administracao (excluir e recolocar rotas)</a> &middot; <a href="index.html">Ver lista de rotas</a></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -974,10 +983,14 @@ function rotuloComAjuste(rota, ajuste) {{
 
 let ultimoStatus = {{}};
 let ultimosAjustes = {{}};
+let paginasExcluidas = new Set();  // rotas excluidas no painel administrativo
 
 function renderizar() {{
-  painelEl.innerHTML = '';
-  ROTAS.forEach(rota => {{
+  const visiveis = ROTAS.filter(r => !paginasExcluidas.has(r.pagina));
+  painelEl.innerHTML = visiveis.length < ROTAS.length
+    ? '<p class="rota-excluida">' + (ROTAS.length - visiveis.length) + ' rota(s) excluida(s) nesta data. Para recolocar, abra a administracao.</p>'
+    : '';
+  visiveis.forEach(rota => {{
     const ajuste = ultimosAjustes[rota.id] || null;
     const paradasEfetivas = aplicarAjustePartadas(rota.paradas, ajuste);
     const contagem = {{ entregue: 0, devolucao: 0, fechado: 0, pendente: 0 }};
@@ -1020,7 +1033,7 @@ function aplicarFiltroMotorista(id) {{
 // combinado, aplicando o mesmo ajuste manual (motorista/ordem/exclusao)
 // que os cards da lista ja mostram -- e respeitando o filtro de motorista.
 function gruposParaMapa(idFiltro) {{
-  return ROTAS.filter(r => !idFiltro || r.id === idFiltro).map(r => {{
+  return ROTAS.filter(r => !paginasExcluidas.has(r.pagina) && (!idFiltro || r.id === idFiltro)).map(r => {{
     const ajuste = ultimosAjustes[r.id] || null;
     return {{ rotulo: rotuloComAjuste(r, ajuste), paradas: aplicarAjustePartadas(r.paradas, ajuste) }};
   }});
@@ -1078,9 +1091,11 @@ if (db) {{
   db.collection('{firestore_colecao_ajustes}').where('data', '==', DATA_ISO)
     .onSnapshot(snapshot => {{
       ultimosAjustes = {{}};
+      paginasExcluidas = new Set();
       snapshot.forEach(doc => {{
         const d = doc.data();
-        ultimosAjustes[d.rota_id] = d;
+        if (d.excluida) paginasExcluidas.add(d.pagina);
+        else ultimosAjustes[d.rota_id] = d;
       }});
       renderizar();
       atualizarMapaGeral();
@@ -1227,6 +1242,31 @@ function limparAjuste(rota) {{
     .catch(err => {{ statusEl.textContent = 'Erro ao limpar os ajustes.'; statusEl.style.color = '#c00000'; console.error(err); }});
 }}
 
+// --- exclusao de rotas ---------------------------------------------------
+// Um documento por rota excluida, na mesma colecao dos ajustes. A chave usa a
+// pagina (placa/motorista), nao o codigo RTxxxxxx: assim a rota continua
+// excluida quando um arquivo novo do mesmo dia e' lido, mesmo que o PathFind
+// troque os codigos. So' volta quando alguem clica em Recolocar.
+let paginasExcluidas = new Set();
+
+function refExclusao(rota) {{
+  return db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_excluida_' + rota.pagina);
+}}
+
+function acompanharExclusoes(aoMudar) {{
+  if (!db) return;
+  db.collection('{firestore_colecao_ajustes}').where('data', '==', DATA_ISO).onSnapshot(snapshot => {{
+    paginasExcluidas = new Set();
+    snapshot.forEach(doc => {{ if (doc.data().excluida) paginasExcluidas.add(doc.data().pagina); }});
+    ROTAS_HOJE.forEach(rota => {{
+      const card = document.querySelector('.ajuste-rota[data-rota-id="' + rota.id + '"]');
+      if (card) card.classList.toggle('excluida', paginasExcluidas.has(rota.pagina));
+    }});
+    atualizarMapaGeral();
+    if (aoMudar) aoMudar();
+  }}, err => console.error('Falha ao acompanhar exclusoes:', err));
+}}
+
 function carregarAjustes() {{
   const listaEl = document.getElementById('listaAjustes');
   listaEl.innerHTML = '';
@@ -1273,7 +1313,7 @@ _ADMIN_TEMPLATE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#1f4e78">
-<title>Administracao de senhas</title>
+<title>Administracao de rotas</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>{estilo}</style>
 </head>
@@ -1288,10 +1328,24 @@ _ADMIN_TEMPLATE = """<!doctype html>
   <div class="bloqueio-erro" id="bloqueioErroAdmin"></div>
 </div></div>
 <header>
-  <h1>Administracao de senhas</h1>
+  <h1>Administracao de rotas</h1>
   <div class="marca">{marca}</div>
+  <div class="sub">Rotas de {data_atual_br}</div>
 </header>
 """ + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + """<main>
+  <h2 class="secao-titulo">Excluir ou recolocar rotas</h2>
+  <p style="font-size:0.78rem; color:#666; margin: 0 12px 10px 12px;">
+    A rota excluida some da lista e do link do motorista na hora, e nao volta
+    sozinha quando um arquivo novo do mesmo dia e' lido. Para devolver, clique
+    em Recolocar: ela volta com os dados do ultimo arquivo.
+  </p>
+  <div class="admin-msg" id="exclusaoMsg"></div>
+  <div id="listaExclusao"></div>
+  <div class="admin-topo">
+    <button id="btnExcluirTodas" class="btn-excluir">Excluir todas</button>
+    <button id="btnRecolocarTodas">Recolocar todas</button>
+  </div>
+
   <h2 class="secao-titulo">Ajustar rotas de hoje</h2>
   <p style="font-size:0.78rem; color:#666; margin: 0 12px 10px 12px;">
     Corrija motorista, veiculo, ordem de visita ou tire uma parada de uma rota
@@ -1301,19 +1355,15 @@ _ADMIN_TEMPLATE = """<!doctype html>
   </p>
   <div id="listaAjustes"></div>
 
-  <h2 class="secao-titulo">Senhas dos motoristas</h2>
-  <div class="admin-topo">
-    <button id="btnGerarPadrao">Gerar senha padrao pra todo mundo</button>
-  </div>
+  <h2 class="secao-titulo">Senha administrativa</h2>
   <div class="admin-msg" id="adminMsg"></div>
-  <div id="listaMotoristas"></div>
   <div class="admin-linha" style="margin-top:16px;">
     <span>Admin</span>
     <input type="text" id="novaSenhaAdmin" placeholder="Nova senha administrativa">
     <button id="btnSalvarAdmin">Salvar</button>
   </div>
 </main>
-<footer><a href="index.html">Ver lista de rotas</a></footer>
+<footer><a href="painel.html">Painel do supervisor</a> &middot; <a href="index.html">Ver lista de rotas</a></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1344,68 +1394,77 @@ function aplicarFiltroMotorista(id) {{
   }});
 }}
 function gruposParaMapa(idFiltro) {{
-  return ROTAS_HOJE.filter(r => !idFiltro || r.id === idFiltro).map(r => ({{ rotulo: r.rotulo, paradas: r.paradas }}));
+  return ROTAS_HOJE.filter(r => !paginasExcluidas.has(r.pagina) && (!idFiltro || r.id === idFiltro)).map(r => ({{ rotulo: r.rotulo, paradas: r.paradas }}));
 }}
 popularFiltroMotorista(ROTAS_HOJE);
-
-function senhaPadrao(numero) {{
-  return numero + 'OG' + (numero % 10);
-}}
 
 function mensagem(texto, ehErro) {{
   adminMsgEl.textContent = texto;
   adminMsgEl.style.color = ehErro ? '#c00000' : '#1e7e34';
 }}
 
-function montarLinha(numero) {{
-  const linha = document.createElement('div');
-  linha.className = 'admin-linha';
-  linha.innerHTML =
-    '<span>' + numero + '</span>' +
-    '<input type="text" id="senha-' + numero + '" placeholder="(sem senha definida)">' +
-    '<button data-numero="' + numero + '">Salvar</button>';
-  linha.querySelector('button').addEventListener('click', () => {{
-    const valor = document.getElementById('senha-' + numero).value.trim();
-    if (!valor) {{ mensagem('Digite uma senha antes de salvar (motorista ' + numero + ').', true); return; }}
-    db.collection('{firestore_colecao_motoristas}').doc(String(numero)).set({{ senha: valor }})
-      .then(() => mensagem('Senha do motorista ' + numero + ' salva.', false))
-      .catch(err => {{ mensagem('Erro ao salvar a senha do motorista ' + numero + '.', true); console.error(err); }});
-  }});
-  return linha;
-}}
-
 {js_ajuste_rotas}
 
-function carregarMotoristas() {{
-  const listaEl = document.getElementById('listaMotoristas');
+const exclusaoMsgEl = document.getElementById('exclusaoMsg');
+
+function montarListaExclusao() {{
+  const listaEl = document.getElementById('listaExclusao');
   listaEl.innerHTML = '';
-  for (let numero = NUMERO_MIN; numero <= NUMERO_MAX; numero++) {{
-    listaEl.appendChild(montarLinha(numero));
-    db.collection('{firestore_colecao_motoristas}').doc(String(numero)).get().then(doc => {{
-      if (doc.exists && doc.data().senha) {{
-        const campo = document.getElementById('senha-' + numero);
-        if (campo) campo.value = doc.data().senha;
-      }}
-    }}).catch(err => console.error(err));
-  }}
+  ROTAS_HOJE.forEach(rota => {{
+    const fora = paginasExcluidas.has(rota.pagina);
+    const linha = document.createElement('div');
+    linha.className = 'exclusao-linha' + (fora ? ' excluida' : '');
+    linha.innerHTML = '<span><b></b><small></small></span><button></button>';
+    linha.querySelector('b').textContent = rota.rotulo;
+    linha.querySelector('small').textContent = fora ? 'Excluida' : rota.paradas.length + ' paradas';
+    const btn = linha.querySelector('button');
+    btn.textContent = fora ? 'Recolocar' : 'Excluir';
+    if (!fora) btn.className = 'btn-excluir';
+    btn.addEventListener('click', () => mudarExclusao([rota], !fora));
+    listaEl.appendChild(linha);
+  }});
+  document.getElementById('btnExcluirTodas').disabled = paginasExcluidas.size >= ROTAS_HOJE.length;
+  document.getElementById('btnRecolocarTodas').disabled = !paginasExcluidas.size;
 }}
 
-document.getElementById('btnGerarPadrao').addEventListener('click', () => {{
-  if (!confirm('Isso substitui a senha de TODOS os motoristas (' + NUMERO_MIN + ' a ' + NUMERO_MAX + ') pelo padrao. Continuar?')) return;
-  let pendentes = 0;
-  for (let numero = NUMERO_MIN; numero <= NUMERO_MAX; numero++) {{
-    pendentes++;
-    const senha = senhaPadrao(numero);
-    db.collection('{firestore_colecao_motoristas}').doc(String(numero)).set({{ senha: senha }})
-      .then(() => {{
-        const campo = document.getElementById('senha-' + numero);
-        if (campo) campo.value = senha;
-        pendentes--;
-        if (pendentes === 0) mensagem('Senhas padrao geradas para todos os motoristas.', false);
-      }})
-      .catch(err => {{ mensagem('Erro ao gerar as senhas padrao.', true); console.error(err); }});
-  }}
-}});
+function mudarExclusao(rotas, excluir) {{
+  const nome = rotas.length === 1 ? 'a rota ' + rotas[0].rotulo : 'TODAS as ' + rotas.length + ' rotas de {data_atual_br}';
+  if (excluir && !confirm('Excluir ' + nome + '? O motorista deixa de ver na hora. Voce pode recolocar depois.')) return;
+  const lote = db.batch();
+  rotas.forEach(rota => {{
+    if (excluir) {{
+      lote.set(refExclusao(rota), {{
+        data: DATA_ISO,
+        rota_id: 'excluida_' + rota.pagina,  // nunca igual a um codigo RTxxxxxx de ajuste
+        pagina: rota.pagina,
+        rotulo: rota.rotulo,
+        excluida: true,
+        atualizado_em: firebase.firestore.FieldValue.serverTimestamp()
+      }});
+    }} else {{
+      lote.delete(refExclusao(rota));
+    }}
+  }});
+  exclusaoMsgEl.style.color = '';
+  exclusaoMsgEl.textContent = 'Salvando...';
+  lote.commit().then(() => {{
+    exclusaoMsgEl.style.color = '#1e7e34';
+    exclusaoMsgEl.textContent = excluir ? 'Excluida(s): ' + nome + '.' : 'Recolocada(s): ' + nome + '.';
+  }}).catch(err => {{
+    exclusaoMsgEl.style.color = '#c00000';
+    exclusaoMsgEl.textContent = 'Erro ao salvar. Confira sua internet e tente de novo.';
+    console.error(err);
+  }});
+}}
+
+document.getElementById('btnExcluirTodas').addEventListener('click', () => mudarExclusao(ROTAS_HOJE, true));
+document.getElementById('btnRecolocarTodas').addEventListener('click', () => mudarExclusao(ROTAS_HOJE, false));
+
+function abrirAdministracao() {{
+  montarListaExclusao();
+  carregarAjustes();
+  acompanharExclusoes(montarListaExclusao);
+}}
 
 document.getElementById('btnSalvarAdmin').addEventListener('click', () => {{
   const valor = document.getElementById('novaSenhaAdmin').value.trim();
@@ -1417,8 +1476,7 @@ document.getElementById('btnSalvarAdmin').addEventListener('click', () => {{
 
 if (sessionStorage.getItem('painel_desbloqueado') === 'sim') {{
   document.body.classList.remove('bloqueado');
-  carregarMotoristas();
-  carregarAjustes();
+  abrirAdministracao();
 }} else {{
   document.getElementById('formSenhaAdmin').addEventListener('submit', ev => {{
     ev.preventDefault();
@@ -1433,8 +1491,7 @@ if (sessionStorage.getItem('painel_desbloqueado') === 'sim') {{
       if (doc.exists && doc.data().senha === senhaDigitada) {{
         sessionStorage.setItem('painel_desbloqueado', 'sim');
         document.body.classList.remove('bloqueado');
-        carregarMotoristas();
-        carregarAjustes();
+        abrirAdministracao();
       }} else {{
         erroEl.textContent = 'Senha incorreta.';
       }}
@@ -1511,7 +1568,7 @@ function aplicarFiltroMotorista(id) {{
   }});
 }}
 function gruposParaMapa(idFiltro) {{
-  return ROTAS_HOJE.filter(r => !idFiltro || r.id === idFiltro).map(r => ({{ rotulo: r.rotulo, paradas: r.paradas }}));
+  return ROTAS_HOJE.filter(r => !paginasExcluidas.has(r.pagina) && (!idFiltro || r.id === idFiltro)).map(r => ({{ rotulo: r.rotulo, paradas: r.paradas }}));
 }}
 popularFiltroMotorista(ROTAS_HOJE);
 
@@ -1520,6 +1577,7 @@ popularFiltroMotorista(ROTAS_HOJE);
 if (sessionStorage.getItem('analista_desbloqueado') === 'sim') {{
   document.body.classList.remove('bloqueado');
   carregarAjustes();
+  acompanharExclusoes();
 }} else {{
   document.getElementById('formSenhaAnalista').addEventListener('submit', ev => {{
     ev.preventDefault();
@@ -1535,6 +1593,7 @@ if (sessionStorage.getItem('analista_desbloqueado') === 'sim') {{
         sessionStorage.setItem('analista_desbloqueado', 'sim');
         document.body.classList.remove('bloqueado');
         carregarAjustes();
+        acompanharExclusoes();
       }} else {{
         erroEl.textContent = 'Senha incorreta.';
       }}
@@ -1551,14 +1610,29 @@ if (sessionStorage.getItem('analista_desbloqueado') === 'sim') {{
 """
 
 
+def paginas_por_rota(resultados: dict[str, ResultadoRota]) -> dict[str, str]:
+    """Nome da pagina (sem .html) de cada rota, unico no dia: placa/motorista,
+    com -2, -3... quando a mesma combinacao faz mais de uma rota. E' tambem a
+    chave usada para marcar uma rota como excluida."""
+    paginas: dict[str, str] = {}
+    usados: dict[str, int] = {}
+    for rota in sorted(resultados):
+        base = _slug(rotulo_rota(resultados[rota]))
+        usados[base] = usados.get(base, 0) + 1
+        paginas[rota] = base if usados[base] == 1 else f"{base}-{usados[base]}"
+    return paginas
+
+
 def _rotas_hoje_json(resultados: dict[str, ResultadoRota]) -> list[dict]:
     """Estrutura das rotas do dia usada pelas telas de gestao (painel, admin
     e analista): id estavel da rota, rotulo, veiculo/motorista originais e a
     lista de paradas (seq/codigo/cliente/lat/lon) -- inclui coordenadas pra
     poder desenhar tanto o formulario de ajuste quanto o mapa combinado."""
+    paginas = paginas_por_rota(resultados)
     return [
         {
             "id": resultado.rota,
+            "pagina": paginas[rota],
             "rotulo": rotulo_rota(resultado),
             "veiculo": veiculo_atual(resultado),
             "motorista_numero": numero_motorista(resultado),
@@ -1573,7 +1647,7 @@ def _rotas_hoje_json(resultados: dict[str, ResultadoRota]) -> list[dict]:
                 for p in resultado.ordem_otimizada
             ],
         }
-        for _, resultado in sorted(resultados.items())
+        for rota, resultado in sorted(resultados.items())
     ]
 
 
@@ -1589,9 +1663,8 @@ def gerar_admin(
     hoje_rel: str,
 ) -> None:
     """Gera admin.html: pagina protegida pela senha administrativa, onde da
-    pra ver/trocar a senha de cada motorista (720 a 731), gerar as senhas
-    padrao de uma vez, e ajustar manualmente (motorista, veiculo, ordem de
-    visita, exclusao de parada, mensagem) as rotas do dia. Escrita tanto na
+    pra excluir e recolocar rotas, trocar a senha administrativa e ajustar
+    manualmente (motorista, veiculo, ordem de visita, exclusao de parada, mensagem) as rotas do dia. Escrita tanto na
     copia "de hoje" quanto arquivada, por isso recebe os mesmos parametros
     de caminho relativo que _gerar_paginas ja usa pro filtro de data."""
     html_admin = _ADMIN_TEMPLATE.format(
@@ -1709,9 +1782,8 @@ def rotulo_rota(resultado: ResultadoRota) -> str:
 
 
 def numero_motorista(resultado: ResultadoRota) -> str | None:
-    """Numero do motorista dessa rota (ex: '720'), usado pra saber qual
-    senha checar. None se a rota nao tiver motorista definido -- nesse caso
-    nao da pra proteger a pagina com senha (nao ha dono definido)."""
+    """Numero do motorista dessa rota (ex: '720'), ou None se
+    a rota nao tiver motorista definido."""
     if not resultado.ordem_otimizada:
         return None
     primeira = resultado.ordem_otimizada[0].entrega
@@ -1781,14 +1853,11 @@ def _gerar_paginas(
     origem_json = json.dumps({"lat": origem_lat, "lon": origem_lon})
 
     itens_index = []
-    slugs_usados: dict[str, int] = {}
+    paginas = paginas_por_rota(resultados)
     for rota in sorted(resultados):
         resultado = resultados[rota]
         rotulo = rotulo_rota(resultado)
-        slug_base = _slug(rotulo)
-        contagem = slugs_usados.get(slug_base, 0)
-        slugs_usados[slug_base] = contagem + 1
-        slug = slug_base if contagem == 0 else f"{slug_base}-{contagem + 1}"
+        slug = paginas[rota]
         paradas = _resultado_para_paradas(resultado)
 
         aviso_linha_reta = (
@@ -1799,22 +1868,6 @@ def _gerar_paginas(
 
         numero_mot = numero_motorista(resultado)
         veiculo_orig = veiculo_atual(resultado)
-        # Sempre gera o bloco de senha, mesmo se a rota nao tiver motorista
-        # definido no PathFind: um ajuste manual no admin pode atribuir um
-        # motorista depois, e a decisao de mostrar ou nao o bloqueio passa a
-        # ser feita no navegador (ver iniciarComAjuste no template).
-        bloqueio_html = (
-            '<div class="bloqueio"><div class="bloqueio-caixa">'
-            '<h2>Rota protegida</h2>'
-            '<p>Digite a senha do motorista pra ver essa rota.</p>'
-            '<form id="formSenha">'
-            '<input type="password" id="campoSenha" placeholder="Senha" autocomplete="current-password" required>'
-            '<button type="submit">Entrar</button>'
-            '</form>'
-            '<div class="bloqueio-erro" id="bloqueioErro"></div>'
-            '</div></div>\n'
-        )
-
         html_rota = _ROTA_TEMPLATE.format(
             rotulo=rotulo,
             rotulo_json=json.dumps(rotulo, ensure_ascii=False),
@@ -1835,13 +1888,12 @@ def _gerar_paginas(
             data_atual_iso=data_atual_iso,
             firebase_config_json=json.dumps(FIREBASE_CONFIG),
             firestore_colecao=FIRESTORE_COLECAO_STATUS,
-            firestore_colecao_motoristas=FIRESTORE_COLECAO_MOTORISTAS,
             firestore_colecao_ajustes=FIRESTORE_COLECAO_AJUSTES,
             firestore_colecao_localizacao=FIRESTORE_COLECAO_LOCALIZACAO,
             numero_motorista_json=json.dumps(numero_mot),
             rota_id_json=json.dumps(resultado.rota, ensure_ascii=False),
             veiculo_json=json.dumps(veiculo_orig, ensure_ascii=False),
-            bloqueio_html=bloqueio_html,
+            pagina_json=json.dumps(slug, ensure_ascii=False),
         )
         caminho_rota = os.path.join(rotas_dir, f"{slug}.html")
         with open(caminho_rota, "w", encoding="utf-8") as f:
@@ -1849,7 +1901,7 @@ def _gerar_paginas(
         arquivos_gerados.append(os.path.join("rotas", f"{slug}.html"))
 
         itens_index.append(
-            f'<li><a href="rotas/{slug}.html">{rotulo} '
+            f'<li data-pagina="{slug}"><a href="rotas/{slug}.html">{rotulo} '
             f'<small>{len(paradas)} paradas &middot; '
             f'{resultado.distancia_total_otimizada_km:.1f} km</small></a></li>'
         )
@@ -1870,6 +1922,8 @@ def _gerar_paginas(
         data_atual_iso=data_atual_iso,
         data_atual_br=data_atual_br,
         link_painel_index=link_painel_index,
+        firebase_config_json=json.dumps(FIREBASE_CONFIG),
+        firestore_colecao_ajustes=FIRESTORE_COLECAO_AJUSTES,
         arquivo_destino="index.html",
     )
     caminho_index = os.path.join(base_dir, "index.html")

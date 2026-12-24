@@ -121,6 +121,18 @@ body.bloqueado > *:not(.bloqueio) { display: none !important; }
 .ajuste-status { font-size: 0.75rem; margin-top: 6px; min-height: 1.1em; }
 .tag-ajustada { display: inline-block; background: var(--azul); color: #fff; font-size: 0.62rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
 .tag-mensagem { display: inline-block; background: #ff6d00; color: #fff; font-size: 0.62rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+.rota-excluida { margin: 16px 12px; padding: 14px 16px; background: #fff3cd; color: #664d03; border: 1px solid #ffe69c; border-radius: 8px; font-size: 0.85rem; text-align: center; }
+.exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: #fff; border: 1px solid var(--borda); border-radius: 8px; margin: 0 10px 8px 10px; }
+.exclusao-linha b { display: block; font-size: 0.85rem; }
+.exclusao-linha small { color: #666; font-size: 0.75rem; }
+.exclusao-linha.excluida { background: #f0f0f0; }
+.exclusao-linha.excluida b { text-decoration: line-through; color: #666; }
+.exclusao-linha.excluida small { color: #c00000; font-weight: bold; }
+.exclusao-linha button { min-width: 96px; min-height: 40px; padding: 8px 12px; border-radius: 6px; border: 1.5px solid var(--azul); background: var(--azul); color: #fff; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
+.exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir { background: #fff; border: 1.5px solid #c00000; color: #c00000; }
+.admin-topo button:disabled { opacity: 0.4; cursor: default; }
+.ajuste-rota.excluida { opacity: 0.6; }
+.ajuste-rota.excluida summary::after { content: 'excluida'; background: #c00000; color: #fff; font-size: 0.62rem; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
 </style>
 </head>
 <body class="bloqueado">
@@ -156,13 +168,13 @@ body.bloqueado > *:not(.bloqueio) { display: none !important; }
 </details>
 <main id="painel"></main>
 <div class="painel-atualizado" id="statusConexao">Conectando ao painel em tempo real...</div>
-<footer><a href="index.html">Ver lista de rotas</a></footer>
+<footer><a href="admin.html">Administracao (excluir e recolocar rotas)</a> &middot; <a href="index.html">Ver lista de rotas</a></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const ROTAS = [{"id": "RT001001", "rotulo": "RMB-6G40 - Motorista 721", "veiculo": "RMB-6G40", "motorista_numero": "721", "paradas": [{"seq": 1, "codigo": "01001114", "cliente": "REST DA BIRRINHA", "lat": -7.167577, "lon": -48.210799}, {"seq": 2, "codigo": "01000947", "cliente": "AM PM", "lat": -7.161707, "lon": -48.206355}, {"seq": 3, "codigo": "01002307", "cliente": "SOMBRA BELA", "lat": -7.163576, "lon": -48.204903}, {"seq": 4, "codigo": "01000514", "cliente": "BAR DO ZE 04", "lat": -7.160187, "lon": -48.199298}, {"seq": 5, "codigo": "01001410", "cliente": "HIPER NORTE", "lat": -7.160254, "lon": -48.199171}, {"seq": 6, "codigo": "01002923", "cliente": "ADEGA LUZ", "lat": -7.161258, "lon": -48.198171}, {"seq": 7, "codigo": "01000409", "cliente": "NADIR BAR", "lat": -7.160213, "lon": -48.196475}, {"seq": 8, "codigo": "01002321", "cliente": "REST PE DE AMENDOA", "lat": -7.158523, "lon": -48.196824}, {"seq": 9, "codigo": "01001543", "cliente": "ARAUJO MIX", "lat": -7.158726, "lon": -48.197398}, {"seq": 10, "codigo": "01000123", "cliente": "ADEGA DO ADAO", "lat": -7.158401, "lon": -48.193735}, {"seq": 11, "codigo": "01001906", "cliente": "COMERCIAL SANTOS", "lat": -7.158251, "lon": -48.190322}, {"seq": 12, "codigo": "01000985", "cliente": "SUPERMERCADO TORRES", "lat": -7.159063, "lon": -48.191196}, {"seq": 13, "codigo": "01002774", "cliente": "SUPER SACOLAO AS NEV", "lat": -7.159541, "lon": -48.188003}, {"seq": 14, "codigo": "01002808", "cliente": "BAR RECANTO DO SUCEG", "lat": -7.157206, "lon": -48.188336}, {"seq": 15, "codigo": "01000751", "cliente": "ADEGA DO APOLO", "lat": -7.156617, "lon": -48.188511}, {"seq": 16, "codigo": "01001510", "cliente": "CONVEN MARACANA", "lat": -7.156548, "lon": -48.1886}, {"seq": 17, "codigo": "01002726", "cliente": "NOSSA ADEGA", "lat": -7.153858, "lon": -48.188746}, {"seq": 18, "codigo": "01002054", "cliente": "MERCADEGA", "lat": -7.152313, "lon": -48.188982}, {"seq": 19, "codigo": "01001935", "cliente": "JARDEL BEBIDAS", "lat": -7.151319, "lon": -48.189139}, {"seq": 20, "codigo": "01000101", "cliente": "CASA D CARNE MARIANE", "lat": -7.152245, "lon": -48.190958}, {"seq": 21, "codigo": "01001521", "cliente": "BAR DO PEIXE", "lat": -7.154349, "lon": -48.191543}, {"seq": 22, "codigo": "01001215", "cliente": "DISTRIBUI ON LINE", "lat": -7.162726, "lon": -48.191233}, {"seq": 23, "codigo": "01002313", "cliente": "ADEGA IN CASA", "lat": -7.162527, "lon": -48.190701}, {"seq": 24, "codigo": "01001307", "cliente": "BAR DA DICA", "lat": -7.172059, "lon": -48.193588}, {"seq": 25, "codigo": "01002534", "cliente": "MERC BOM PRECO", "lat": -7.150195, "lon": -48.185261}, {"seq": 26, "codigo": "01002767", "cliente": "ESPETINHO DA IEDA", "lat": -7.149261, "lon": -48.186015}, {"seq": 27, "codigo": "01001275", "cliente": "CELSONS BAR", "lat": -7.162433, "lon": -48.206061}]}, {"id": "RT001002", "rotulo": "TVA-6H37 - Motorista 726", "veiculo": "TVA-6H37", "motorista_numero": "726", "paradas": [{"seq": 1, "codigo": "01001142", "cliente": "CAMPELO CENTRO", "lat": -7.189941, "lon": -48.208353}, {"seq": 2, "codigo": "01002172", "cliente": "ADEGA CANA BRAVA", "lat": -7.184421, "lon": -48.206624}, {"seq": 3, "codigo": "01002053", "cliente": "BAR DA ROSE", "lat": -7.180777, "lon": -48.205457}, {"seq": 4, "codigo": "01000299", "cliente": "BAR BOA IDEIA", "lat": -7.179686, "lon": -48.205554}, {"seq": 5, "codigo": "01002528", "cliente": "SUPERMERCADO NUNES", "lat": -7.18061, "lon": -48.205929}, {"seq": 6, "codigo": "01002562", "cliente": "BAR DOS AMIGOS    02", "lat": -7.180655, "lon": -48.207023}, {"seq": 7, "codigo": "01000591", "cliente": "BAR DO GALEGO", "lat": -7.179351, "lon": -48.20717}, {"seq": 8, "codigo": "01002871", "cliente": "ESPETINHO DA LU", "lat": -7.178308, "lon": -48.207491}, {"seq": 9, "codigo": "01000277", "cliente": "BAR DO ASSIS", "lat": -7.181868, "lon": -48.207329}, {"seq": 10, "codigo": "01002586", "cliente": "ADEGA TAJUBA      01", "lat": -7.185945, "lon": -48.209166}, {"seq": 11, "codigo": "01000800", "cliente": "CANARINHO CONVENIENC", "lat": -7.184618, "lon": -48.202575}, {"seq": 12, "codigo": "01001400", "cliente": "BAR DO CARNEIRO", "lat": -7.183168, "lon": -48.201491}, {"seq": 13, "codigo": "01002913", "cliente": "CASA DE CARNE ESTA01", "lat": -7.179346, "lon": -48.201268}, {"seq": 14, "codigo": "01001068", "cliente": "PADARIA DA HORA", "lat": -7.17887, "lon": -48.201033}, {"seq": 15, "codigo": "01002206", "cliente": "ADEGA DO GORDO", "lat": -7.179361, "lon": -48.200445}, {"seq": 16, "codigo": "01001149", "cliente": "SUPERMERCADO BRASIL", "lat": -7.17792, "lon": -48.20007}, {"seq": 17, "codigo": "01002215", "cliente": "ESPETINHO DA TIA", "lat": -7.179805, "lon": -48.199306}, {"seq": 18, "codigo": "01000003", "cliente": "BAR DO GAROTINHO", "lat": -7.191775, "lon": -48.202711}, {"seq": 19, "codigo": "01002529", "cliente": "BAR J M BABIDAS", "lat": -7.177254, "lon": -48.212336}, {"seq": 20, "codigo": "01001037", "cliente": "ELIOCAR ROSA", "lat": -7.175523, "lon": -48.211141}, {"seq": 21, "codigo": "01001608", "cliente": "ESPETINHO DO ZELIO", "lat": -7.173488, "lon": -48.209289}, {"seq": 22, "codigo": "01002295", "cliente": "CONVENIENCIA ROCHA", "lat": -7.173491, "lon": -48.209245}, {"seq": 23, "codigo": "01001607", "cliente": "BAR DO NELIO", "lat": -7.173676, "lon": -48.207576}, {"seq": 24, "codigo": "01001606", "cliente": "BAR DO CHICAO", "lat": -7.173325, "lon": -48.207335}, {"seq": 25, "codigo": "01002858", "cliente": "BOTECO DO ZEZINHO", "lat": -7.171485, "lon": -48.208181}, {"seq": 26, "codigo": "01002602", "cliente": "ADEGA E MERC CRISTAL", "lat": -7.178137, "lon": -48.214104}]}, {"id": "RT001003", "rotulo": "TVA-4H02 - Sem motorista definido", "veiculo": "TVA-4H02", "motorista_numero": null, "paradas": [{"seq": 1, "codigo": "", "cliente": "", "lat": -7.207362, "lon": -48.220166}, {"seq": 2, "codigo": "", "cliente": "", "lat": -7.20168, "lon": -48.214836}, {"seq": 3, "codigo": "", "cliente": "", "lat": -7.202105, "lon": -48.185581}]}];
+const ROTAS = [{"id": "RT001001", "pagina": "RMB-6G40-Motorista-721", "rotulo": "RMB-6G40 - Motorista 721", "veiculo": "RMB-6G40", "motorista_numero": "721", "paradas": [{"seq": 1, "codigo": "01001114", "cliente": "REST DA BIRRINHA", "lat": -7.167577, "lon": -48.210799}, {"seq": 2, "codigo": "01000947", "cliente": "AM PM", "lat": -7.161707, "lon": -48.206355}, {"seq": 3, "codigo": "01002307", "cliente": "SOMBRA BELA", "lat": -7.163576, "lon": -48.204903}, {"seq": 4, "codigo": "01000514", "cliente": "BAR DO ZE 04", "lat": -7.160187, "lon": -48.199298}, {"seq": 5, "codigo": "01001410", "cliente": "HIPER NORTE", "lat": -7.160254, "lon": -48.199171}, {"seq": 6, "codigo": "01002923", "cliente": "ADEGA LUZ", "lat": -7.161258, "lon": -48.198171}, {"seq": 7, "codigo": "01000409", "cliente": "NADIR BAR", "lat": -7.160213, "lon": -48.196475}, {"seq": 8, "codigo": "01002321", "cliente": "REST PE DE AMENDOA", "lat": -7.158523, "lon": -48.196824}, {"seq": 9, "codigo": "01001543", "cliente": "ARAUJO MIX", "lat": -7.158726, "lon": -48.197398}, {"seq": 10, "codigo": "01000123", "cliente": "ADEGA DO ADAO", "lat": -7.158401, "lon": -48.193735}, {"seq": 11, "codigo": "01001906", "cliente": "COMERCIAL SANTOS", "lat": -7.158251, "lon": -48.190322}, {"seq": 12, "codigo": "01000985", "cliente": "SUPERMERCADO TORRES", "lat": -7.159063, "lon": -48.191196}, {"seq": 13, "codigo": "01002774", "cliente": "SUPER SACOLAO AS NEV", "lat": -7.159541, "lon": -48.188003}, {"seq": 14, "codigo": "01002808", "cliente": "BAR RECANTO DO SUCEG", "lat": -7.157206, "lon": -48.188336}, {"seq": 15, "codigo": "01000751", "cliente": "ADEGA DO APOLO", "lat": -7.156617, "lon": -48.188511}, {"seq": 16, "codigo": "01001510", "cliente": "CONVEN MARACANA", "lat": -7.156548, "lon": -48.1886}, {"seq": 17, "codigo": "01002726", "cliente": "NOSSA ADEGA", "lat": -7.153858, "lon": -48.188746}, {"seq": 18, "codigo": "01002054", "cliente": "MERCADEGA", "lat": -7.152313, "lon": -48.188982}, {"seq": 19, "codigo": "01001935", "cliente": "JARDEL BEBIDAS", "lat": -7.151319, "lon": -48.189139}, {"seq": 20, "codigo": "01000101", "cliente": "CASA D CARNE MARIANE", "lat": -7.152245, "lon": -48.190958}, {"seq": 21, "codigo": "01001521", "cliente": "BAR DO PEIXE", "lat": -7.154349, "lon": -48.191543}, {"seq": 22, "codigo": "01001215", "cliente": "DISTRIBUI ON LINE", "lat": -7.162726, "lon": -48.191233}, {"seq": 23, "codigo": "01002313", "cliente": "ADEGA IN CASA", "lat": -7.162527, "lon": -48.190701}, {"seq": 24, "codigo": "01001307", "cliente": "BAR DA DICA", "lat": -7.172059, "lon": -48.193588}, {"seq": 25, "codigo": "01002534", "cliente": "MERC BOM PRECO", "lat": -7.150195, "lon": -48.185261}, {"seq": 26, "codigo": "01002767", "cliente": "ESPETINHO DA IEDA", "lat": -7.149261, "lon": -48.186015}, {"seq": 27, "codigo": "01001275", "cliente": "CELSONS BAR", "lat": -7.162433, "lon": -48.206061}]}, {"id": "RT001002", "pagina": "TVA-6H37-Motorista-726", "rotulo": "TVA-6H37 - Motorista 726", "veiculo": "TVA-6H37", "motorista_numero": "726", "paradas": [{"seq": 1, "codigo": "01001142", "cliente": "CAMPELO CENTRO", "lat": -7.189941, "lon": -48.208353}, {"seq": 2, "codigo": "01002172", "cliente": "ADEGA CANA BRAVA", "lat": -7.184421, "lon": -48.206624}, {"seq": 3, "codigo": "01002053", "cliente": "BAR DA ROSE", "lat": -7.180777, "lon": -48.205457}, {"seq": 4, "codigo": "01000299", "cliente": "BAR BOA IDEIA", "lat": -7.179686, "lon": -48.205554}, {"seq": 5, "codigo": "01002528", "cliente": "SUPERMERCADO NUNES", "lat": -7.18061, "lon": -48.205929}, {"seq": 6, "codigo": "01002562", "cliente": "BAR DOS AMIGOS    02", "lat": -7.180655, "lon": -48.207023}, {"seq": 7, "codigo": "01000591", "cliente": "BAR DO GALEGO", "lat": -7.179351, "lon": -48.20717}, {"seq": 8, "codigo": "01002871", "cliente": "ESPETINHO DA LU", "lat": -7.178308, "lon": -48.207491}, {"seq": 9, "codigo": "01000277", "cliente": "BAR DO ASSIS", "lat": -7.181868, "lon": -48.207329}, {"seq": 10, "codigo": "01002586", "cliente": "ADEGA TAJUBA      01", "lat": -7.185945, "lon": -48.209166}, {"seq": 11, "codigo": "01000800", "cliente": "CANARINHO CONVENIENC", "lat": -7.184618, "lon": -48.202575}, {"seq": 12, "codigo": "01001400", "cliente": "BAR DO CARNEIRO", "lat": -7.183168, "lon": -48.201491}, {"seq": 13, "codigo": "01002913", "cliente": "CASA DE CARNE ESTA01", "lat": -7.179346, "lon": -48.201268}, {"seq": 14, "codigo": "01001068", "cliente": "PADARIA DA HORA", "lat": -7.17887, "lon": -48.201033}, {"seq": 15, "codigo": "01002206", "cliente": "ADEGA DO GORDO", "lat": -7.179361, "lon": -48.200445}, {"seq": 16, "codigo": "01001149", "cliente": "SUPERMERCADO BRASIL", "lat": -7.17792, "lon": -48.20007}, {"seq": 17, "codigo": "01002215", "cliente": "ESPETINHO DA TIA", "lat": -7.179805, "lon": -48.199306}, {"seq": 18, "codigo": "01000003", "cliente": "BAR DO GAROTINHO", "lat": -7.191775, "lon": -48.202711}, {"seq": 19, "codigo": "01002529", "cliente": "BAR J M BABIDAS", "lat": -7.177254, "lon": -48.212336}, {"seq": 20, "codigo": "01001037", "cliente": "ELIOCAR ROSA", "lat": -7.175523, "lon": -48.211141}, {"seq": 21, "codigo": "01001608", "cliente": "ESPETINHO DO ZELIO", "lat": -7.173488, "lon": -48.209289}, {"seq": 22, "codigo": "01002295", "cliente": "CONVENIENCIA ROCHA", "lat": -7.173491, "lon": -48.209245}, {"seq": 23, "codigo": "01001607", "cliente": "BAR DO NELIO", "lat": -7.173676, "lon": -48.207576}, {"seq": 24, "codigo": "01001606", "cliente": "BAR DO CHICAO", "lat": -7.173325, "lon": -48.207335}, {"seq": 25, "codigo": "01002858", "cliente": "BOTECO DO ZEZINHO", "lat": -7.171485, "lon": -48.208181}, {"seq": 26, "codigo": "01002602", "cliente": "ADEGA E MERC CRISTAL", "lat": -7.178137, "lon": -48.214104}]}, {"id": "RT001003", "pagina": "TVA-4H02-Sem-motorista-definido", "rotulo": "TVA-4H02 - Sem motorista definido", "veiculo": "TVA-4H02", "motorista_numero": null, "paradas": [{"seq": 1, "codigo": "", "cliente": "", "lat": -7.207362, "lon": -48.220166}, {"seq": 2, "codigo": "", "cliente": "", "lat": -7.20168, "lon": -48.214836}, {"seq": 3, "codigo": "", "cliente": "", "lat": -7.202105, "lon": -48.185581}]}];
 const DATA_ISO = '2026-07-23';
 const ORIGEM_GERAL = {"lat": -7.22722092594843, "lon": -48.24978544427654};
 const painelEl = document.getElementById('painel');
@@ -243,10 +255,14 @@ function rotuloComAjuste(rota, ajuste) {
 
 let ultimoStatus = {};
 let ultimosAjustes = {};
+let paginasExcluidas = new Set();  // rotas excluidas no painel administrativo
 
 function renderizar() {
-  painelEl.innerHTML = '';
-  ROTAS.forEach(rota => {
+  const visiveis = ROTAS.filter(r => !paginasExcluidas.has(r.pagina));
+  painelEl.innerHTML = visiveis.length < ROTAS.length
+    ? '<p class="rota-excluida">' + (ROTAS.length - visiveis.length) + ' rota(s) excluida(s) nesta data. Para recolocar, abra a administracao.</p>'
+    : '';
+  visiveis.forEach(rota => {
     const ajuste = ultimosAjustes[rota.id] || null;
     const paradasEfetivas = aplicarAjustePartadas(rota.paradas, ajuste);
     const contagem = { entregue: 0, devolucao: 0, fechado: 0, pendente: 0 };
@@ -289,7 +305,7 @@ function aplicarFiltroMotorista(id) {
 // combinado, aplicando o mesmo ajuste manual (motorista/ordem/exclusao)
 // que os cards da lista ja mostram -- e respeitando o filtro de motorista.
 function gruposParaMapa(idFiltro) {
-  return ROTAS.filter(r => !idFiltro || r.id === idFiltro).map(r => {
+  return ROTAS.filter(r => !paginasExcluidas.has(r.pagina) && (!idFiltro || r.id === idFiltro)).map(r => {
     const ajuste = ultimosAjustes[r.id] || null;
     return { rotulo: rotuloComAjuste(r, ajuste), paradas: aplicarAjustePartadas(r.paradas, ajuste) };
   });
@@ -347,13 +363,29 @@ if (db) {
   db.collection('ajustes_rotas').where('data', '==', DATA_ISO)
     .onSnapshot(snapshot => {
       ultimosAjustes = {};
+      paginasExcluidas = new Set();
       snapshot.forEach(doc => {
         const d = doc.data();
-        ultimosAjustes[d.rota_id] = d;
+        if (d.excluida) paginasExcluidas.add(d.pagina);
+        else ultimosAjustes[d.rota_id] = d;
       });
       renderizar();
       atualizarMapaGeral();
     }, err => console.error('Falha ao acompanhar ajustes manuais:', err));
+
+  // Ultima localizacao de cada motorista (capturada quando ele abre a rota
+  // no celular -- ver registrarLocalizacao() em _ROTA_TEMPLATE). So'
+  // considera localizacoes do dia sendo visto (DATA_ISO): abrir um painel
+  // de um dia antigo nao deve mostrar a posicao de agora como se fosse
+  // daquele dia.
+  db.collection('localizacao_motoristas').where('data', '==', DATA_ISO)
+    .onSnapshot(snapshot => {
+      ultimasLocalizacoes = {};
+      snapshot.forEach(doc => {
+        ultimasLocalizacoes[doc.id] = doc.data();
+      });
+      atualizarMapaGeral();
+    }, err => console.error('Falha ao acompanhar localizacao dos motoristas:', err));
 }
 
 const NOMES_MESES = ['Janeiro','Fevereiro','Marco','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -414,6 +446,10 @@ fetch('../manifest.json').then(r => r.json()).then(dias => {
     if (selDia.value) window.location.href = '../' + selDia.value + '/painel.html';
   }
 
+  // Trocar ano/mes repopula o seletor de dia e ja' deixa o dia mais recente
+  // daquele mes pre-selecionado -- sem isso, quando esse dia pre-selecionado
+  // e' exatamente o que o usuario queria, o <select> de dia nunca dispara
+  // 'change' (o valor nao mudou de fato) e a navegacao parece nao acontecer.
   selAno.addEventListener('change', () => {
     popularMeses(selAno.value, selMes.value);
     popularDias(selAno.value, selMes.value);
@@ -448,8 +484,59 @@ function popularFiltroMotorista(rotas) {
 const PALETA_CORES = ['#1f4e78','#c00000','#1e7e34','#b8860b','#6a1b9a','#008b8b','#d2691e','#4169e1','#a0522d','#2e8b57','#dc143c','#4682b4','#8b008b','#556b2f'];
 var mapaGeralInstancia = null;
 
+// Ultima localizacao conhecida de cada motorista (colecao
+// "localizacao_motoristas" do Firestore), so' preenchida nas paginas que
+// escutam essa colecao (hoje, so' o painel do supervisor). Nas demais
+// paginas que reaproveitam este bloco (admin/analista) fica vazio, e o
+// mapa simplesmente nao desenha nenhum marcador de localizacao -- nao
+// quebra nada.
+let ultimasLocalizacoes = {};
+
 function corMotorista(indice) {
   return PALETA_CORES[indice % PALETA_CORES.length];
+}
+
+function tempoDecorrido(timestamp) {
+  if (!timestamp || !timestamp.toDate) return '';
+  const diffMin = Math.round((Date.now() - timestamp.toDate().getTime()) / 60000);
+  if (diffMin < 1) return 'agora mesmo';
+  if (diffMin < 60) return 'ha ' + diffMin + ' min';
+  return 'ha ' + Math.round(diffMin / 60) + ' h';
+}
+
+// Acima disso (em metros) a posicao veio estimada pela internet da operadora
+// (GPS desligado ou fraco), e pode cair ate' em outra cidade/estado.
+const LIMITE_PRECISAO_M = 1000;
+
+// Os dados de localizacao vem do Firestore, onde qualquer um pode escrever:
+// nunca colocar texto deles no HTML sem escapar.
+function escaparHtml(texto) {
+  return String(texto).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+}
+
+function descreverPrecisao(metros) {
+  return metros >= 1000 ? '+/- ' + (metros / 1000).toFixed(1) + ' km' : '+/- ' + Math.round(metros) + ' m';
+}
+
+function resumirAparelho(ua) {
+  ua = String(ua || '');
+  if (/iPhone|iPad/i.test(ua)) return 'iPhone';
+  if (/Android/i.test(ua)) return 'Android';
+  if (/Windows/i.test(ua)) return 'Computador Windows';
+  if (/Macintosh/i.test(ua)) return 'Mac';
+  if (/Linux/i.test(ua)) return 'Linux';
+  return ua ? 'Outro aparelho' : 'Aparelho nao informado';
+}
+
+function listaAcessos(acessos) {
+  if (!Array.isArray(acessos) || !acessos.length) return '';
+  const linhas = acessos.slice(-5).reverse().map(a => {
+    const quando = a && a.em ? new Date(a.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '?';
+    const precisao = Number(a && a.precisao_m) || 0;
+    const aviso = precisao > LIMITE_PRECISAO_M ? ' &#9888; aproximada' : '';
+    return escaparHtml(quando) + ' - ' + escaparHtml(descreverPrecisao(precisao)) + aviso + ' - ' + escaparHtml(resumirAparelho(a && a.aparelho));
+  });
+  return '<br><br><b>Ultimos acessos</b><br>' + linhas.join('<br>');
 }
 
 function construirMapaGeral(grupos) {
@@ -488,6 +575,39 @@ function construirMapaGeral(grupos) {
       }).bindPopup('<b>' + grupo.rotulo + '</b><br>' + p.seq + '. ' + p.cliente).addTo(mapa);
     });
   });
+
+  const iconeLocalizacao = L.divIcon({
+    className: 'icone-localizacao-motorista',
+    html: '<div style="background:#212529;color:#fff;border-radius:50%;width:24px;height:24px;' +
+          'display:flex;align-items:center;justify-content:center;font-size:13px;' +
+          'border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);">&#128666;</div>',
+    iconSize: [24, 24],
+    iconAnchor: [12, 12]
+  });
+  const iconeAproximada = L.divIcon({
+    className: 'icone-localizacao-aproximada',
+    html: '<div style="background:#9e9e9e;color:#fff;border-radius:50%;width:24px;height:24px;' +
+          'display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:bold;' +
+          'border:2px dashed #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);">?</div>',
+    iconSize: [24, 24],
+    iconAnchor: [12, 12]
+  });
+  Object.values(ultimasLocalizacoes).forEach(loc => {
+    if (typeof loc.lat !== 'number' || typeof loc.lon !== 'number') return;
+    const aproximada = typeof loc.precisao_m === 'number' && loc.precisao_m > LIMITE_PRECISAO_M;
+    // Ponto aproximado nao entra no enquadramento do mapa (senao um ponto
+    // estimado em outro estado afasta o zoom de todas as entregas).
+    if (!aproximada) pontos.push([loc.lat, loc.lon]);
+    let popup = '<b>' + escaparHtml(loc.rotulo || 'Motorista') + '</b><br>Ultima localizacao: ' + tempoDecorrido(loc.atualizado_em);
+    if (typeof loc.precisao_m === 'number') popup += '<br>Precisao: ' + escaparHtml(descreverPrecisao(loc.precisao_m));
+    if (loc.aparelho) popup += '<br>Aparelho: ' + escaparHtml(resumirAparelho(loc.aparelho));
+    if (aproximada) popup += '<br><span style="color:#b00020">&#9888; Localizacao aproximada: o GPS do celular estava desligado ou fraco e a posicao foi estimada pela internet da operadora. Nao e o lugar exato.</span>';
+    popup += listaAcessos(loc.acessos);
+    L.marker([loc.lat, loc.lon], { icon: aproximada ? iconeAproximada : iconeLocalizacao, zIndexOffset: aproximada ? 900 : 1000 })
+      .bindPopup(popup, { maxWidth: 320 })
+      .addTo(mapa);
+  });
+
   if (pontos.length) mapa.fitBounds(pontos, { padding: [30, 30] });
   return mapa;
 }

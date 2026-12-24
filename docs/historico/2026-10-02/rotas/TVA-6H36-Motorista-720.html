@@ -123,10 +123,21 @@ body.bloqueado > *:not(.bloqueio) { display: none !important; }
 .ajuste-status { font-size: 0.75rem; margin-top: 6px; min-height: 1.1em; }
 .tag-ajustada { display: inline-block; background: var(--azul); color: #fff; font-size: 0.62rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
 .tag-mensagem { display: inline-block; background: #ff6d00; color: #fff; font-size: 0.62rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+.rota-excluida { margin: 16px 12px; padding: 14px 16px; background: #fff3cd; color: #664d03; border: 1px solid #ffe69c; border-radius: 8px; font-size: 0.85rem; text-align: center; }
+.exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: #fff; border: 1px solid var(--borda); border-radius: 8px; margin: 0 10px 8px 10px; }
+.exclusao-linha b { display: block; font-size: 0.85rem; }
+.exclusao-linha small { color: #666; font-size: 0.75rem; }
+.exclusao-linha.excluida { background: #f0f0f0; }
+.exclusao-linha.excluida b { text-decoration: line-through; color: #666; }
+.exclusao-linha.excluida small { color: #c00000; font-weight: bold; }
+.exclusao-linha button { min-width: 96px; min-height: 40px; padding: 8px 12px; border-radius: 6px; border: 1.5px solid var(--azul); background: var(--azul); color: #fff; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
+.exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir { background: #fff; border: 1.5px solid #c00000; color: #c00000; }
+.admin-topo button:disabled { opacity: 0.4; cursor: default; }
+.ajuste-rota.excluida { opacity: 0.6; }
+.ajuste-rota.excluida summary::after { content: 'excluida'; background: #c00000; color: #fff; font-size: 0.62rem; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
 </style>
 </head>
 <body>
-<div class="bloqueio"><div class="bloqueio-caixa"><h2>Rota protegida</h2><p>Digite a senha do motorista pra ver essa rota.</p><form id="formSenha"><input type="password" id="campoSenha" placeholder="Senha" autocomplete="current-password" required><button type="submit">Entrar</button></form><div class="bloqueio-erro" id="bloqueioErro"></div></div></div>
 <header>
   <h1>TVA-6H36 - Motorista 720</h1>
   <div class="marca">Distribuidora OG de Bebidas &middot; Revendedor Autorizado Heineken</div>
@@ -157,6 +168,7 @@ const DATA_ISO = '2026-10-02';
 const ROTULO_ROTA = "TVA-6H36 - Motorista 720";
 const NUMERO_MOTORISTA = "720";
 const ROTA_ID = "RT001002";
+const PAGINA = "TVA-6H36-Motorista-720";
 const VEICULO_ORIGINAL = "TVA-6H36";
 
 // Status de entrega marcado pelo motorista (Entregue / Devolucao / Voltar
@@ -201,9 +213,9 @@ try {
   console.error('Firebase nao inicializou (marcacao vai funcionar so neste aparelho):', e);
 }
 
-// Registra a localizacao do aparelho quando a rota e' aberta -- so' DEPOIS
-// da senha certa (chamada no inicio de iniciarPagina), para quem so' recebeu
-// o link nao gerar ponto no mapa. Guarda tambem os ultimos acessos (data,
+// Registra a localizacao do aparelho quando a rota e' aberta (chamada no
+// inicio de iniciarPagina). Como a rota nao tem senha, qualquer aparelho que
+// abrir o link e autorizar a localizacao gera ponto no mapa. Guarda tambem os ultimos acessos (data,
 // precisao e aparelho) no mesmo documento, para dar para investigar um
 // ponto estranho depois. Falha em silencio: nunca atrapalha a rota.
 const LIMITE_ACESSOS_GUARDADOS = 30;
@@ -296,7 +308,7 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {
 }
 
 function iniciarPagina() {
-registrarLocalizacao();  // so' depois da senha certa
+registrarLocalizacao();
 const listaEl = document.getElementById('listaParadas');
 const mapa = L.map('mapa', { preferCanvas: true });
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -402,16 +414,9 @@ if (pontos.length) {
 }
 }  // fim de iniciarPagina()
 
-// --- controle de acesso por senha (por motorista) ---------------------
-// Protecao simples: impede abertura casual do link. Nao e' seguranca forte
-// (o codigo roda todo no navegador, alguem tecnico poderia contornar), mas
-// evita que quem receba o link por engano veja dados do cliente. A senha
-// fica guardada no Firestore (colecao "motoristas"),
-// nunca no codigo desta pagina.
-// Antes de decidir a senha/rotulo, busca se ha algum ajuste manual salvo
-// pelo administrador pra essa rota+dia (troca de motorista/veiculo, ordem
-// ou paradas removidas). Se houver, ele manda: inclusive a senha exigida
-// passa a ser a do motorista definido no ajuste, nao a original do PathFind.
+// Antes de montar a pagina, busca se ha algum ajuste manual salvo pelo
+// administrador pra essa rota+dia (troca de motorista/veiculo, ordem ou
+// paradas removidas). Se houver, ele manda.
 function iniciarComAjuste(ajuste) {
   paradasEfetivas = aplicarAjustePartadas(PARADAS, ajuste);
   const numeroEfetivo = (ajuste && ajuste.motorista_numero) || NUMERO_MOTORISTA;
@@ -430,46 +435,34 @@ function iniciarComAjuste(ajuste) {
     }
   }
 
-  if (!numeroEfetivo) {
-    iniciarPagina();  // sem motorista definido (original nem ajustado): nao da pra proteger, abre direto
-    return;
-  }
-  const chaveDesbloqueio = 'desbloqueado_motorista_' + numeroEfetivo;
-  if (localStorage.getItem(chaveDesbloqueio) === 'sim') {
-    iniciarPagina();
-    return;
-  }
-  const form = document.getElementById('formSenha');
-  if (!form) { iniciarPagina(); return; }
-  document.body.classList.add('bloqueado');
-  const erroEl = document.getElementById('bloqueioErro');
-  form.addEventListener('submit', ev => {
-    ev.preventDefault();
-    if (!db) {
-      erroEl.textContent = 'Sem conexao com o servidor de senhas. Confira sua internet e tente de novo.';
-      return;
-    }
-    const senhaDigitada = document.getElementById('campoSenha').value;
-    erroEl.textContent = 'Verificando...';
-    db.collection('motoristas').doc(numeroEfetivo).get().then(doc => {
-      if (doc.exists && doc.data().senha === senhaDigitada) {
-        localStorage.setItem(chaveDesbloqueio, 'sim');
-        document.body.classList.remove('bloqueado');
-        iniciarPagina();
-      } else {
-        erroEl.textContent = 'Senha incorreta.';
-      }
-    }).catch(err => {
-      erroEl.textContent = 'Erro ao verificar a senha. Confira sua internet.';
-      console.error(err);
-    });
-  });
+  iniciarPagina();
 }
 
-if (db && ROTA_ID) {
-  db.collection('ajustes_rotas').doc(DATA_ISO + '_' + ROTA_ID).get()
-    .then(doc => iniciarComAjuste(doc.exists ? doc.data() : null))
-    .catch(err => { console.error('Falha ao buscar ajuste manual:', err); iniciarComAjuste(null); });
+function mostrarRotaExcluida() {
+  document.getElementById('mapa').style.display = 'none';
+  document.querySelector('main').innerHTML =
+    '<p class="rota-excluida">Esta rota foi retirada pelo administrativo. Fale com o supervisor antes de sair.</p>';
+}
+
+// Rota excluida no painel administrativo: o registro e' por dia + pagina
+// (placa/motorista), nao pelo codigo RTxxxxxx, porque o PathFind troca esses
+// codigos entre caminhoes quando exporta o mesmo dia de novo. Se a consulta
+// falhar (sem internet), a rota abre normalmente.
+if (db) {
+  const refExclusao = db.collection('ajustes_rotas').doc(DATA_ISO + '_excluida_' + PAGINA);
+  Promise.all([
+    refExclusao.get().catch(err => { console.error('Falha ao verificar exclusao:', err); return null; }),
+    db.collection('ajustes_rotas').doc(DATA_ISO + '_' + ROTA_ID).get()
+      .catch(err => { console.error('Falha ao buscar ajuste manual:', err); return null; })
+  ]).then(([exclusao, ajuste]) => {
+    const excluida = !!(exclusao && exclusao.exists);
+    if (excluida) mostrarRotaExcluida();
+    else iniciarComAjuste(ajuste && ajuste.exists ? ajuste.data() : null);
+    // Se o administrativo excluir ou recolocar com a pagina aberta, recarrega.
+    refExclusao.onSnapshot(doc => {
+      if (!doc.metadata.fromCache && doc.exists !== excluida) window.location.reload();
+    }, err => console.error('Falha ao acompanhar exclusao:', err));
+  });
 } else {
   iniciarComAjuste(null);
 }
