@@ -681,6 +681,8 @@ function atualizarMapaGeral() {
       mapaGeralInstancia = null;
     }
     mapaGeralInstancia = construirMapaGeral(gruposParaMapa(motoristaFiltroAtual()));
+    // Caminhoes ao vivo (caminhoes.js), so' no aparelho liberado.
+    if (window.desenharCaminhoes) desenharCaminhoes();
   } catch (e) {
     console.error('Falha ao montar o mapa combinado:', e);
   }
@@ -692,5 +694,6 @@ if (detalhesMapaGeralEl) {
 }
 
 </script>
+<script src="../../caminhoes.js"></script>
 </body>
 </html>
