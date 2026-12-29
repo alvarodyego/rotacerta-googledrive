@@ -82,8 +82,9 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .status-btn.devolucao.ativo { background: var(--devolucao); border-color: var(--devolucao); color: #fff; }
 .status-btn.fechado.ativo { background: var(--fechado); border-color: var(--fechado); color: #fff; }
 .avisar-vendedor { display: none; }
-.parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor { display: block; }
-.btn-whats { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 46px; margin-top: 8px; padding: 6px 12px; border: 1px solid #0b7a55; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: 0.92rem; font-weight: 600; }
+.parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.btn-whats { flex: 1 1 90px; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 38px; padding: 4px; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: clamp(0.68rem, 3.5vw, 0.8rem); font-weight: 600; white-space: nowrap; }
+.btn-whats svg { flex: none; width: 14px; height: 14px; }
 .parada.status-entregue .num { background: var(--entregue); }
 .parada.status-devolucao .num { background: var(--devolucao); }
 .parada.status-fechado .num { background: var(--fechado); }
@@ -193,7 +194,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../index.html"><img src="../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>Rotas de 27/12/2026</h1>
-    <div class="sub">Atualizado em 29/12/2026 15:08</div>
+    <div class="sub">Atualizado em 29/12/2026 15:11</div>
   </div>
 </header>
 <div class="filtro-data">
