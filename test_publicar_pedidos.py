@@ -1,0 +1,71 @@
+import json
+import os
+import tempfile
+import unittest
+from datetime import date, datetime
+from unittest import mock
+
+import publicar_pedidos as pp
+import route_optimizer
+from test_pedidos_parser import CAB_CLI, CAB_PED, cliente, pedido
+
+CLIENTES = "\n".join([CAB_CLI, cliente(1), cliente(2, x="", y="")])
+
+
+def pedidos(mot="720"):
+    return "\n".join([CAB_PED, *(pedido(f"000{n}", f"0001-000{n}", dia="28/12/2026", mot=mot) for n in (1, 2))])
+
+
+class TestAtualizar(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.docs = tmp.name
+        os.makedirs(f"{self.docs}/historico")
+        self.manifesto("2026-12-27")
+        # Sem rede: distancia em linha reta.
+        for alvo in (mock.patch.object(route_optimizer.urllib.request, "urlopen", side_effect=OSError),
+                     mock.patch.object(pp, "INICIO", date(2026, 12, 1))):
+            alvo.start()
+            self.addCleanup(alvo.stop)
+        self.estado = {}
+
+    def manifesto(self, *dias):
+        with open(f"{self.docs}/historico/manifest.json", "w") as f:
+            json.dump([{"data": d, "data_br": d, "rotas": 1, "gerado_em": ""} for d in dias], f)
+
+    def rodar(self, hora, mot="720"):
+        return pp.atualizar([pedidos(mot)], CLIENTES, self.docs, self.estado,
+                            datetime(2026, 12, 28, hora, tzinfo=pp.BRASILIA), -7.2, -48.2)
+
+    def test_dia_corrente_so_vira_tela_inicial_depois_da_hora(self):
+        self.assertEqual(len(self.rodar(12)), 1)
+        self.assertTrue(os.path.isfile(f"{self.docs}/historico/2026-12-28/index.html"))
+        self.assertFalse(os.path.exists(f"{self.docs}/index.html"))
+        self.assertEqual(self.rodar(13), [])
+        self.assertIn("tela inicial", self.rodar(17)[0])
+        self.assertTrue(os.path.isfile(f"{self.docs}/index.html"))
+        self.assertEqual(self.rodar(18), [])
+
+    def test_dia_publicado_pelo_drive_fica_como_esta(self):
+        self.manifesto("2026-12-28")
+        self.assertEqual(self.rodar(20), [])
+
+    def test_mudanca_de_motorista_refaz_o_dia(self):
+        self.rodar(20)
+        self.assertEqual(len(self.rodar(20, mot="721")), 1)
+        self.assertEqual(os.listdir(f"{self.docs}/rotas"), ["ABC-1D23-Motorista-721.html"])
+
+    def test_cliente_sem_coordenada_aparece_na_lista_e_na_rota(self):
+        self.rodar(20)
+        for nome in ("index.html", "rotas/ABC-1D23-Motorista-720.html"):
+            with open(f"{self.docs}/{nome}", encoding="utf-8") as f:
+                self.assertIn("BAR 2 (00010002, pedido 0002)", f.read())
+
+    def test_mes_anterior_so_nos_primeiros_dias(self):
+        self.assertEqual([c[-10:-4] for c in pp.arquivos_de_pedidos(date(2027, 1, 1))], ["012027", "122026"])
+        self.assertEqual(len(pp.arquivos_de_pedidos(date(2027, 1, 6))), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
