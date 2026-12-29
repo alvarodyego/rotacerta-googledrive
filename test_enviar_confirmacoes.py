@@ -39,6 +39,14 @@ class TestLinhas(unittest.TestCase):
 class TestExecucao(unittest.TestCase):
     """SharePoint e Firestore de mentira, na memoria."""
 
+    def test_registro_fora_do_padrao_nao_para_o_envio(self):
+        bom = {"updateTime": "2026-12-28T12:00:00.5Z", "fields": {
+            "codigo": {"stringValue": "00010001"}, "status": {"stringValue": "entregue"}}}
+        ruins = [{"updateTime": "x"}, {"updateTime": "x", "fields": {"status": {"stringValue": "entregue"}}},
+                 {"updateTime": "x", "fields": {"codigo": {"integerValue": "1"}, "status": {"stringValue": "fechado"}}}]
+        with mock.patch.object(ec, "_consultar_marcacoes", return_value=[*ruins, bom]):
+            self.assertEqual(ec.ler_marcacoes(date(2026, 12, 28)), {"00010001": ["Entregue", "2026-12-28T12:00:00Z"]})
+
     def test_so_grava_quando_ha_novidade(self):
         gravados, marcas, ultima = {}, {}, ["a"]
         textos = {"PED": "\n".join([CAB_PED, pedido("0001", "0001-0001")]), "CLI": "\n".join([CAB_CLI, cliente(1)])}

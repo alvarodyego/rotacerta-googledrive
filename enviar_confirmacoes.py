@@ -66,11 +66,13 @@ def ler_marcacoes(dia: date) -> dict[str, list[str]]:
     marcacoes = {}
     for doc in _consultar_marcacoes({"where": {"fieldFilter": {
             "field": {"fieldPath": "data"}, "op": "EQUAL", "value": {"stringValue": dia.isoformat()}}}}):
-        campos = doc["fields"]
+        campos = doc.get("fields", {})
+        codigo = campos.get("codigo", {}).get("stringValue", "")
         situacao = SITUACOES.get(campos.get("status", {}).get("stringValue", ""))
-        if situacao:
+        # O banco e' aberto: registro fora do padrao nao pode parar o envio.
+        if situacao and codigo:
             quando = campos.get("atualizado_em", {}).get("timestampValue") or doc["updateTime"]
-            marcacoes[campos["codigo"]["stringValue"]] = [situacao, quando[:19] + "Z"]
+            marcacoes[codigo] = [situacao, quando[:19] + "Z"]
     return marcacoes
 
 

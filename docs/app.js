@@ -57,6 +57,12 @@
   let ultimaConferencia = Date.now();
   let mudou = false;
 
+  const diaDe = doc => (doc.documentElement.innerHTML.match(/const DATA_ISO = '(\d{4}-\d\d-\d\d)'/) || [])[1];
+  const diaAberto = lista ? '' : diaDe(document);
+  const copiaDoDia = () => RAIZ + 'historico/' + diaAberto + '/rotas/' + location.pathname.split('/').pop();
+  const irParaODia = () => { location.href = copiaDoDia(); };
+  const emBr = iso => iso.split('-').reverse().slice(0, 2).join('/');
+
   async function conferir() {
     if (mudou) return;
     ultimaConferencia = Date.now();
@@ -72,6 +78,14 @@
     }
     if (resposta.status === 404) {
       mudou = true;
+      if (diaAberto && !location.pathname.includes('/historico/')) {
+        const doDia = await fetch(copiaDoDia(), { cache: 'no-cache' }).catch(() => null);
+        if (doDia && doDia.ok) {
+          mostrarBarra('Já saíram as rotas do dia seguinte. Esta é a de ' + emBr(diaAberto) +
+            ': pode terminar. Toque para continuar nela.', 'nova', irParaODia);
+          return;
+        }
+      }
       mostrarBarra('Esta rota mudou. Toque para ver a lista de rotas.', 'nova', () => { location.href = RAIZ + 'index.html'; });
       return;
     }
@@ -79,6 +93,14 @@
     const novo = new DOMParser().parseFromString(await resposta.clone().text(), 'text/html');
     if (conteudo(novo) === conteudoAberto) { barra.hidden = true; return; }
     mudou = true;
+    // As 17h o mesmo endereco passa a ter a rota do dia seguinte, e ainda ha'
+    // caminhao entregando a de hoje: leva para a copia do dia que esta' aberto.
+    const diaNovo = diaDe(novo);
+    if (diaAberto && diaNovo && diaNovo !== diaAberto) {
+      mostrarBarra('Saiu a rota de ' + emBr(diaNovo) + '. Esta é a de ' + emBr(diaAberto) +
+        ': pode terminar. Toque para continuar nela.', 'nova', irParaODia);
+      return;
+    }
     try { await (await caches.open('paginas')).put(location.pathname, resposta); } catch (err) { /* sem copia */ }
     // Na lista troca direto; na rota espera o toque, para nao pular a tela
     // enquanto o motorista marca uma entrega.

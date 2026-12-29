@@ -40,7 +40,7 @@ INICIO = date(2026, 12, 27)  # primeiro dia montado pelos Pedidos
 HORA_VIRADA = 17
 # Aumente ao mudar o visual ou os botoes da rota, para o robo refazer as
 # paginas ja' publicadas mesmo sem arquivo novo.
-VERSAO_PAGINAS = 14
+VERSAO_PAGINAS = 15
 # Na virada do mes o ultimo dia do mes anterior ainda pode mudar.
 DIAS_MES_ANTERIOR = 5
 ARQUIVO_ESTADO = ".pedidos_state.json"
