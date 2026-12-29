@@ -3,12 +3,13 @@ import unittest
 from datetime import date
 
 from pedidos_parser import (
-    PedidosError, ler_clientes, montar_cargas, rotas_das_cargas, separar_ignoradas,
+    PedidosError, ler_acertos, ler_clientes, montar_cargas, rotas_das_cargas, separar_ignoradas,
 )
 
 CAB_CLI = ("Regiao;Numero;Sigla;Razao Social;||FAT-Tipo;Logradouro;Nº;Municipio;Bairro;UF;CEP;"
            "||ENT-Tipo;Logradouro;Nº;Municipio;Bairro;UF;CEP;Coorden-X;Coorden-Y;")
-CAB_PED = "Pedido;Romaneio;Cliente;Vendedor;Placa;Mot;Ajud1;Dt.Pedido;NF;"
+CAB_PED = ("Pedido;Romaneio;Cliente;Vendedor;Placa;Mot;Ajud1;Dt.Pedido;NF;"
+           "Dt.Acerto;Quant CX;Quant UN;Retorno CX;Retorno UN;")
 
 
 def cliente(numero, x=" -7.100000", y="-48.200000"):
@@ -16,8 +17,9 @@ def cliente(numero, x=" -7.100000", y="-48.200000"):
             f"||RUA;ENTREGA;000022;ARAGUAINA;CENTRO;TO;77800000;{x};{y};")
 
 
-def pedido(num, cli, rom="20261218001", placa="ABC1D23", mot="720", dia="18/12/2026", nf="000000010"):
-    return f"20261218{num};{rom};{cli};101;{placa} ;{mot};623;{dia};{nf};"
+def pedido(num, cli, rom="20261218001", placa="ABC1D23", mot="720", dia="18/12/2026", nf="000000010",
+           acerto="00/00/0000", quant="2;0", retorno="0;0"):
+    return f"20261218{num};{rom};{cli};101;{placa} ;{mot};623;{dia};{nf};{acerto};{quant};{retorno};"
 
 
 def montar(*pedidos, clientes=None):
@@ -66,6 +68,16 @@ class TestPedidos(unittest.TestCase):
     def test_coluna_faltando_avisa(self):
         with self.assertRaisesRegex(PedidosError, "Romaneio"):
             montar_cargas("Pedido;Cliente\n1;2", {}, date(2026, 12, 18))
+
+    def test_acerto_do_financeiro(self):
+        def acerto(*retornos, data="21/12/2026"):
+            linhas = [pedido("0001", "0001-0001", acerto=data, quant=q, retorno=r) for q, r in retornos]
+            return ler_acertos("\n".join([CAB_PED, *linhas])).get("202612180001")
+        self.assertEqual(acerto(("2;0", "0;0"), ("1;0", "0;0")), ("2026-12-21", "Entregue"))
+        self.assertEqual(acerto(("2;0", "2;0"), ("0;6", "0;6")), ("2026-12-21", "Devolução"))
+        self.assertEqual(acerto(("2;0", "2;0"), ("1;0", "0;0"))[1], "Devolução parcial")
+        self.assertEqual(acerto(("2;0", "1;0"))[1], "Devolução parcial")
+        self.assertIsNone(acerto(("2;0", "0;0"), data="00/00/0000"))
 
 
 if __name__ == "__main__":
