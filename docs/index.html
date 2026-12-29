@@ -187,20 +187,26 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="index.html"><img src="assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>Rotas do dia</h1>
-    <div class="sub">Atualizado em 26/12/2026 22:55</div>
+    <div class="sub">Atualizado em 29/12/2026 02:19</div>
   </div>
 </header>
 <div class="filtro-data">
   <label for="seletorAno">Ver rotas de:</label>
   <select id="seletorAno" class="compacta"></select>
   <select id="seletorMes" class="compacta"></select>
-  <select id="seletorData"><option value="2026-12-26">26/12/2026 (hoje)</option></select>
+  <select id="seletorData"><option value="2026-12-28">28/12/2026 (hoje)</option></select>
   <a href="index.html">Ir para hoje</a>
 </div>
 <a class="link-painel" href="painel.html">Ver painel do supervisor (todas as rotas)</a><main>
   <ul class="lista-rotas">
-    <li data-pagina="RMB-6G37-Motorista-723"><a href="rotas/RMB-6G37-Motorista-723.html"><span class="placa">RMB-6G37</span><span class="nome">Motorista 723<small>24 paradas &middot; 31.6 km</small></span></a></li>
-    <li data-pagina="RMB-6G43-Motorista-730"><a href="rotas/RMB-6G43-Motorista-730.html"><span class="placa">RMB-6G43</span><span class="nome">Motorista 730<small>21 paradas &middot; 38.8 km</small></span></a></li>
+    <li data-pagina="RMB-6G45-Motorista-724"><a href="rotas/RMB-6G45-Motorista-724.html"><span class="placa">RMB-6G45</span><span class="nome">Motorista 724<small>53 paradas &middot; 400.3 km</small></span></a></li>
+    <li data-pagina="TVA-6H37-Motorista-726"><a href="rotas/TVA-6H37-Motorista-726.html"><span class="placa">TVA-6H37</span><span class="nome">Motorista 726<small>48 paradas &middot; 516.1 km</small></span></a></li>
+    <li data-pagina="TVA-6H36-Motorista-720"><a href="rotas/TVA-6H36-Motorista-720.html"><span class="placa">TVA-6H36</span><span class="nome">Motorista 720<small>81 paradas &middot; 377.0 km</small></span></a></li>
+    <li data-pagina="RMB-6G44-Motorista-725"><a href="rotas/RMB-6G44-Motorista-725.html"><span class="placa">RMB-6G44</span><span class="nome">Motorista 725<small>69 paradas &middot; 313.2 km</small></span></a></li>
+    <li data-pagina="RMB-6G43-Motorista-730"><a href="rotas/RMB-6G43-Motorista-730.html"><span class="placa">RMB-6G43</span><span class="nome">Motorista 730<small>38 paradas &middot; 51.2 km</small></span></a></li>
+    <li data-pagina="RMB-6G42-Motorista-728"><a href="rotas/RMB-6G42-Motorista-728.html"><span class="placa">RMB-6G42</span><span class="nome">Motorista 728<small>25 paradas &middot; 36.3 km</small></span></a></li>
+    <li data-pagina="OLL-3030-Sem-motorista-definido"><a href="rotas/OLL-3030-Sem-motorista-definido.html"><span class="placa">OLL-3030</span><span class="nome">Sem motorista definido<small>2 paradas &middot; 18.4 km</small></span></a></li>
+    <li data-pagina="OLL-3030-Sem-motorista-definido-2"><a href="rotas/OLL-3030-Sem-motorista-definido-2.html"><span class="placa">OLL-3030</span><span class="nome">Sem motorista definido<small>1 parada &middot; 12.7 km</small></span></a></li>
   </ul>
   <p class="rota-excluida" id="semRotas" style="display:none;">Nenhuma rota disponível nesta data.</p>
 </main>
@@ -256,12 +262,12 @@ fetch('historico/manifest.json').then(r => r.json()).then(dias => {
     if (diasDoMes.length) selDia.value = diasDoMes[0].data;
   }
 
-  const anoAtual = '2026-12-26'.slice(0, 4);
-  const mesAtual = '2026-12-26'.slice(5, 7);
+  const anoAtual = '2026-12-28'.slice(0, 4);
+  const mesAtual = '2026-12-28'.slice(5, 7);
   popularAnos(anoAtual);
   popularMeses(selAno.value, mesAtual);
   popularDias(selAno.value, selMes.value);
-  selDia.value = '2026-12-26';
+  selDia.value = '2026-12-28';
 
   function navegarParaDiaSelecionado() {
     if (selDia.value) window.location.href = 'historico/' + selDia.value + '/index.html';
@@ -286,7 +292,7 @@ fetch('historico/manifest.json').then(r => r.json()).then(dias => {
 // Esconde da lista as rotas excluidas no painel administrativo.
 try {
   firebase.initializeApp({"apiKey": "AIzaSyDZpcc1GgdbknHdkuI4dOx1myDR6PsLPic", "authDomain": "rotacertaog.firebaseapp.com", "projectId": "rotacertaog", "storageBucket": "rotacertaog.firebasestorage.app", "messagingSenderId": "1048075742585", "appId": "1:1048075742585:web:424f99f9a29fa0f23593a8"});
-  firebase.firestore().collection('ajustes_rotas').where('data', '==', '2026-12-26')
+  firebase.firestore().collection('ajustes_rotas').where('data', '==', '2026-12-28')
     .onSnapshot(snapshot => {
       const excluidas = new Set();
       snapshot.forEach(doc => { if (doc.data().excluida) excluidas.add(doc.data().pagina); });
