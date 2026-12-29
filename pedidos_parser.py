@@ -19,12 +19,14 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from parsing import Entrega
+from telefones import normalizar
 
 COLUNAS_PEDIDOS = (
     "Pedido", "Romaneio", "Cliente", "Vendedor", "Placa", "Mot", "Ajud1", "Dt.Pedido", "NF",
 )
 COLUNAS_ACERTO = ("Pedido", "Dt.Acerto", "Quant CX", "Quant UN", "Retorno CX", "Retorno UN")
 COLUNAS_CLIENTES = ("Regiao", "Numero", "Sigla", "Razao Social", "Coorden-X", "Coorden-Y")
+COLUNAS_TELEFONE = ("Fone(1)", "Fone(2)")  # CB e CC; sem elas a rota sai sem telefone
 
 # Placas usadas so' para fechar carga no sistema, sem caminhao na rua (definido
 # em 29/12/2026). O motorista 799 NAO entra aqui: as vezes ele faz rota.
@@ -50,6 +52,7 @@ class Cliente:
     endereco: str
     latitude: float | None
     longitude: float | None
+    telefones: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -90,6 +93,7 @@ def _coordenada(texto: str) -> float | None:
 def ler_clientes(texto: str) -> dict[str, Cliente]:
     cab, linhas = _ler_csv(texto, COLUNAS_CLIENTES, "Base de clientes")
     ix = {nome: cab.index(nome) for nome in COLUNAS_CLIENTES}
+    fones = [cab.index(nome) for nome in COLUNAS_TELEFONE if nome in cab]
     # O arquivo tem tres blocos de endereco com nomes de coluna repetidos;
     # o de entrega comeca em "||ENT-Tipo".
     try:
@@ -120,6 +124,7 @@ def ler_clientes(texto: str) -> dict[str, Cliente]:
             endereco=" - ".join(p for p in partes if p),
             latitude=lat if valida else None,
             longitude=lon if valida else None,
+            telefones=list(dict.fromkeys(t for i in fones if (t := normalizar(l[i])))),
         )
     return clientes
 
@@ -247,6 +252,7 @@ def montar_cargas(
             hora_entrega_original="",
             endereco=cliente.endereco if cliente else "",
             linha_origem=n,
+            telefones=cliente.telefones if cliente else [],
         )
         _somar_vendedor(entrega, v["Vendedor"], numero)
         paradas[(romaneio, codigo)] = entrega
