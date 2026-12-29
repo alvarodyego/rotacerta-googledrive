@@ -33,9 +33,9 @@ REVENDA = "3674"  # Araguaina
 BRASILIA = timezone(timedelta(hours=-3))
 INICIO = date(2026, 12, 27)  # primeiro dia montado pelos Pedidos
 HORA_VIRADA = 17
-# Aumente ao mudar o conteudo de _marca, para o robo reler os arquivos mesmo
-# sem arquivo novo e refazer as paginas.
-VERSAO_PAGINAS = 3
+# Aumente ao mudar o visual ou os botoes da rota, para o robo refazer as
+# paginas ja' publicadas mesmo sem arquivo novo.
+VERSAO_PAGINAS = 4
 # Na virada do mes o ultimo dia do mes anterior ainda pode mudar.
 DIAS_MES_ANTERIOR = 5
 ARQUIVO_ESTADO = ".pedidos_state.json"
@@ -76,7 +76,7 @@ def _marca(validas: dict[str, Carga], suspeitas: list[Carga]) -> str:
            for e in c.entregas + c.sem_coordenada]
         for c in list(validas.values()) + suspeitas
     ]
-    return hashlib.sha256(json.dumps(sorted(dados, key=lambda d: d[0])).encode()).hexdigest()[:16]
+    return hashlib.sha256(json.dumps([VERSAO_PAGINAS, sorted(dados, key=lambda d: d[0])]).encode()).hexdigest()[:16]
 
 
 def liberado(dia: date, agora: datetime) -> bool:
