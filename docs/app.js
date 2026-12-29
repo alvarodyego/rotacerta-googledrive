@@ -258,7 +258,7 @@
   // O site e o banco de marcacoes sao abertos, entao a foto sai do celular ja'
   // cifrada com a chave publica do robo (foto-chave.json). So' o robo abre, e
   // grava na biblioteca restrita do SharePoint (receber_fotos.py).
-  // db, DATA_ISO, ROTULO_ROTA e paradasEfetivas vem da pagina da rota.
+  // db, DATA_ISO e paradasEfetivas vem da pagina da rota.
   async function montarFotos() {
     const ol = document.getElementById('listaParadas');
     if (!ol || typeof db === 'undefined' || !db || !window.crypto || !crypto.subtle) return;
@@ -324,7 +324,7 @@
         const agora = new Date();
         const local = await ondeEstou();
         const jpeg = await prepararImagem(arquivo, p, agora, local, situacao);
-        const dados = { codigo: p.codigo, cliente: p.cliente, rota: ROTULO_ROTA, dia: DATA_ISO, situacao,
+        const dados = { codigo: p.codigo, cliente: p.cliente, rota: rotuloAtual(), dia: DATA_ISO, situacao,
           tirada_em: agora.toISOString(), ...local };
         const doc = await cifrar(publica, dados, jpeg);
         const marca = 'guardada|' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -349,6 +349,11 @@
     });
   }
 
+  // O titulo acompanha a troca de motorista ou de placa feita no painel.
+  function rotuloAtual() {
+    return document.querySelector('header h1').textContent.trim();
+  }
+
   function ondeEstou() {
     return new Promise(ok => {
       if (!navigator.geolocation) { ok({}); return; }
@@ -365,7 +370,7 @@
     img.src = URL.createObjectURL(arquivo);
     try { await img.decode(); } finally { URL.revokeObjectURL(img.src); }
     const linhas = [SITUACOES_FOTO[situacao], p.codigo + ' - ' + p.cliente,
-      agora.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + ROTULO_ROTA,
+      agora.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + rotuloAtual(),
       local.lat === undefined ? 'Localização não informada pelo celular'
         : 'Local: ' + local.lat.toFixed(5) + ', ' + local.lon.toFixed(5) + ' (margem de ' + local.precisao_m + ' m)'];
     for (const [lado, qualidade] of [[1280, 0.75], [1280, 0.55], [960, 0.5], [640, 0.5]]) {
