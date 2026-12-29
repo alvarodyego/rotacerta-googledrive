@@ -1,11 +1,11 @@
 {
   "dias": {
-    "2026-12-27": "58a1130bdace2de4",
-    "2026-12-29": "6bb7f29edb3054d2"
+    "2026-12-27": "715a6927b03c545c",
+    "2026-12-29": "1667b64abf5d5fb8"
   },
   "versoes": {
     "00 - Base de Dados - OG/Pedidos/PEDIDOS 3674 122026.CSV": "2026-12-29T15:37:28Z",
     "00 - Base de Dados - OG/Base Clientes/CLIENTES 3674.CSV": "2026-12-29T15:35:47Z"
   },
-  "momento": "2026-12-29 False v11"
+  "momento": "2026-12-29 False v12"
 }
