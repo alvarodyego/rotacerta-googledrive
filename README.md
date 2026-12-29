@@ -133,13 +133,15 @@ atualizados no projeto original (`og-rotas-motoristas/`), copie as
 mesmas mudanças pra cá pra manter as duas versões em sincronia — os dois
 projetos não compartilham código automaticamente.
 
-## Botão "Avisar o vendedor" (envio pelo motorista)
+## Botões "Avisar o vendedor" e "Avisar o supervisor" (envio pelo motorista)
 
-Depois de marcar Devolução (em Entregue não aparece), o motorista vê um botão que abre o
+Depois de marcar Devolução (em Entregue, a opção é um link discreto), o motorista vê dois
+botões, um para o vendedor do pedido e outro para o supervisor (`SUPERVISOR` em
+`site_generator.py`, hoje o 400 para todas as rotas). Cada um abre o
 WhatsApp dele com a mensagem pronta; ele só toca em enviar. Não tem custo.
 
 Os telefones **não ficam no site**. Em `admin.html`, seção "Telefones dos
-vendedores", o administrativo gera um link; cada motorista abre esse link uma
+vendedores e do supervisor", o administrativo gera um link; cada motorista abre esse link uma
 vez e os números ficam guardados no celular. Sem isso, o botão funciona, mas o
 WhatsApp pede para escolher o contato.
 
