@@ -61,7 +61,8 @@ jobs:
           git add docs .pedidos_state.json
           git diff --cached --quiet && exit 0
           git commit -m "Atualiza rotas pelos Pedidos"
-          git push
+          # Se alguem publicou no meio tempo, encaixa por cima e tenta de novo.
+          git push || { git pull --rebase || { git rebase --abort; exit 1; }; git push; }
 
       # Roda mesmo se a etapa das rotas falhar: uma coisa nao depende da outra.
       - name: Enviar as confirmacoes de entrega para o SharePoint
@@ -85,7 +86,7 @@ jobs:
           git add docs/foto-chave.json
           git diff --cached --quiet && exit 0
           git commit -m "Chave das fotos do local"
-          git push
+          git push || { git pull --rebase || { git rebase --abort; exit 1; }; git push; }
 
       # Desligado enquanto nao houver os Secrets do WhatsApp. Le o que a etapa
       # anterior gravou.
