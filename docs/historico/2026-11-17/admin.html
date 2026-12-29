@@ -182,16 +182,6 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 </style>
 </head>
 <body class="bloqueado">
-<div class="bloqueio"><div class="bloqueio-caixa">
-  <img src="../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas">
-  <h2>Administração</h2>
-  <p>Digite a senha administrativa pra continuar.</p>
-  <form id="formSenhaAdmin">
-    <input type="password" id="campoSenhaAdmin" placeholder="Senha administrativa" autocomplete="current-password" required>
-    <button type="submit">Entrar</button>
-  </form>
-  <div class="bloqueio-erro" id="bloqueioErroAdmin"></div>
-</div></div>
 <header>
   <a class="topo-logo" href="../../index.html"><img src="../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
@@ -238,26 +228,21 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   </p>
   <div id="listaAjustes"></div>
 
-  <h2 class="secao-titulo">Senha administrativa</h2>
-  <div class="admin-msg" id="adminMsg"></div>
-  <div class="admin-linha">
-    <span>Admin</span>
-    <input type="text" id="novaSenhaAdmin" placeholder="Nova senha administrativa">
-    <button id="btnSalvarAdmin">Salvar</button>
-  </div>
+  <h2 class="secao-titulo">Senhas e acessos</h2>
+  <p class="secao-ajuda"><a href="../../senhas.html">Abrir o painel de senhas</a> de motoristas, supervisores, analistas e administração.</p>
 </main>
 <footer><a href="painel.html">Painel do supervisor</a> &middot; <a href="index.html">Ver lista de rotas</a><div class="marca">Distribuidora OG de Bebidas &middot; Revendedor Autorizado Heineken</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="../../acesso.js"></script>
 <script>
 const NUMERO_MIN = 720;
 const NUMERO_MAX = 731;
 const DATA_ISO = '2026-11-17';
 const ROTAS_HOJE = [{"id": "RT001002", "pagina": "TVA-6H37-Motorista-726", "rotulo": "TVA-6H37 - Motorista 726", "veiculo": "TVA-6H37", "motorista_numero": "726", "paradas": [{"seq": 1, "codigo": "01001000", "cliente": "SUPER MERCADO ANDRAD", "lat": -7.136211, "lon": -48.20038}, {"seq": 2, "codigo": "01000766", "cliente": "COMER E ADEGA MARTIN", "lat": -7.135784, "lon": -48.200164}, {"seq": 3, "codigo": "01000972", "cliente": "SUPER SANTO ANTONIO", "lat": -7.13522, "lon": -48.200111}, {"seq": 4, "codigo": "01000381", "cliente": "BAR DA NENEN.", "lat": -7.138756, "lon": -48.197775}, {"seq": 5, "codigo": "01000829", "cliente": "ADEGA IJK", "lat": -7.139437, "lon": -48.19412}, {"seq": 6, "codigo": "01002301", "cliente": "PADOKA", "lat": -7.133256, "lon": -48.188263}, {"seq": 7, "codigo": "01001152", "cliente": "ADEGA DA CRIS", "lat": -7.133273, "lon": -48.188276}, {"seq": 8, "codigo": "01002468", "cliente": "TACO DE OURO ESM BAR", "lat": -7.133735, "lon": -48.18604}, {"seq": 9, "codigo": "01002849", "cliente": "JV ESPETOS", "lat": -7.12983, "lon": -48.187973}, {"seq": 10, "codigo": "01002026", "cliente": "MERCEARIA MEL", "lat": -7.138662, "lon": -48.205338}, {"seq": 11, "codigo": "01020113", "cliente": "SABOR E BREJA", "lat": -7.139587, "lon": -48.209381}, {"seq": 12, "codigo": "01002864", "cliente": "SABOR E BREJA     01", "lat": -7.139583, "lon": -48.209371}, {"seq": 13, "codigo": "01140192", "cliente": "DONA MARIA RESTAURAN", "lat": -7.087628, "lon": -48.158998}, {"seq": 14, "codigo": "01140043", "cliente": "NETOS BAR", "lat": -7.08728, "lon": -48.158388}, {"seq": 15, "codigo": "01140054", "cliente": "BAR DO GALVAO", "lat": -7.09816, "lon": -48.133523}, {"seq": 16, "codigo": "01140020", "cliente": "SUP BOX ALVES 01", "lat": -7.098711, "lon": -48.132833}, {"seq": 17, "codigo": "01140105", "cliente": "MARAJO LANCHONETE", "lat": -6.969881, "lon": -48.100516}, {"seq": 18, "codigo": "01140109", "cliente": "HOTEL ABREU", "lat": -6.853028, "lon": -47.970018}, {"seq": 19, "codigo": "01140204", "cliente": "RESTAURANTE FF", "lat": -6.85173, "lon": -47.969845}, {"seq": 20, "codigo": "01140113", "cliente": "REST DEUS PROVERA", "lat": -6.851517, "lon": -47.969969}, {"seq": 21, "codigo": "01140064", "cliente": "BAR NOVO HORIZONTE", "lat": -6.854985, "lon": -47.967102}, {"seq": 22, "codigo": "01140107", "cliente": "JANTINHAO DO SIMAO", "lat": -6.854406, "lon": -47.966006}, {"seq": 23, "codigo": "01140153", "cliente": "COMERCIAL KEMYLLI", "lat": -6.85216, "lon": -47.966518}, {"seq": 24, "codigo": "01140144", "cliente": "ADEGA DO GERSON   01", "lat": -6.85073, "lon": -47.9632}, {"seq": 25, "codigo": "01140193", "cliente": "PILATOS BAR", "lat": -6.852231, "lon": -47.962448}, {"seq": 26, "codigo": "01140140", "cliente": "BAR DO BUNECU", "lat": -6.85266, "lon": -47.962178}, {"seq": 27, "codigo": "01140070", "cliente": "BAR DA BENTA", "lat": -6.854483, "lon": -47.961082}, {"seq": 28, "codigo": "01140162", "cliente": "BAR JUNTOS E MISTURA", "lat": -6.855354, "lon": -47.960538}, {"seq": 29, "codigo": "01140062", "cliente": "DGW VARIEDADES", "lat": -6.855732, "lon": -47.960491}, {"seq": 30, "codigo": "01140143", "cliente": "BAR NO TRABALHO", "lat": -6.857909, "lon": -47.964326}, {"seq": 31, "codigo": "01140202", "cliente": "TOCA DO ANDRE     01", "lat": -6.847988, "lon": -47.964678}, {"seq": 32, "codigo": "01140174", "cliente": "SUPER MIX BRAZ 3", "lat": -6.847382, "lon": -47.965081}, {"seq": 33, "codigo": "01140157", "cliente": "BAR DO VAQUEIRO   01", "lat": -6.837207, "lon": -47.971512}]}, {"id": "RT001003", "pagina": "RMB-6G43-Motorista-730", "rotulo": "RMB-6G43 - Motorista 730", "veiculo": "RMB-6G43", "motorista_numero": "730", "paradas": [{"seq": 1, "codigo": "01000555", "cliente": "BAR DO SABINO", "lat": -7.196685, "lon": -48.196956}, {"seq": 2, "codigo": "01002758", "cliente": "CONV IPANEMA 2", "lat": -7.197858, "lon": -48.193088}, {"seq": 3, "codigo": "01002929", "cliente": "SUPER SOUSA       01", "lat": -7.198048, "lon": -48.188418}, {"seq": 4, "codigo": "01001111", "cliente": "PEIXARIA TOCANTINS", "lat": -7.199781, "lon": -48.185579}, {"seq": 5, "codigo": "01002840", "cliente": "ADEGA BEER HOUSE  01", "lat": -7.200473, "lon": -48.18529}, {"seq": 6, "codigo": "01002552", "cliente": "POINT BAR E RESTAURA", "lat": -7.201654, "lon": -48.183174}, {"seq": 7, "codigo": "01000970", "cliente": "SUPER LIMA. 01", "lat": -7.202608, "lon": -48.182145}, {"seq": 8, "codigo": "01002626", "cliente": "ACOUGUE E ADEG LEVIN", "lat": -7.202669, "lon": -48.182233}, {"seq": 9, "codigo": "01002146", "cliente": "BAR DA ISABEL", "lat": -7.203403, "lon": -48.1821}, {"seq": 10, "codigo": "01000083", "cliente": "COML BOM PRECO", "lat": -7.203936, "lon": -48.180575}, {"seq": 11, "codigo": "01002566", "cliente": "ADEGA ICE BEER    01", "lat": -7.198116, "lon": -48.180124}, {"seq": 12, "codigo": "01002507", "cliente": "ADEGA MARTINS     01", "lat": -7.1971, "lon": -48.181213}, {"seq": 13, "codigo": "01002742", "cliente": "REST DA FATIMA", "lat": -7.195318, "lon": -48.180816}, {"seq": 14, "codigo": "01002350", "cliente": "SUPER RIBEIRO", "lat": -7.195542, "lon": -48.181755}, {"seq": 15, "codigo": "01002352", "cliente": "CASA CARNE BOI OURO", "lat": -7.197867, "lon": -48.183996}, {"seq": 16, "codigo": "01000166", "cliente": "MERCADINHO HD", "lat": -7.19449, "lon": -48.185124}, {"seq": 17, "codigo": "01002599", "cliente": "BEATLER BAR", "lat": -7.19412, "lon": -48.185398}, {"seq": 18, "codigo": "01000590", "cliente": "BAR DO NEGO 03", "lat": -7.193896, "lon": -48.18594}, {"seq": 19, "codigo": "01000105", "cliente": "ESPETINHO DO JOCA", "lat": -7.193979, "lon": -48.184754}, {"seq": 20, "codigo": "01001335", "cliente": "COMERCIAL BARROS", "lat": -7.192134, "lon": -48.186766}, {"seq": 21, "codigo": "01002707", "cliente": "CASA DE CARNE CALIFO", "lat": -7.19067, "lon": -48.186053}, {"seq": 22, "codigo": "01000702", "cliente": "CONV DO PARENTE", "lat": -7.191372, "lon": -48.185241}, {"seq": 23, "codigo": "01003010", "cliente": "ELITE BEBIDAS AUX", "lat": -7.192941, "lon": -48.188085}, {"seq": 24, "codigo": "01001678", "cliente": "REST QUERO CONHECER", "lat": -7.193011, "lon": -48.187839}, {"seq": 25, "codigo": "01001840", "cliente": "ESQUENTA BAR E RESTA", "lat": -7.195038, "lon": -48.188415}, {"seq": 26, "codigo": "01002956", "cliente": "ESPETINHO DO ALEMAO", "lat": -7.197883, "lon": -48.177837}, {"seq": 27, "codigo": "01001418", "cliente": "CHEGA MAIS ADEGA", "lat": -7.19787, "lon": -48.174626}, {"seq": 28, "codigo": "01000294", "cliente": "ESPERANCA BAR", "lat": -7.202333, "lon": -48.171475}, {"seq": 29, "codigo": "01000946", "cliente": "CONV ITAMARATY", "lat": -7.204267, "lon": -48.182333}, {"seq": 30, "codigo": "01000277", "cliente": "BAR DO ASSIS", "lat": -7.181868, "lon": -48.207329}, {"seq": 31, "codigo": "01002571", "cliente": "BAR DO PAULO      03", "lat": -7.173352, "lon": -48.20925}]}, {"id": "RT001004", "pagina": "RMB-6G37-Motorista-723", "rotulo": "RMB-6G37 - Motorista 723", "veiculo": "RMB-6G37", "motorista_numero": "723", "paradas": [{"seq": 1, "codigo": "01002818", "cliente": "CENTRAL CIMENTO", "lat": -7.201837, "lon": -48.21522}, {"seq": 2, "codigo": "01002778", "cliente": "ESQUENTA BAR E REST", "lat": -7.201961, "lon": -48.212498}, {"seq": 3, "codigo": "01002570", "cliente": "BAR DOS AMIGOS    03", "lat": -7.201297, "lon": -48.199041}, {"seq": 4, "codigo": "01002787", "cliente": "SABORES DA LINDA BA", "lat": -7.200725, "lon": -48.198058}, {"seq": 5, "codigo": "01002677", "cliente": "IN CASA BAR E ADEGA", "lat": -7.202494, "lon": -48.196735}, {"seq": 6, "codigo": "01002379", "cliente": "ENTRE NOS ADEGA BAR", "lat": -7.203073, "lon": -48.196615}, {"seq": 7, "codigo": "01002879", "cliente": "TENDA 21", "lat": -7.203158, "lon": -48.196825}, {"seq": 8, "codigo": "01002259", "cliente": "BUTECO DA MUNDICA", "lat": -7.205012, "lon": -48.195707}, {"seq": 9, "codigo": "01000636", "cliente": "LAUROS BAR", "lat": -7.208321, "lon": -48.191849}, {"seq": 10, "codigo": "01000222", "cliente": "J K SUPERMERCADOS", "lat": -7.209356, "lon": -48.189428}, {"seq": 11, "codigo": "01002488", "cliente": "JM DIST E TABACARIA", "lat": -7.210466, "lon": -48.187592}, {"seq": 12, "codigo": "01002629", "cliente": "M L DISTR DE BEBIDAS", "lat": -7.21225, "lon": -48.184072}, {"seq": 13, "codigo": "01002612", "cliente": "COM N SE APARECIDA", "lat": -7.212855, "lon": -48.184514}, {"seq": 14, "codigo": "01001737", "cliente": "MAJESTOSO", "lat": -7.211251, "lon": -48.183599}, {"seq": 15, "codigo": "01002935", "cliente": "SUPER PORTO VB ARAUJ", "lat": -7.210245, "lon": -48.183881}, {"seq": 16, "codigo": "01002421", "cliente": "MERC SERVE BEM", "lat": -7.213276, "lon": -48.181072}, {"seq": 17, "codigo": "01000355", "cliente": "BAR CABOCLA", "lat": -7.213977, "lon": -48.179578}, {"seq": 18, "codigo": "01000427", "cliente": "CAJUEIRO BAR", "lat": -7.215884, "lon": -48.182571}, {"seq": 19, "codigo": "01002950", "cliente": "MR GASTROBAR", "lat": -7.217803, "lon": -48.184161}, {"seq": 20, "codigo": "01000988", "cliente": "PEG PAG MATHEUS", "lat": -7.217751, "lon": -48.184266}, {"seq": 21, "codigo": "01001951", "cliente": "JANTINHA DA ANDREIA", "lat": -7.217788, "lon": -48.184209}, {"seq": 22, "codigo": "01002345", "cliente": "BAR CANT DA ANTONIA", "lat": -7.218701, "lon": -48.184647}, {"seq": 23, "codigo": "01000677", "cliente": "BAR SABOR DO NORTE", "lat": -7.219908, "lon": -48.184958}, {"seq": 24, "codigo": "01000475", "cliente": "ESPETINHO SKINAO", "lat": -7.216885, "lon": -48.186321}, {"seq": 25, "codigo": "01002335", "cliente": "ESPETINHO FIM TARDE", "lat": -7.216316, "lon": -48.184823}, {"seq": 26, "codigo": "01000179", "cliente": "MINI BOX BEM-TE-VI", "lat": -7.215154, "lon": -48.191699}, {"seq": 27, "codigo": "01000066", "cliente": "MERC E BAR VEM Q VER", "lat": -7.215443, "lon": -48.19372}, {"seq": 28, "codigo": "01000065", "cliente": "COMERCIAL TREVO", "lat": -7.214654, "lon": -48.195739}, {"seq": 29, "codigo": "01000906", "cliente": "CONV NEGREIROS", "lat": -7.214162, "lon": -48.196096}, {"seq": 30, "codigo": "01000282", "cliente": "BAR E LANCHE DA EVA", "lat": -7.214121, "lon": -48.19632}, {"seq": 31, "codigo": "01000124", "cliente": "FLAMENGO BAR", "lat": -7.213972, "lon": -48.196424}, {"seq": 32, "codigo": "01001408", "cliente": "JK SUPERMERCADO", "lat": -7.210239, "lon": -48.199531}, {"seq": 33, "codigo": "01000068", "cliente": "MERC DO SEBASTIAO", "lat": -7.208911, "lon": -48.19392}]}, {"id": "RT001005", "pagina": "TVA-4H02-Sem-motorista-definido", "rotulo": "TVA-4H02 - Sem motorista definido", "veiculo": "TVA-4H02", "motorista_numero": null, "paradas": [{"seq": 1, "codigo": "01000486", "cliente": "CHACARA RANCHO VERDE", "lat": -7.215699, "lon": -48.169994}, {"seq": 2, "codigo": "01002890", "cliente": "CHACARA DO SIVIRINO", "lat": -7.198076, "lon": -48.165623}, {"seq": 3, "codigo": "01002469", "cliente": "RESTAURANTE DO PEQUI", "lat": -7.24481, "lon": -48.150611}, {"seq": 4, "codigo": "01002846", "cliente": "MERC PONTO CERTO", "lat": -7.246455, "lon": -48.147895}]}, {"id": "RT001006", "pagina": "OLL-3030-Sem-motorista-definido", "rotulo": "OLL-3030 - Sem motorista definido", "veiculo": "OLL-3030", "motorista_numero": null, "paradas": [{"seq": 1, "codigo": "01002648", "cliente": "DONA MARIA BEACH", "lat": -7.215596, "lon": -48.218502}]}];
 const ORIGEM_GERAL = {"lat": -7.22722092594843, "lon": -48.24978544427654};
-const adminMsgEl = document.getElementById('adminMsg');
 
 let db = null;
 try {
@@ -280,11 +265,6 @@ function gruposParaMapa(idFiltro) {
   return ROTAS_HOJE.filter(r => !paginasExcluidas.has(r.pagina) && (!idFiltro || r.id === idFiltro)).map(r => ({ rotulo: r.rotulo, paradas: r.paradas }));
 }
 popularFiltroMotorista(ROTAS_HOJE);
-
-function mensagem(texto, ehErro) {
-  adminMsgEl.textContent = texto;
-  adminMsgEl.style.color = ehErro ? '#c81e1e' : '#15803d';
-}
 
 
 // --- ajuste manual de rotas (motorista, veiculo, ordem, exclusao, mensagem) ---
@@ -525,41 +505,7 @@ function abrirAdministracao() {
   acompanharExclusoes(montarListaExclusao);
 }
 
-document.getElementById('btnSalvarAdmin').addEventListener('click', () => {
-  const valor = document.getElementById('novaSenhaAdmin').value.trim();
-  if (!valor) { mensagem('Digite a nova senha administrativa antes de salvar.', true); return; }
-  db.collection('motoristas').doc('admin').set({ senha: valor })
-    .then(() => { mensagem('Senha administrativa atualizada.', false); document.getElementById('novaSenhaAdmin').value = ''; })
-    .catch(err => { mensagem('Erro ao salvar a senha administrativa.', true); console.error(err); });
-});
-
-if (sessionStorage.getItem('painel_desbloqueado') === 'sim') {
-  document.body.classList.remove('bloqueado');
-  abrirAdministracao();
-} else {
-  document.getElementById('formSenhaAdmin').addEventListener('submit', ev => {
-    ev.preventDefault();
-    const erroEl = document.getElementById('bloqueioErroAdmin');
-    if (!db) {
-      erroEl.textContent = 'Sem conexão. Confira sua internet e tente de novo.';
-      return;
-    }
-    const senhaDigitada = document.getElementById('campoSenhaAdmin').value;
-    erroEl.textContent = 'Verificando...';
-    db.collection('motoristas').doc('admin').get().then(doc => {
-      if (doc.exists && doc.data().senha === senhaDigitada) {
-        sessionStorage.setItem('painel_desbloqueado', 'sim');
-        document.body.classList.remove('bloqueado');
-        abrirAdministracao();
-      } else {
-        erroEl.textContent = 'Senha incorreta.';
-      }
-    }).catch(err => {
-      erroEl.textContent = 'Erro ao verificar a senha.';
-      console.error(err);
-    });
-  });
-}
+Acesso.exigir('admin').then(abrirAdministracao);
 
 const NOMES_MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 fetch('../manifest.json').then(r => r.json()).then(dias => {

@@ -1,0 +1,267 @@
+// Senhas e acessos do Rota Certa. Roda no Supabase (projeto "Localizacao Caminhoes OG",
+// funcao "acesso"); este arquivo e' a copia do que esta' no ar.
+// A senha fica so' como resumo bcrypt: nem o gestor consegue ler, apenas trocar.
+// Nenhuma senha, sessao ou convite pode ir para o log.
+import postgres from 'npm:postgres@3.4.5';
+
+const ORIGEM = 'https://alvarodyego.github.io';
+const PERFIS = ['motorista', 'supervisor', 'analista', 'adm'];
+const DIAS_SESSAO: Record<string, number> = { motorista: 180, supervisor: 7, analista: 7, adm: 7 };
+const ERROS_POR_ORIGEM = 5;   // mesmo codigo, mesma internet, em 15 minutos
+const ERROS_POR_CODIGO = 30;  // mesmo codigo, de qualquer lugar
+const ERROS_DA_ORIGEM = 60;   // a mesma internet tentando varios codigos
+
+const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 3, idle_timeout: 20 });
+
+class Recusa extends Error {
+  constructor(public status: number, mensagem: string) { super(mensagem); }
+}
+
+const texto = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const codigoDe = (v: unknown) => texto(v, 40).toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '');
+
+async function resumo(t: string): Promise<string> {
+  const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+  return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+}
+function segredo(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), (x) => x.toString(16).padStart(2, '0')).join('');
+}
+function sortear(letras: string, n: number): string {
+  let s = '';
+  while (s.length < n) {
+    const x = crypto.getRandomValues(new Uint8Array(1))[0];
+    if (x < 256 - (256 % letras.length)) s += letras[x % letras.length];
+  }
+  return s;
+}
+// Motorista digita na rua: so' numeros. Gestao: sem letras que se confundem.
+const senhaNova = (perfil: string) =>
+  perfil === 'motorista' ? sortear('0123456789', 6) : sortear('abcdefghjkmnpqrstuvwxyz23456789', 10);
+
+function conferirSenha(senha: unknown, perfil: string): string {
+  const s = typeof senha === 'string' ? senha : '';
+  const minimo = perfil === 'motorista' ? 6 : 8;
+  if (s.length < minimo) throw new Recusa(400, `A senha precisa ter pelo menos ${minimo} caracteres.`);
+  if (new TextEncoder().encode(s).length > 72) throw new Recusa(400, 'Senha longa demais.');
+  if (/^(.)\1*$/.test(s) || '01234567890'.includes(s) || '09876543210'.includes(s)) {
+    throw new Recusa(400, 'Senha fácil demais. Evite números repetidos ou em sequência.');
+  }
+  return s;
+}
+
+async function abrirSessao(u: any) {
+  const sessao = segredo();
+  const dias = DIAS_SESSAO[u.perfil];
+  await sql`insert into acesso.sessoes (resumo, codigo, expira_em)
+    values (${await resumo(sessao)}, ${u.codigo}, now() + ${dias} * interval '1 day')`;
+  await sql`update acesso.usuarios set ultimo_acesso = now() where codigo = ${u.codigo}`;
+  return { sessao, usuario: publico(u) };
+}
+const publico = (u: any) => ({ codigo: u.codigo, nome: u.nome, perfil: u.perfil, gestor: u.gestor });
+
+async function config() {
+  const [c] = await sql`select exigir_motorista, exigir_gestao from acesso.config`;
+  return { motorista: c.exigir_motorista, gestao: c.exigir_gestao };
+}
+
+async function entrar(p: any, origem: string) {
+  const codigo = codigoDe(p.codigo);
+  const senha = typeof p.senha === 'string' ? p.senha.slice(0, 200) : '';
+  if (!codigo || !senha) throw new Recusa(400, 'Digite o código e a senha.');
+  await sql`delete from acesso.tentativas where em < now() - interval '1 day'`;
+  // A tentativa e' contada antes de conferir, para muitas ao mesmo tempo nao passarem do limite.
+  const [t] = await sql`insert into acesso.tentativas (codigo, origem) values (${codigo}, ${origem}) returning id`;
+  const [n] = await sql`select
+      count(*) filter (where codigo = ${codigo} and origem = ${origem})::int as aqui,
+      count(*) filter (where codigo = ${codigo})::int as codigo,
+      count(*) filter (where origem = ${origem})::int as origem
+    from acesso.tentativas where em > now() - interval '15 minutes'`;
+  if (n.aqui > ERROS_POR_ORIGEM || n.codigo > ERROS_POR_CODIGO || n.origem > ERROS_DA_ORIGEM) {
+    throw new Recusa(429, 'Muitas tentativas. Espere 15 minutos ou peça uma senha nova ao administrativo.');
+  }
+  const [u] = await sql`select *, senha = extensions.crypt(${senha}, senha) as confere
+    from acesso.usuarios where codigo = ${codigo}`;
+  if (!u || !u.confere) throw new Recusa(401, 'Código ou senha incorretos.');
+  if (!u.ativo) throw new Recusa(403, 'Acesso bloqueado. Fale com o administrativo.');
+  await sql`delete from acesso.tentativas where id = ${t.id} or (codigo = ${codigo} and origem = ${origem})`;
+  await sql`delete from acesso.sessoes where expira_em < now()`;
+  return await abrirSessao(u);
+}
+
+async function quem(sessao: unknown) {
+  const s = texto(sessao, 100);
+  if (!s) throw new Recusa(401, 'Entre de novo.');
+  const [u] = await sql`select u.*, s.resumo, s.criada_em > now() - interval '12 hours' as recente
+    from acesso.sessoes s join acesso.usuarios u using (codigo)
+    where s.resumo = ${await resumo(s)} and s.expira_em > now() and u.ativo`;
+  if (!u) throw new Recusa(401, 'Entre de novo.');
+  return u;
+}
+
+// Primeira senha do gestor, pelo link de uso unico.
+async function ativar(p: any) {
+  const chave = await resumo(texto(p.convite, 100));
+  const [c] = await sql`select u.* from acesso.convites c join acesso.usuarios u using (codigo)
+    where c.resumo = ${chave} and c.expira_em > now() and u.ativo`;
+  if (!c) throw new Recusa(401, 'Este link já foi usado ou venceu. Peça um novo.');
+  const senha = conferirSenha(p.senha, c.perfil);
+  await sql.begin(async (tx: any) => {
+    const usado = await tx`delete from acesso.convites where resumo = ${chave} returning resumo`;
+    if (!usado.length) throw new Recusa(401, 'Este link já foi usado ou venceu. Peça um novo.');
+    await tx`update acesso.usuarios set senha = extensions.crypt(${senha}, extensions.gen_salt('bf', 10)), senha_em = now() where codigo = ${c.codigo}`;
+    await tx`delete from acesso.sessoes where codigo = ${c.codigo}`;
+    await tx`insert into acesso.registro (quem, acao, alvo) values (${c.codigo}, 'criou a própria senha pelo link', ${c.codigo})`;
+  });
+  return await abrirSessao(c);
+}
+
+async function lista() {
+  const usuarios = await sql`select codigo, nome, perfil, gestor, ativo, senha is not null as tem_senha, senha_em, ultimo_acesso,
+      (select count(*)::int from acesso.sessoes s where s.codigo = u.codigo and s.expira_em > now()) as aparelhos
+    from acesso.usuarios u order by array_position(array['adm','supervisor','analista','motorista'], perfil), codigo`;
+  const registro = await sql`select em, quem, acao, alvo from acesso.registro order by id desc limit 30`;
+  return { usuarios, registro, config: await config() };
+}
+
+async function gerir(eu: any, p: any) {
+  const anotar = (tx: any, acao: string, alvo = '') =>
+    tx`insert into acesso.registro (quem, acao, alvo) values (${eu.codigo}, ${acao}, ${alvo})`;
+  const codigo = codigoDe(p.codigo);
+  const alvo = async () => {
+    const [u] = await sql`select * from acesso.usuarios where codigo = ${codigo}`;
+    if (!u) throw new Recusa(404, 'Acesso não encontrado.');
+    return u;
+  };
+  const gravarSenha = async (tx: any, u: any, senha: string) => {
+    await tx`update acesso.usuarios set senha = extensions.crypt(${senha}, extensions.gen_salt('bf', 10)), senha_em = now() where codigo = ${u.codigo}`;
+    // Quem trocou a propria senha continua no aparelho em que esta'.
+    await tx`delete from acesso.sessoes where codigo = ${u.codigo} and resumo <> ${eu.resumo}`;
+    await tx`delete from acesso.tentativas where codigo = ${u.codigo}`;
+    await anotar(tx, 'trocou a senha', u.codigo);
+  };
+
+  switch (p.acao) {
+    case 'lista':
+      return await lista();
+    case 'salvar': {
+      const nome = texto(p.nome, 60);
+      if (!/^[A-Z0-9]{2,20}$/.test(codigo)) throw new Recusa(400, 'O código precisa ter de 2 a 20 letras ou números.');
+      if (!PERFIS.includes(p.perfil)) throw new Recusa(400, 'Escolha o perfil.');
+      if (p.novo) {
+        const feito = await sql`insert into acesso.usuarios (codigo, nome, perfil) values (${codigo}, ${nome}, ${p.perfil})
+          on conflict do nothing returning codigo`;
+        if (!feito.length) throw new Recusa(409, 'Já existe um acesso com este código.');
+        await anotar(sql, 'criou o acesso', codigo);
+      } else {
+        const u = await alvo();
+        if (u.gestor && p.perfil !== 'adm') throw new Recusa(400, 'O gestor das senhas precisa continuar na administração.');
+        const mudou = u.perfil !== p.perfil;
+        await sql.begin(async (tx: any) => {
+          await tx`update acesso.usuarios set nome = ${nome}, perfil = ${p.perfil} where codigo = ${codigo}`;
+          // Perfil novo pede senha nova: a de motorista e' mais curta.
+          if (mudou) {
+            await tx`update acesso.usuarios set senha = null, senha_em = null where codigo = ${codigo}`;
+            await tx`delete from acesso.sessoes where codigo = ${codigo}`;
+          }
+          await anotar(tx, mudou ? 'mudou o perfil para ' + p.perfil : 'mudou o nome', codigo);
+        });
+      }
+      return await lista();
+    }
+    case 'senha': {
+      const u = await alvo();
+      const senha = p.senha ? conferirSenha(p.senha, u.perfil) : senhaNova(u.perfil);
+      await sql.begin((tx: any) => gravarSenha(tx, u, senha));
+      return { ...await lista(), senhas: [{ codigo: u.codigo, nome: u.nome, senha }] };
+    }
+    case 'gerar': { // todos os motoristas ativos que ainda nao tem senha
+      const sem = await sql`select * from acesso.usuarios where perfil = 'motorista' and ativo and senha is null order by codigo limit 60`;
+      const senhas = sem.map((u: any) => ({ codigo: u.codigo, nome: u.nome, senha: senhaNova(u.perfil) }));
+      // Um comando so' para todos: um por vez passava do tempo de espera da tela.
+      await sql.begin(async (tx: any) => {
+        await tx`update acesso.usuarios u set senha = extensions.crypt(n.senha, extensions.gen_salt('bf', 10)), senha_em = now()
+          from jsonb_to_recordset(${tx.json(senhas)}::jsonb) as n(codigo text, senha text) where u.codigo = n.codigo`;
+        await anotar(tx, 'criou senha para ' + senhas.length + ' motoristas');
+      });
+      return { ...await lista(), senhas };
+    }
+    case 'bloquear': {
+      const u = await alvo();
+      if (u.gestor) throw new Recusa(400, 'O gestor das senhas não pode ser bloqueado.');
+      const ativo = p.ativo === true;
+      await sql.begin(async (tx: any) => {
+        await tx`update acesso.usuarios set ativo = ${ativo} where codigo = ${codigo}`;
+        if (!ativo) await tx`delete from acesso.sessoes where codigo = ${codigo}`;
+        await anotar(tx, ativo ? 'liberou o acesso' : 'bloqueou o acesso', codigo);
+      });
+      return await lista();
+    }
+    case 'excluir': {
+      const u = await alvo();
+      if (u.gestor) throw new Recusa(400, 'O gestor das senhas não pode ser excluído.');
+      await sql.begin(async (tx: any) => {
+        await tx`delete from acesso.usuarios where codigo = ${codigo}`;
+        await anotar(tx, 'excluiu o acesso', codigo);
+      });
+      return await lista();
+    }
+    case 'exigir': {
+      const ligar = p.ligar === true;
+      if (p.grupo === 'motorista') {
+        if (ligar && !(await sql`select 1 from acesso.usuarios where perfil = 'motorista' and ativo and senha is not null limit 1`).length) {
+          throw new Recusa(400, 'Crie as senhas dos motoristas antes de ligar.');
+        }
+        await sql`update acesso.config set exigir_motorista = ${ligar}`;
+      } else if (p.grupo === 'gestao') {
+        await sql`update acesso.config set exigir_gestao = ${ligar}`;
+      } else throw new Recusa(400, 'Pedido inválido.');
+      await anotar(sql, (ligar ? 'ligou' : 'desligou') + ' a senha individual', p.grupo === 'motorista' ? 'motoristas' : 'painel e administração');
+      return await lista();
+    }
+  }
+  throw new Recusa(400, 'Pedido inválido.');
+}
+
+Deno.serve(async (req: Request) => {
+  const cabecalhos = {
+    'Access-Control-Allow-Origin': ORIGEM,
+    'Access-Control-Allow-Headers': 'content-type',
+    'Access-Control-Allow-Methods': 'POST',
+    'Access-Control-Max-Age': '86400',
+    'Content-Type': 'application/json',
+    'Cache-Control': 'no-store',
+  };
+  const responde = (dados: unknown, status = 200) => new Response(JSON.stringify(dados), { status, headers: cabecalhos });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cabecalhos });
+  if (req.method !== 'POST') return responde({ erro: 'metodo' }, 405);
+  try {
+    const p = await req.json().catch(() => null);
+    if (!p || typeof p !== 'object') throw new Recusa(400, 'Pedido inválido.');
+    // A internet de quem tenta entra so' como resumo.
+    const origem = (await resumo((req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim())).slice(0, 24);
+    switch (p.acao) {
+      case 'config': return responde({ config: await config() });
+      case 'entrar': return responde(await entrar(p, origem));
+      case 'ativar': return responde(await ativar(p));
+      case 'conferir': {
+        const u = await quem(p.sessao);
+        // Quem usa sempre nao precisa digitar de novo.
+        await sql`update acesso.sessoes set expira_em = now() + ${DIAS_SESSAO[u.perfil]} * interval '1 day' where resumo = ${u.resumo}`;
+        await sql`update acesso.usuarios set ultimo_acesso = now() where codigo = ${u.codigo}`;
+        return responde({ usuario: publico(u), config: await config() });
+      }
+      case 'sair':
+        await sql`delete from acesso.sessoes where resumo = ${await resumo(texto(p.sessao, 100))}`;
+        return responde({ ok: true });
+    }
+    const eu = await quem(p.sessao);
+    if (!eu.gestor) throw new Recusa(403, 'Só o gestor das senhas abre esta tela.');
+    if (!eu.recente) throw new Recusa(401, 'Por segurança, entre de novo.');
+    return responde(await gerir(eu, p));
+  } catch (e) {
+    if (e instanceof Recusa) return responde({ erro: e.message }, e.status);
+    console.error('erro interno', (e as any)?.code ?? (e as Error)?.name);
+    return responde({ erro: 'O serviço de senhas não respondeu. Tente de novo.' }, 500);
+  }
+});

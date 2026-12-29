@@ -21,12 +21,35 @@ Quando o dia vem em mais de um arquivo (`rastro_rotas_...` e
 `rastro_rotas2_...`), as rotas são somadas. Se a mesma parte for enviada de
 novo, vale a mais recente.
 
-## Acesso dos motoristas
+## Senhas e acessos
 
-**Motoristas sem senha:** qualquer pessoa com o link de uma rota consegue ver
-nomes de clientes, endereços e a sequência de entrega. Só o painel do
-supervisor, a administração e a tela do analista pedem senha, e essa senha é
-conferida no navegador: segura o acesso casual, não alguém técnico.
+Cada pessoa tem código, perfil e senha, criados em `docs/senhas.html`, que só o
+gestor das senhas abre.
+
+| Perfil | Abre |
+|---|---|
+| motorista | rotas |
+| supervisor | rotas e painel do supervisor |
+| analista | rotas e tela do analista |
+| adm | tudo; o painel de senhas, só quem é gestor |
+
+- Duas chaves no painel ligam a exigência: uma para o app dos motoristas, outra
+  para painel, analista e administração. **Desligadas**, o motorista entra sem
+  senha e a gestão usa a senha antiga, do Firestore. Ligada a da gestão, a
+  antiga não abre mais nada.
+- As senhas ficam no Supabase (projeto da ponte dos caminhões, esquema `acesso`),
+  só como resumo bcrypt: dá para trocar, não para ler. Quem lê e grava é a função
+  `acesso` (`supabase/acesso/`: `index.ts` e `esquema.sql`). `docs/acesso.js` é a
+  tela de entrada, comum a todas as páginas.
+- Cinco erros seguidos travam o código por 15 minutos naquela internet. O
+  motorista fica 180 dias sem digitar de novo, a gestão 7, o painel de senhas
+  12 horas. Quem já entrou abre a rota mesmo sem internet.
+- Gestor sem senha: criar um convite em `acesso.convites` (resumo SHA-256 de 64
+  letras hexadecimais, com validade) e abrir `senhas.html#ativar=<convite>`.
+
+**Limite:** a senha segura a tela, não os dados. O site, este repositório e o
+Firestore são abertos: quem tem conhecimento técnico ainda lê as rotas e grava
+marcações. Fechar isso exige regras no Firestore e tirar as rotas do site público.
 
 ## Excluir e recolocar uma rota
 

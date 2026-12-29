@@ -206,16 +206,6 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 </style>
 </head>
 <body class="bloqueado">
-<div class="bloqueio"><div class="bloqueio-caixa">
-  <img src="../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas">
-  <h2>Painel do analista</h2>
-  <p>Digite a senha pra continuar.</p>
-  <form id="formSenhaAnalista">
-    <input type="password" id="campoSenhaAnalista" placeholder="Senha" autocomplete="current-password" required>
-    <button type="submit">Entrar</button>
-  </form>
-  <div class="bloqueio-erro" id="bloqueioErroAnalista"></div>
-</div></div>
 <header>
   <a class="topo-logo" href="../../index.html"><img src="../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
@@ -254,6 +244,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="../../acesso.js"></script>
 <script>
 const NUMERO_MIN = 720;
 const NUMERO_MAX = 731;
@@ -462,35 +453,10 @@ function carregarAjustes() {
 }
 
 
-if (sessionStorage.getItem('analista_desbloqueado') === 'sim') {
-  document.body.classList.remove('bloqueado');
+Acesso.exigir('analista').then(() => {
   carregarAjustes();
   acompanharExclusoes();
-} else {
-  document.getElementById('formSenhaAnalista').addEventListener('submit', ev => {
-    ev.preventDefault();
-    const erroEl = document.getElementById('bloqueioErroAnalista');
-    if (!db) {
-      erroEl.textContent = 'Sem conexão. Confira sua internet e tente de novo.';
-      return;
-    }
-    const senhaDigitada = document.getElementById('campoSenhaAnalista').value;
-    erroEl.textContent = 'Verificando...';
-    db.collection('motoristas').doc('analista').get().then(doc => {
-      if (doc.exists && doc.data().senha === senhaDigitada) {
-        sessionStorage.setItem('analista_desbloqueado', 'sim');
-        document.body.classList.remove('bloqueado');
-        carregarAjustes();
-        acompanharExclusoes();
-      } else {
-        erroEl.textContent = 'Senha incorreta.';
-      }
-    }).catch(err => {
-      erroEl.textContent = 'Erro ao verificar a senha.';
-      console.error(err);
-    });
-  });
-}
+});
 
 const NOMES_MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 fetch('../manifest.json').then(r => r.json()).then(dias => {
