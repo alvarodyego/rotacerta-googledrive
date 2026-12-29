@@ -203,7 +203,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>RMB-6G37 - Motorista 723</h1>
-    <div class="sub">Atualizado em 29/12/2026 16:11</div>
+    <div class="sub">Atualizado em 29/12/2026 16:19</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -275,7 +275,10 @@ try {
   db = firebase.firestore();
   // Guarda no celular o que for marcado sem internet e envia quando ela
   // voltar, mesmo que o aplicativo tenha sido fechado nesse meio tempo.
-  db.enablePersistence({ synchronizeTabs: true }).catch(err => console.warn('Sem fila offline:', err.code));
+  // Sem synchronizeTabs: com ele, uma aba parada em segundo plano prendia as
+  // consultas das outras e a rota ficava sem a lista. Numa segunda aba a fila
+  // e' so' da memoria.
+  db.enablePersistence().catch(err => console.warn('Sem fila offline:', err.code));
 } catch (e) {
   console.error('Firebase nao inicializou (marcacao vai funcionar so neste aparelho):', e);
 }
@@ -595,14 +598,30 @@ if (db) {
   const refExclusao = db.collection('ajustes_rotas').doc(DATA_ISO + '_excluida_' + PAGINA);
   // Sem internet, usa a ultima resposta guardada em vez de esperar a rede.
   const fonte = { source: navigator.onLine ? 'default' : 'cache' };
-  Promise.all([
+  const consulta = Promise.all([
     refExclusao.get(fonte).catch(err => { console.error('Falha ao verificar exclusao:', err); return null; }),
     db.collection('ajustes_rotas').doc(DATA_ISO + '_' + ROTA_ID).get(fonte)
       .catch(err => { console.error('Falha ao buscar ajuste manual:', err); return null; })
-  ]).then(([exclusao, ajuste]) => {
-    const excluida = !!(exclusao && exclusao.exists);
+  ]);
+  // O motorista nunca pode ficar sem a lista: se o banco demorar, a rota abre
+  // como foi publicada, e o que chegar depois aparece por cima.
+  let aberta = false;
+  let excluida = false;
+  const abrir = ([exclusao, ajuste]) => {
+    const dados = ajuste && ajuste.exists ? ajuste.data() : null;
+    excluida = !!(exclusao && exclusao.exists);
     if (excluida) mostrarRotaExcluida();
-    else iniciarComAjuste(ajuste && ajuste.exists ? ajuste.data() : null);
+    else if (!aberta) iniciarComAjuste(dados);
+    else if (dados) {
+      const avisoEl = document.getElementById('avisoAjuste');
+      avisoEl.className = 'aviso-ajuste';
+      avisoEl.innerHTML = '<b>O administrativo ajustou esta rota.</b> <a href="">Toque aqui para ver a ordem certa.</a>';
+    }
+    aberta = true;
+  };
+  setTimeout(() => { if (!aberta) abrir([null, null]); }, 5000);
+  consulta.then(respostas => {
+    abrir(respostas);
     // Se o administrativo excluir ou recolocar com a pagina aberta, recarrega.
     refExclusao.onSnapshot(doc => {
       if (!doc.metadata.fromCache && doc.exists !== excluida) window.location.reload();
