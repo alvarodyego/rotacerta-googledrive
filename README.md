@@ -21,6 +21,25 @@ Quando o dia vem em mais de um arquivo (`rastro_rotas_...` e
 `rastro_rotas2_...`), as rotas são somadas. Se a mesma parte for enviada de
 novo, vale a mais recente.
 
+## Revendas
+
+| Revenda | Site | Arquivos |
+|---|---|---|
+| 3674 Araguaína | `docs/` (o link de sempre) | todos |
+| 3675 Guaraí | `docs/guarai/` | PEDIDOS 3675, CLIENTES 3675 |
+| 2737 Araguatins | `docs/araguatins/` | PEDIDOS 2737, CLIENTES 2737 |
+
+- O seletor "Revenda", nas listas e nos painéis, vem de `docs/acesso.js`. A
+  configuração de cada uma (saída do caminhão, motoristas, supervisor) fica em
+  `revendas.py`.
+- O supervisor de vendas que entra com código só abre a revenda dele: 100 e 400
+  Araguaína, 200 Guaraí, 300 Araguatins.
+- Romaneio se repete entre revendas: no Firestore, o dia das outras duas leva o
+  código no fim (`2026-12-29_3675`).
+- Se Guaraí ou Araguatins falhar, o robô avisa e Araguaína sai normalmente.
+- Confirmações, localização dos caminhões e WhatsApp automático no SharePoint
+  seguem só com Araguaína. As fotos já vão para a pasta da revenda.
+
 ## Senhas e acessos
 
 Cada pessoa tem código, perfil e senha, criados em `docs/senhas.html`, que só o
