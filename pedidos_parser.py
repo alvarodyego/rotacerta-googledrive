@@ -19,7 +19,6 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from parsing import Entrega
-from telefones import normalizar
 
 COLUNAS_PEDIDOS = (
     "Pedido", "Romaneio", "Cliente", "Vendedor", "Placa", "Mot", "Ajud1", "Dt.Pedido", "NF",
@@ -90,6 +89,23 @@ def _coordenada(texto: str) -> float | None:
         return None
 
 
+def normalizar_telefone(texto: str) -> str:
+    """"063-99999-0000" -> "5563999990000"; "" se nao der para ligar."""
+    partes = texto.strip().split("-", 1)
+    if len(partes) != 2:
+        return ""
+    # DDD com 3 digitos (639-...) e' erro de digitacao: valem os 2 primeiros.
+    ddd = re.sub(r"\D", "", partes[0]).lstrip("0")[:2]
+    numero = re.sub(r"\D", "", partes[1]).lstrip("0")
+    if len(numero) == 8 and numero[0] in "6789":
+        numero = "9" + numero  # celular cadastrado antes do nono digito
+    if not re.fullmatch(r"[1-9]{2}", ddd) or not re.fullmatch(r"9[6-9]\d{7}|[2-5]\d{7}", numero):
+        return ""
+    if len(set(numero)) == 1:
+        return ""
+    return "55" + ddd + numero
+
+
 def ler_clientes(texto: str) -> dict[str, Cliente]:
     cab, linhas = _ler_csv(texto, COLUNAS_CLIENTES, "Base de clientes")
     ix = {nome: cab.index(nome) for nome in COLUNAS_CLIENTES}
@@ -124,7 +140,7 @@ def ler_clientes(texto: str) -> dict[str, Cliente]:
             endereco=" - ".join(p for p in partes if p),
             latitude=lat if valida else None,
             longitude=lon if valida else None,
-            telefones=list(dict.fromkeys(t for i in fones if (t := normalizar(l[i])))),
+            telefones=list(dict.fromkeys(t for i in fones if (t := normalizar_telefone(l[i])))),
         )
     return clientes
 

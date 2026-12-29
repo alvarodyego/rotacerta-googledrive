@@ -27,7 +27,6 @@ from pedidos_parser import (
 from route_optimizer import otimizar_todas
 from sharepoint_client import ArquivoNaoEncontrado, SharePointError, baixar, consultar, obter_token
 from site_generator import _ler_manifest, gerar_site
-from telefones import embaralhar, obter_chave
 
 BASE = "00 - Base de Dados - OG"
 REVENDA = "3674"  # Araguaina
@@ -36,7 +35,7 @@ INICIO = date(2026, 12, 27)  # primeiro dia montado pelos Pedidos
 HORA_VIRADA = 17
 # Aumente ao mudar o visual ou os botoes da rota, para o robo refazer as
 # paginas ja' publicadas mesmo sem arquivo novo.
-VERSAO_PAGINAS = 10
+VERSAO_PAGINAS = 11
 # Na virada do mes o ultimo dia do mes anterior ainda pode mudar.
 DIAS_MES_ANTERIOR = 5
 ARQUIVO_ESTADO = ".pedidos_state.json"
@@ -69,12 +68,11 @@ def montar_avisos(validas: dict[str, Carga], suspeitas: list[Carga]) -> tuple[di
 
 
 def _marca(validas: dict[str, Carga], suspeitas: list[Carga]) -> str:
-    """Muda quando muda algo que aparece na tela. O telefone entra embaralhado:
-    esta marca e' publica."""
+    """Muda quando muda algo que aparece na tela."""
     dados = [
         [c.romaneio, c.placa, c.motorista]
         + [[e.codigo_cliente, e.pedido_num, e.cliente, e.endereco, e.latitude, e.longitude,
-            e.vendedores, e.telefone_embaralhado]
+            e.vendedores, e.telefones]
            for e in c.entregas + c.sem_coordenada]
         for c in list(validas.values()) + suspeitas
     ]
@@ -87,8 +85,7 @@ def liberado(dia: date, agora: datetime) -> bool:
 
 
 def atualizar(textos: list[str], texto_clientes: str, docs_dir: str, estado: dict,
-              agora: datetime, origem_lat: float, origem_lon: float,
-              chave: bytes | None = None) -> list[str]:
+              agora: datetime, origem_lat: float, origem_lon: float) -> list[str]:
     """Refaz em docs_dir os dias que mudaram e devolve o resumo de cada um."""
     clientes = ler_clientes(texto_clientes)
     marcas = estado.setdefault("dias", {})
@@ -102,9 +99,6 @@ def atualizar(textos: list[str], texto_clientes: str, docs_dir: str, estado: dic
             if dia < INICIO or dia > agora.date() or do_drive:
                 continue
             validas, suspeitas = separar_ignoradas(montar_cargas(texto, clientes, dia))
-            if chave:
-                for e in (e for c in validas.values() for e in c.entregas if e.telefones):
-                    e.telefone_embaralhado = embaralhar(chave, e.codigo_cliente, e.telefones)
             if rotas_das_cargas(validas):
                 dias[dia] = (validas, suspeitas)
 
@@ -129,7 +123,7 @@ def atualizar(textos: list[str], texto_clientes: str, docs_dir: str, estado: dic
             f"{sum(len(r.ordem_otimizada) for r in resultados.values())} paradas, "
             f"{sum(len(c.sem_coordenada) for c in validas.values())} sem coordenada, "
             f"{len(suspeitas)} para conferir, "
-            f"{sum(bool(e.telefone_embaralhado) for c in validas.values() for e in c.entregas)} com telefone, "
+            f"{sum(bool(e.telefones) for c in validas.values() for e in c.entregas)} com telefone, "
             f"{sum(not r.usou_distancia_real for r in resultados.values())} em linha reta"
             + (" (tela inicial)" if dia == inicial else ""))
     return resumo
@@ -164,16 +158,14 @@ def main() -> None:
             raise SharePointError("Nenhum arquivo de Pedidos encontrado na pasta.")
         base = f"{BASE}/Base Clientes/CLIENTES {REVENDA}.CSV"
         versoes[base] = consultar(token, base)
-        chave = obter_chave(token)
-        marca_chave = hashlib.sha256(chave).hexdigest()[:8] if chave else ""
         # Sem arquivo novo, so' ha' o que fazer quando passa a hora da virada.
-        momento = f"{agora:%Y-%m-%d} {agora.hour >= HORA_VIRADA} v{VERSAO_PAGINAS} {marca_chave}"
+        momento = f"{agora:%Y-%m-%d} {agora.hour >= HORA_VIRADA} v{VERSAO_PAGINAS}"
         if estado.get("versoes") == versoes and estado.get("momento") == momento:
             print("Nenhum arquivo novo no SharePoint.")
             return
         textos = [baixar(token, c)[0].decode("latin-1") for c in caminhos]
         resumo = atualizar(textos, baixar(token, base)[0].decode("latin-1"), os.path.join(repo, "docs"),
-                           estado, agora, float(os.environ["ORIGEM_LAT"]), float(os.environ["ORIGEM_LON"]), chave)
+                           estado, agora, float(os.environ["ORIGEM_LAT"]), float(os.environ["ORIGEM_LON"]))
     except (SharePointError, PedidosError) as exc:
         sys.exit(f"NAO DEU CERTO: {exc}")
     print("\n".join(resumo) or "Arquivo novo, mas nenhuma rota mudou.")

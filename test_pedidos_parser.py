@@ -3,7 +3,8 @@ import unittest
 from datetime import date
 
 from pedidos_parser import (
-    PedidosError, ler_acertos, ler_clientes, montar_cargas, rotas_das_cargas, separar_ignoradas,
+    PedidosError, ler_acertos, ler_clientes, montar_cargas, normalizar_telefone, rotas_das_cargas,
+    separar_ignoradas,
 )
 
 CAB_CLI = ("Regiao;Numero;Sigla;Razao Social;||FAT-Tipo;Logradouro;Nº;Municipio;Bairro;UF;CEP;"
@@ -83,6 +84,32 @@ class TestPedidos(unittest.TestCase):
         self.assertEqual(acerto(("2;0", "2;0"), ("1;0", "0;0"))[1], "Devolução parcial")
         self.assertEqual(acerto(("2;0", "1;0"))[1], "Devolução parcial")
         self.assertIsNone(acerto(("2;0", "0;0"), data="00/00/0000"))
+
+
+class TestNormalizar(unittest.TestCase):
+    def test_formatos(self):
+        for entrada, saida in {
+            "063-99999-0001": "5563999990001",
+            "063-03414-0001": "556334140001",      # fixo
+            "063-09201-0001": "5563992010001",     # celular sem o nono digito
+            "639-09201-0001": "5563992010001",     # DDD com 3 digitos
+            "630-99201-0001": "5563992010001",
+            "000-00000-0000": "", "000-99201-0001": "", "063-00201-0001": "",
+            "063-99999-9999": "", "597-00729-0001": "", "": "", "sem numero": "",
+        }.items():
+            self.assertEqual(normalizar_telefone(entrada), saida, entrada)
+
+
+class TestBase(unittest.TestCase):
+    def test_telefones_da_base_chegam_na_parada(self):
+        base = "\n".join([CAB_CLI + "Fone(1);Fone(2);",
+                          cliente(1) + "063-99999-0001;063-99999-0001;", cliente(2) + "000-00000-0000;063-03414-0001;"])
+        cargas = montar_cargas("\n".join([CAB_PED, pedido("0001", "0001-0001"), pedido("0002", "0001-0002")]),
+                               ler_clientes(base), date(2026, 12, 18))
+        self.assertEqual([e.telefones for e in cargas["20261218001"].entregas], [["5563999990001"], ["556334140001"]])
+
+    def test_sem_as_colunas_a_rota_sai_sem_telefone(self):
+        self.assertEqual(ler_clientes("\n".join([CAB_CLI, cliente(1)]))["00010001"].telefones, [])
 
 
 if __name__ == "__main__":
