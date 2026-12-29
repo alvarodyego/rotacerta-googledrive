@@ -78,6 +78,10 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .status-btn.entregue.ativo { background: var(--entregue); border-color: var(--entregue); color: #fff; }
 .status-btn.devolucao.ativo { background: var(--devolucao); border-color: var(--devolucao); color: #fff; }
 .status-btn.fechado.ativo { background: var(--fechado); border-color: var(--fechado); color: #fff; }
+.avisar-vendedor { display: none; }
+.parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor { display: block; }
+.btn-whats { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 46px; margin-top: 8px; padding: 6px 12px; border: 1px solid #0b7a55; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: 0.92rem; font-weight: 600; }
+.btn-whats.aberto { background: #fff; color: #0b7a55; }
 .parada.status-entregue .num { background: var(--entregue); }
 .parada.status-devolucao .num { background: var(--devolucao); }
 .parada.status-fechado .num { background: var(--fechado); }
@@ -153,6 +157,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 .exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir, .ajuste-botoes button.btn-limpar { background: #fff; border-color: var(--devolucao); color: var(--devolucao); }
 .admin-topo { display: flex; gap: 8px; padding: 4px 0; flex-wrap: wrap; }
 .admin-topo button:disabled { opacity: 0.4; cursor: default; }
+#telefonesVendedores, #linkTelefones { width: 100%; min-height: 44px; padding: 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; font: inherit; }
 .exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .exclusao-linha b { display: block; font-size: 0.95rem; }
 .exclusao-linha small { color: var(--texto-2); font-size: 0.82rem; }
@@ -237,6 +242,18 @@ main > .secao-titulo:first-child { margin-top: 8px; }
     foi ajustada manualmente.
   </p>
   <div id="listaAjustes"></div>
+
+  <h2 class="secao-titulo">Telefones dos vendedores</h2>
+  <p class="secao-ajuda">
+    Para o botão "Avisar o vendedor" abrir direto na conversa certa. Escreva um
+    por linha: código do vendedor e celular com DDD. Depois mande o link aos
+    motoristas; cada um abre uma vez no celular da rota. Os telefones não vão
+    para o site: ficam neste computador e no celular de quem abrir o link.
+  </p>
+  <textarea id="telefonesVendedores" rows="6" placeholder="101 63 99999-0000"></textarea>
+  <div class="admin-topo"><button id="btnLinkTelefones">Copiar link para os motoristas</button></div>
+  <div class="admin-msg" id="telefonesMsg"></div>
+  <input type="text" id="linkTelefones" readonly style="display:none;" aria-label="Link para os motoristas">
 
   <h2 class="secao-titulo">Senha administrativa</h2>
   <div class="admin-msg" id="adminMsg"></div>
@@ -524,6 +541,34 @@ function abrirAdministracao() {
   carregarAjustes();
   acompanharExclusoes(montarListaExclusao);
 }
+
+const telefonesEl = document.getElementById('telefonesVendedores');
+telefonesEl.value = localStorage.getItem('telefones_admin') || '';
+document.getElementById('btnLinkTelefones').addEventListener('click', () => {
+  const msgEl = document.getElementById('telefonesMsg');
+  const linkEl = document.getElementById('linkTelefones');
+  const partes = [], ruins = [], vistos = new Set();
+  telefonesEl.value.split('\n').map(l => l.trim()).filter(Boolean).forEach(linha => {
+    const m = linha.match(/^0*(\d+)\D+(.*)$/);
+    let numero = m ? m[2].replace(/\D/g, '').replace(/^0+/, '') : '';
+    if (numero.length === 10 || numero.length === 11) numero = '55' + numero;
+    if (!/^55[1-9]{2}\d{8,9}$/.test(numero) || vistos.has(m[1])) { ruins.push(linha); return; }
+    vistos.add(m[1]);
+    partes.push(m[1] + '-' + numero);
+  });
+  linkEl.style.display = 'none';
+  msgEl.style.color = '#c81e1e';
+  if (ruins.length) { msgEl.textContent = 'Confira esta linha (número incompleto ou vendedor repetido): ' + ruins[0]; return; }
+  if (!partes.length) { msgEl.textContent = 'Escreva pelo menos um vendedor.'; return; }
+  localStorage.setItem('telefones_admin', telefonesEl.value);
+  linkEl.value = new URL('../../index.html', location.href).href.split('#')[0] + '#tel=' + partes.join('.');
+  linkEl.style.display = '';
+  linkEl.select();
+  const pronto = texto => { msgEl.style.color = '#15803d'; msgEl.textContent = 'Link com ' + partes.length + ' vendedor(es) ' + texto; };
+  (navigator.clipboard ? navigator.clipboard.writeText(linkEl.value) : Promise.reject())
+    .then(() => pronto('copiado. Cole no grupo dos motoristas.'))
+    .catch(() => pronto('pronto. Copie o endereço abaixo.'));
+});
 
 document.getElementById('btnSalvarAdmin').addEventListener('click', () => {
   const valor = document.getElementById('novaSenhaAdmin').value.trim();

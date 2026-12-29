@@ -78,6 +78,10 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .status-btn.entregue.ativo { background: var(--entregue); border-color: var(--entregue); color: #fff; }
 .status-btn.devolucao.ativo { background: var(--devolucao); border-color: var(--devolucao); color: #fff; }
 .status-btn.fechado.ativo { background: var(--fechado); border-color: var(--fechado); color: #fff; }
+.avisar-vendedor { display: none; }
+.parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor { display: block; }
+.btn-whats { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 46px; margin-top: 8px; padding: 6px 12px; border: 1px solid #0b7a55; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: 0.92rem; font-weight: 600; }
+.btn-whats.aberto { background: #fff; color: #0b7a55; }
 .parada.status-entregue .num { background: var(--entregue); }
 .parada.status-devolucao .num { background: var(--devolucao); }
 .parada.status-fechado .num { background: var(--fechado); }
@@ -153,6 +157,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 .exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir, .ajuste-botoes button.btn-limpar { background: #fff; border-color: var(--devolucao); color: var(--devolucao); }
 .admin-topo { display: flex; gap: 8px; padding: 4px 0; flex-wrap: wrap; }
 .admin-topo button:disabled { opacity: 0.4; cursor: default; }
+#telefonesVendedores, #linkTelefones { width: 100%; min-height: 44px; padding: 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; font: inherit; }
 .exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .exclusao-linha b { display: block; font-size: 0.95rem; }
 .exclusao-linha small { color: var(--texto-2); font-size: 0.82rem; }

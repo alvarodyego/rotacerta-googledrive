@@ -82,6 +82,10 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .status-btn.entregue.ativo { background: var(--entregue); border-color: var(--entregue); color: #fff; }
 .status-btn.devolucao.ativo { background: var(--devolucao); border-color: var(--devolucao); color: #fff; }
 .status-btn.fechado.ativo { background: var(--fechado); border-color: var(--fechado); color: #fff; }
+.avisar-vendedor { display: none; }
+.parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor { display: block; }
+.btn-whats { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 46px; margin-top: 8px; padding: 6px 12px; border: 1px solid #0b7a55; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: 0.92rem; font-weight: 600; }
+.btn-whats.aberto { background: #fff; color: #0b7a55; }
 .parada.status-entregue .num { background: var(--entregue); }
 .parada.status-devolucao .num { background: var(--devolucao); }
 .parada.status-fechado .num { background: var(--fechado); }
@@ -157,6 +161,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 .exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir, .ajuste-botoes button.btn-limpar { background: #fff; border-color: var(--devolucao); color: var(--devolucao); }
 .admin-topo { display: flex; gap: 8px; padding: 4px 0; flex-wrap: wrap; }
 .admin-topo button:disabled { opacity: 0.4; cursor: default; }
+#telefonesVendedores, #linkTelefones { width: 100%; min-height: 44px; padding: 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; font: inherit; }
 .exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .exclusao-linha b { display: block; font-size: 0.95rem; }
 .exclusao-linha small { color: var(--texto-2); font-size: 0.82rem; }
@@ -190,7 +195,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>TVA-4H02 - Sem motorista definido</h1>
-    <div class="sub">Atualizado em 29/12/2026 12:44</div>
+    <div class="sub">Atualizado em 29/12/2026 13:26</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -211,7 +216,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "01000486", "pedido": "0135", "cliente": "CHACARA RANCHO VERDE", "endereco": "RUA CHACARA RANCHO V - JACUBA - ARAGUAINA/TO - CEP 77807010", "lat": -7.215699, "lon": -48.169994, "dist_anterior_km": 11.4992, "dist_proxima_km": 4.2186}, {"seq": 2, "codigo": "01002859", "pedido": "0138", "cliente": "PESQUE PAGUE FISHER", "endereco": "RUA GLB XIXEBAL LT 14I3 - ZONA RURAL - ARAGUAINA/TO - CEP 77834899", "lat": -7.243259, "lon": -48.149659, "dist_anterior_km": 4.2186, "dist_proxima_km": 0.2685}, {"seq": 3, "codigo": "01002469", "pedido": "0126", "cliente": "RESTAURANTE DO PEQUI", "endereco": "RUA JOAQUIM QD 03 LT10 - JARDIM BELO - ARAGUAINA/TO - CEP 77824010", "lat": -7.24481, "lon": -48.150611, "dist_anterior_km": 0.2685, "dist_proxima_km": null}];
+const PARADAS = [{"seq": 1, "codigo": "01000486", "pedido": "0135", "cliente": "CHACARA RANCHO VERDE", "endereco": "RUA CHACARA RANCHO V - JACUBA - ARAGUAINA/TO - CEP 77807010", "lat": -7.215699, "lon": -48.169994, "dist_anterior_km": 11.4992, "dist_proxima_km": 4.2186, "vendedores": {"110": ["0135"]}}, {"seq": 2, "codigo": "01002859", "pedido": "0138", "cliente": "PESQUE PAGUE FISHER", "endereco": "RUA GLB XIXEBAL LT 14I3 - ZONA RURAL - ARAGUAINA/TO - CEP 77834899", "lat": -7.243259, "lon": -48.149659, "dist_anterior_km": 4.2186, "dist_proxima_km": 0.2685, "vendedores": {"110": ["0138"]}}, {"seq": 3, "codigo": "01002469", "pedido": "0126", "cliente": "RESTAURANTE DO PEQUI", "endereco": "RUA JOAQUIM QD 03 LT10 - JARDIM BELO - ARAGUAINA/TO - CEP 77824010", "lat": -7.24481, "lon": -48.150611, "dist_anterior_km": 0.2685, "dist_proxima_km": null, "vendedores": {"110": ["0126"]}}];
 const ORIGEM = {"lat": -7.22722092594843, "lon": -48.24978544427654};
 const TRACADO_IDA = [[-7.22693, -48.250414], [-7.207152, -48.241101], [-7.20786, -48.239589], [-7.208161, -48.234652], [-7.203712, -48.223746], [-7.201798, -48.21526], [-7.202998, -48.206099], [-7.202821, -48.202811], [-7.19847, -48.193958], [-7.19868, -48.189526], [-7.204471, -48.180867], [-7.212952, -48.169548], [-7.213401, -48.169162], [-7.21548, -48.170369], [-7.219477, -48.172313], [-7.213401, -48.169162], [-7.221209, -48.164911], [-7.243247, -48.149666], [-7.244798, -48.15062]];
 const TRACADO_VOLTA = [[-7.244798, -48.15062], [-7.243214, -48.149614], [-7.221209, -48.164911], [-7.213355, -48.169196], [-7.198715, -48.18798], [-7.197661, -48.19039], [-7.19804, -48.193477], [-7.202763, -48.203333], [-7.201754, -48.215578], [-7.203626, -48.223875], [-7.208109, -48.234907], [-7.207592, -48.239863], [-7.207057, -48.241057], [-7.206163, -48.240633], [-7.205925, -48.241098], [-7.228225, -48.251482], [-7.232451, -48.252836], [-7.232299, -48.252231], [-7.22693, -48.250414]];
@@ -358,6 +363,47 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {
   }
 }
 
+// Aviso ao vendedor: abre o WhatsApp do motorista com a mensagem pronta, e ele
+// toca em enviar. Os telefones nao estao nesta pagina, que e' publica: ficam
+// guardados no celular por um link feito na administracao. Sem o telefone, o
+// WhatsApp abre pedindo para escolher o contato.
+function telefoneVendedor(vendedor) {
+  try {
+    return (JSON.parse(localStorage.getItem('telefones_vendedores')) || {})[vendedor] || '';
+  } catch (e) {
+    return '';
+  }
+}
+function montarAvisoVendedor(li, p) {
+  const caixa = li.querySelector('.avisar-vendedor');
+  Object.entries(p.vendedores || {}).forEach(([vendedor, pedidos]) => {
+    const a = document.createElement('a');
+    const chave = 'aviso_' + DATA_ISO + '_' + p.codigo + '_' + vendedor;
+    const pintar = () => {
+      const aberto = !!lerStatus(p.codigo) && localStorage.getItem(chave) === lerStatus(p.codigo);
+      a.className = 'btn-whats' + (aberto ? ' aberto' : '');
+      a.textContent = (aberto ? 'Avisar de novo o vendedor ' : 'Avisar o vendedor ') + vendedor + ' no WhatsApp';
+    };
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.href = 'https://wa.me/';
+    a.addEventListener('click', () => {
+      const situacao = lerStatus(p.codigo);
+      const texto = 'Olá! Aviso de entrega para o vendedor ' + vendedor + ':\n' +
+        (situacao === 'devolucao' ? '*DEVOLUÇÃO*' : '*ENTREGUE*') + '\n' +
+        'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
+        (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        'Rota: ' + ROTULO_ROTA + ', ' + DATA_ISO.split('-').reverse().join('/');
+      a.href = 'https://wa.me/' + telefoneVendedor(vendedor) + '?text=' + encodeURIComponent(texto);
+      localStorage.setItem(chave, situacao);
+      setTimeout(pintar, 500);
+    });
+    li.querySelectorAll('.status-btn').forEach(b => b.addEventListener('click', () => setTimeout(pintar)));
+    pintar();
+    caixa.appendChild(a);
+  });
+}
+
 function iniciarPagina() {
 registrarLocalizacao();
 const listaEl = document.getElementById('listaParadas');
@@ -408,8 +454,10 @@ paradasEfetivas.forEach(p => {
         '<button type="button" class="status-btn devolucao" data-status="devolucao">Devolução</button>' +
         '<button type="button" class="status-btn fechado" data-status="fechado">Voltar depois / Fechado</button>' +
       '</div>' +
+      '<div class="avisar-vendedor"></div>' +
     '</div>';
   listaEl.appendChild(li);
+  montarAvisoVendedor(li, p);
   pontos.push([p.lat, p.lon]);
   const statusInicial = lerStatus(p.codigo);
   const marker = L.marker([p.lat, p.lon], { icon: iconeNumerado(p.seq, CORES_STATUS[statusInicial]) })
