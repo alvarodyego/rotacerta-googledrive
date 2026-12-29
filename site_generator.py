@@ -982,6 +982,8 @@ function atualizarMapaGeral() {{
       mapaGeralInstancia = null;
     }}
     mapaGeralInstancia = construirMapaGeral(gruposParaMapa(motoristaFiltroAtual()));
+    // Caminhoes ao vivo (caminhoes.js), so' no aparelho liberado.
+    if (window.desenharCaminhoes) desenharCaminhoes();
   }} catch (e) {{
     console.error('Falha ao montar o mapa combinado:', e);
   }}
@@ -1328,6 +1330,7 @@ if (db) {{
 }}
 """ + _JS_FILTRO_DATA + _JS_FILTRO_MOTORISTA + _JS_MAPA_GERAL + """
 </script>
+<script src="{raiz_rel}caminhoes.js"></script>
 </body>
 </html>
 """

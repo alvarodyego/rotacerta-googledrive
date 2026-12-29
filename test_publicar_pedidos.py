@@ -60,6 +60,12 @@ class TestAtualizar(unittest.TestCase):
         with open(f"{self.docs}/rotas/ABC-1D23-Motorista-720.html", encoding="utf-8") as f:
             self.assertIn("window.mapaDaRota = { mapa, pontos };\ndispatchEvent(new Event('mapa-pronto'));", f.read())
 
+    def test_painel_carrega_os_caminhoes_ao_vivo(self):
+        self.rodar(20)
+        for pasta, raiz in (("", ""), ("/historico/2026-12-28", "../../")):
+            with open(f"{self.docs}{pasta}/painel.html", encoding="utf-8") as f:
+                self.assertIn(f'<script src="{raiz}caminhoes.js"></script>', f.read())
+
     def test_contatos_do_whatsapp(self):
         def c(titulo, tel="63999990001", revenda="Araguaína"):
             return {"Title": titulo, "Telefone": tel, "Revenda": revenda}

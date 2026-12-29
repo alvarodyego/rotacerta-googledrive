@@ -256,6 +256,16 @@
     }, 200);
   }
 
+  // ---- caminhao ao vivo, so' no aparelho liberado do supervisor ----
+  // O celular do motorista nao tem a chave e nem baixa este arquivo.
+  let liberado = false;
+  try { liberado = !!localStorage.getItem('acesso_caminhoes'); } catch (e) { /* sem armazenamento */ }
+  if (liberado && document.getElementById('listaParadas')) {
+    const s = document.createElement('script');
+    s.src = RAIZ + 'caminhoes.js';
+    document.body.append(s);
+  }
+
   // ---- posicao do motorista andando no mapa da rota ----
   // Fica so' na tela deste celular: o site e o banco sao abertos, entao a
   // posicao ao vivo NAO pode ser gravada nem enviada a lugar nenhum.
