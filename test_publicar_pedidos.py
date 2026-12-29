@@ -55,6 +55,11 @@ class TestAtualizar(unittest.TestCase):
             with open(f"{self.docs}/{nome}", encoding="utf-8") as f:
                 self.assertNotIn("</script><b>", f.read())
 
+    def test_rota_entrega_o_mapa_para_a_posicao_ao_vivo(self):
+        self.rodar(20)
+        with open(f"{self.docs}/rotas/ABC-1D23-Motorista-720.html", encoding="utf-8") as f:
+            self.assertIn("window.mapaDaRota = { mapa, pontos };\ndispatchEvent(new Event('mapa-pronto'));", f.read())
+
     def test_contatos_do_whatsapp(self):
         def c(titulo, tel="63999990001", revenda="Araguaína"):
             return {"Title": titulo, "Telefone": tel, "Revenda": revenda}
