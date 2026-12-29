@@ -68,7 +68,8 @@ def _marca(validas: dict[str, Carga], suspeitas: list[Carga]) -> str:
     """Muda quando muda algo que aparece na tela."""
     dados = [
         [c.romaneio, c.placa, c.motorista]
-        + [[e.codigo_cliente, e.pedido_num, e.cliente, e.endereco, e.latitude, e.longitude]
+        + [[e.codigo_cliente, e.pedido_num, e.cliente, e.endereco, e.latitude, e.longitude,
+            e.vendedores]
            for e in c.entregas + c.sem_coordenada]
         for c in list(validas.values()) + suspeitas
     ]

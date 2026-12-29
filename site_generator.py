@@ -127,6 +127,10 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .status-btn.entregue.ativo { background: var(--entregue); border-color: var(--entregue); color: #fff; }
 .status-btn.devolucao.ativo { background: var(--devolucao); border-color: var(--devolucao); color: #fff; }
 .status-btn.fechado.ativo { background: var(--fechado); border-color: var(--fechado); color: #fff; }
+.avisar-vendedor { display: none; }
+.parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor { display: block; }
+.btn-whats { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 46px; margin-top: 8px; padding: 6px 12px; border: 1px solid #0b7a55; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: 0.92rem; font-weight: 600; }
+.btn-whats.aberto { background: #fff; color: #0b7a55; }
 .parada.status-entregue .num { background: var(--entregue); }
 .parada.status-devolucao .num { background: var(--devolucao); }
 .parada.status-fechado .num { background: var(--fechado); }
@@ -202,6 +206,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 .exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir, .ajuste-botoes button.btn-limpar { background: #fff; border-color: var(--devolucao); color: var(--devolucao); }
 .admin-topo { display: flex; gap: 8px; padding: 4px 0; flex-wrap: wrap; }
 .admin-topo button:disabled { opacity: 0.4; cursor: default; }
+#telefonesVendedores, #linkTelefones { width: 100%; min-height: 44px; padding: 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; font: inherit; }
 .exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .exclusao-linha b { display: block; font-size: 0.95rem; }
 .exclusao-linha small { color: var(--texto-2); font-size: 0.82rem; }
@@ -445,6 +450,47 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {{
   }}
 }}
 
+// Aviso ao vendedor: abre o WhatsApp do motorista com a mensagem pronta, e ele
+// toca em enviar. Os telefones nao estao nesta pagina, que e' publica: ficam
+// guardados no celular por um link feito na administracao. Sem o telefone, o
+// WhatsApp abre pedindo para escolher o contato.
+function telefoneVendedor(vendedor) {{
+  try {{
+    return (JSON.parse(localStorage.getItem('telefones_vendedores')) || {{}})[vendedor] || '';
+  }} catch (e) {{
+    return '';
+  }}
+}}
+function montarAvisoVendedor(li, p) {{
+  const caixa = li.querySelector('.avisar-vendedor');
+  Object.entries(p.vendedores || {{}}).forEach(([vendedor, pedidos]) => {{
+    const a = document.createElement('a');
+    const chave = 'aviso_' + DATA_ISO + '_' + p.codigo + '_' + vendedor;
+    const pintar = () => {{
+      const aberto = !!lerStatus(p.codigo) && localStorage.getItem(chave) === lerStatus(p.codigo);
+      a.className = 'btn-whats' + (aberto ? ' aberto' : '');
+      a.textContent = (aberto ? 'Avisar de novo o vendedor ' : 'Avisar o vendedor ') + vendedor + ' no WhatsApp';
+    }};
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.href = 'https://wa.me/';
+    a.addEventListener('click', () => {{
+      const situacao = lerStatus(p.codigo);
+      const texto = 'Olá! Aviso de entrega para o vendedor ' + vendedor + ':\\n' +
+        (situacao === 'devolucao' ? '*DEVOLUÇÃO*' : '*ENTREGUE*') + '\\n' +
+        'Cliente: ' + p.cliente + ' (' + p.codigo + ')\\n' +
+        (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\\n' +
+        'Rota: ' + ROTULO_ROTA + ', ' + DATA_ISO.split('-').reverse().join('/');
+      a.href = 'https://wa.me/' + telefoneVendedor(vendedor) + '?text=' + encodeURIComponent(texto);
+      localStorage.setItem(chave, situacao);
+      setTimeout(pintar, 500);
+    }});
+    li.querySelectorAll('.status-btn').forEach(b => b.addEventListener('click', () => setTimeout(pintar)));
+    pintar();
+    caixa.appendChild(a);
+  }});
+}}
+
 function iniciarPagina() {{
 registrarLocalizacao();
 const listaEl = document.getElementById('listaParadas');
@@ -495,8 +541,10 @@ paradasEfetivas.forEach(p => {{
         '<button type="button" class="status-btn devolucao" data-status="devolucao">Devolução</button>' +
         '<button type="button" class="status-btn fechado" data-status="fechado">Voltar depois / Fechado</button>' +
       '</div>' +
+      '<div class="avisar-vendedor"></div>' +
     '</div>';
   listaEl.appendChild(li);
+  montarAvisoVendedor(li, p);
   pontos.push([p.lat, p.lon]);
   const statusInicial = lerStatus(p.codigo);
   const marker = L.marker([p.lat, p.lon], {{ icon: iconeNumerado(p.seq, CORES_STATUS[statusInicial]) }})
@@ -914,7 +962,8 @@ _INDEX_TEMPLATE = """<!doctype html>
     <div class="sub">Atualizado em {gerado_em}</div>
   </div>
 </header>
-""" + _HTML_FILTRO_DATA + """{link_painel_index}<main>
+""" + _HTML_FILTRO_DATA + """{link_painel_index}<div class="aviso-ajuste" id="telefonesSalvos" style="display:none;"></div>
+<main>
   <ul class="lista-rotas">
     {itens}
   </ul>
@@ -925,6 +974,25 @@ _INDEX_TEMPLATE = """<!doctype html>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>""" + _JS_FILTRO_DATA + """
+// Link de telefones dos vendedores, feito na administracao: os numeros vem
+// depois do "#", que o navegador nao manda para o site, e ficam so' no celular.
+(function () {{
+  if (!location.hash.startsWith('#tel=')) return;
+  const telefones = {{}};
+  for (const m of location.hash.slice(5).matchAll(/(\\d+)-(55\\d{{10,11}})(?!\\d)/g)) telefones[m[1]] = m[2];
+  history.replaceState(null, '', location.pathname + location.search);
+  const total = Object.keys(telefones).length;
+  const el = document.getElementById('telefonesSalvos');
+  el.style.display = '';
+  if (!total) {{ el.textContent = 'O link dos telefones veio incompleto. Peça outro ao administrativo.'; return; }}
+  try {{
+    localStorage.setItem('telefones_vendedores', JSON.stringify(telefones));
+    el.textContent = 'Pronto! Telefones de ' + total + ' vendedor(es) guardados neste celular.';
+  }} catch (e) {{
+    el.textContent = 'Não foi possível guardar os telefones neste celular.';
+  }}
+}})();
+
 // Esconde da lista as rotas excluidas no painel administrativo.
 try {{
   firebase.initializeApp({firebase_config_json});
@@ -1440,6 +1508,18 @@ _ADMIN_TEMPLATE = """<!doctype html>
   </p>
   <div id="listaAjustes"></div>
 
+  <h2 class="secao-titulo">Telefones dos vendedores</h2>
+  <p class="secao-ajuda">
+    Para o botão "Avisar o vendedor" abrir direto na conversa certa. Escreva um
+    por linha: código do vendedor e celular com DDD. Depois mande o link aos
+    motoristas; cada um abre uma vez no celular da rota. Os telefones não vão
+    para o site: ficam neste computador e no celular de quem abrir o link.
+  </p>
+  <textarea id="telefonesVendedores" rows="6" placeholder="101 63 99999-0000"></textarea>
+  <div class="admin-topo"><button id="btnLinkTelefones">Copiar link para os motoristas</button></div>
+  <div class="admin-msg" id="telefonesMsg"></div>
+  <input type="text" id="linkTelefones" readonly style="display:none;" aria-label="Link para os motoristas">
+
   <h2 class="secao-titulo">Senha administrativa</h2>
   <div class="admin-msg" id="adminMsg"></div>
   <div class="admin-linha">
@@ -1550,6 +1630,34 @@ function abrirAdministracao() {{
   carregarAjustes();
   acompanharExclusoes(montarListaExclusao);
 }}
+
+const telefonesEl = document.getElementById('telefonesVendedores');
+telefonesEl.value = localStorage.getItem('telefones_admin') || '';
+document.getElementById('btnLinkTelefones').addEventListener('click', () => {{
+  const msgEl = document.getElementById('telefonesMsg');
+  const linkEl = document.getElementById('linkTelefones');
+  const partes = [], ruins = [], vistos = new Set();
+  telefonesEl.value.split('\\n').map(l => l.trim()).filter(Boolean).forEach(linha => {{
+    const m = linha.match(/^0*(\\d+)\\D+(.*)$/);
+    let numero = m ? m[2].replace(/\\D/g, '').replace(/^0+/, '') : '';
+    if (numero.length === 10 || numero.length === 11) numero = '55' + numero;
+    if (!/^55[1-9]{{2}}\\d{{8,9}}$/.test(numero) || vistos.has(m[1])) {{ ruins.push(linha); return; }}
+    vistos.add(m[1]);
+    partes.push(m[1] + '-' + numero);
+  }});
+  linkEl.style.display = 'none';
+  msgEl.style.color = '#c81e1e';
+  if (ruins.length) {{ msgEl.textContent = 'Confira esta linha (número incompleto ou vendedor repetido): ' + ruins[0]; return; }}
+  if (!partes.length) {{ msgEl.textContent = 'Escreva pelo menos um vendedor.'; return; }}
+  localStorage.setItem('telefones_admin', telefonesEl.value);
+  linkEl.value = new URL('{raiz_rel}index.html', location.href).href.split('#')[0] + '#tel=' + partes.join('.');
+  linkEl.style.display = '';
+  linkEl.select();
+  const pronto = texto => {{ msgEl.style.color = '#15803d'; msgEl.textContent = 'Link com ' + partes.length + ' vendedor(es) ' + texto; }};
+  (navigator.clipboard ? navigator.clipboard.writeText(linkEl.value) : Promise.reject())
+    .then(() => pronto('copiado. Cole no grupo dos motoristas.'))
+    .catch(() => pronto('pronto. Copie o endereço abaixo.'));
+}});
 
 document.getElementById('btnSalvarAdmin').addEventListener('click', () => {{
   const valor = document.getElementById('novaSenhaAdmin').value.trim();
@@ -1911,6 +2019,7 @@ def _resultado_para_paradas(resultado: ResultadoRota) -> list[dict]:
             "lon": p.entrega.longitude,
             "dist_anterior_km": p.distancia_desde_anterior_km,
             "dist_proxima_km": p.distancia_ate_proxima_km,
+            "vendedores": p.entrega.vendedores,
         }
         for p in resultado.ordem_otimizada
     ]
