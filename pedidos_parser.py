@@ -15,13 +15,13 @@ from __future__ import annotations
 
 import csv
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 
 from parsing import Entrega
 
 COLUNAS_PEDIDOS = (
-    "Pedido", "Romaneio", "Cliente", "Vendedor", "Placa", "Mot", "Ajud1", "Dt.Pedido", "NF",
+    "Pedido", "Romaneio", "Cliente", "Vendedor", "Placa", "Mot", "Ajud1", "Dt.Pedido", "NF", "Ocorr",
 )
 COLUNAS_ACERTO = ("Pedido", "Dt.Acerto", "Quant CX", "Quant UN", "Retorno CX", "Retorno UN")
 COLUNAS_CLIENTES = ("Regiao", "Numero", "Sigla", "Razao Social", "Coorden-X", "Coorden-Y")
@@ -29,7 +29,11 @@ COLUNAS_TELEFONE = ("Fone(1)", "Fone(2)")  # CB e CC; sem elas a rota sai sem te
 
 # Placas usadas so' para fechar carga no sistema, sem caminhao na rua (definido
 # em 29/12/2026). O motorista 799 NAO entra aqui: as vezes ele faz rota.
-PLACAS_IGNORADAS = frozenset({"OLL-3030", "CEV-1234", "XXX-4444"})
+PLACAS_IGNORADAS = frozenset({"CEV-1234", "XXX-4444"})
+# Placa que faz rota so' quando e' venda: comodato, remessa e outras operacoes
+# lancadas nela nao saem para entrega (definido em 29/12/2026).
+PLACAS_SO_VENDA = frozenset({"OLL-3030"})
+OCORRENCIA_VENDA = "001"
 # Carga ignorada com tantas paradas parece rota de verdade lancada na placa
 # errada (aconteceu em 15/12/2026, com 42 pedidos); quem chama deve avisar.
 MINIMO_PARADAS_SUSPEITA = 10
@@ -66,6 +70,7 @@ class Carga:
     vendedores: dict[str, str] = field(default_factory=dict)  # pedido -> vendedor
     pedidos: dict[str, list[str]] = field(default_factory=dict)  # cliente -> pedidos
     notas: dict[str, list[str]] = field(default_factory=dict)  # pedido -> notas
+    com_venda: set[str] = field(default_factory=set)  # clientes com algum item de venda
 
 
 def _ler_csv(texto: str, obrigatorias: tuple[str, ...], o_que: str) -> tuple[list[str], list[list[str]]]:
@@ -236,6 +241,8 @@ def montar_cargas(
         if nota and nota not in carga.notas.setdefault(pedido, []):
             carga.notas[pedido].append(nota)
         carga.vendedores[pedido] = v["Vendedor"]
+        if v["Ocorr"] == OCORRENCIA_VENDA:
+            carga.com_venda.add(codigo)
         do_cliente = carga.pedidos.setdefault(codigo, [])
         if pedido not in do_cliente:
             do_cliente.append(pedido)
@@ -278,9 +285,19 @@ def montar_cargas(
 
 
 def separar_ignoradas(cargas: dict[str, Carga]) -> tuple[dict[str, Carga], list[Carga]]:
-    """Tira as cargas de PLACAS_IGNORADAS. Devolve as que valem e, das
-    ignoradas, as que parecem rota de verdade e pedem conferencia."""
-    validas = {r: c for r, c in cargas.items() if c.placa not in PLACAS_IGNORADAS}
+    """Tira as cargas de PLACAS_IGNORADAS e, nas de PLACAS_SO_VENDA, os
+    clientes sem venda. Devolve as que valem e, das ignoradas, as que parecem
+    rota de verdade e pedem conferencia."""
+    validas = {}
+    for r, c in cargas.items():
+        if c.placa in PLACAS_SO_VENDA:
+            # Quem tem venda fica com a parada inteira, inclusive a bonificacao.
+            c = replace(c, entregas=[e for e in c.entregas if e.codigo_cliente in c.com_venda],
+                        sem_coordenada=[e for e in c.sem_coordenada if e.codigo_cliente in c.com_venda])
+            if not c.entregas and not c.sem_coordenada:
+                continue
+        if c.placa not in PLACAS_IGNORADAS:
+            validas[r] = c
     suspeitas = [
         c for r, c in cargas.items()
         if r not in validas

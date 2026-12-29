@@ -10,7 +10,7 @@ from pedidos_parser import (
 CAB_CLI = ("Regiao;Numero;Sigla;Razao Social;||FAT-Tipo;Logradouro;Nº;Municipio;Bairro;UF;CEP;"
            "||ENT-Tipo;Logradouro;Nº;Municipio;Bairro;UF;CEP;Coorden-X;Coorden-Y;")
 CAB_PED = ("Pedido;Romaneio;Cliente;Vendedor;Placa;Mot;Ajud1;Dt.Pedido;NF;"
-           "Dt.Acerto;Quant CX;Quant UN;Retorno CX;Retorno UN;")
+           "Dt.Acerto;Quant CX;Quant UN;Retorno CX;Retorno UN;Ocorr;")
 
 
 def cliente(numero, x=" -7.100000", y="-48.200000"):
@@ -19,8 +19,8 @@ def cliente(numero, x=" -7.100000", y="-48.200000"):
 
 
 def pedido(num, cli, rom="20261218001", placa="ABC1D23", mot="720", dia="18/12/2026", nf="000000010",
-           acerto="00/00/0000", quant="2;0", retorno="0;0"):
-    return f"20261218{num};{rom};{cli};101;{placa} ;{mot};623;{dia};{nf};{acerto};{quant};{retorno};"
+           acerto="00/00/0000", quant="2;0", retorno="0;0", ocorr="001"):
+    return f"20261218{num};{rom};{cli};101;{placa} ;{mot};623;{dia};{nf};{acerto};{quant};{retorno};{ocorr};"
 
 
 def montar(*pedidos, clientes=None):
@@ -64,12 +64,23 @@ class TestPedidos(unittest.TestCase):
 
     def test_placas_ignoradas(self):
         clientes = [cliente(n) for n in range(1, 13)]
-        grande = [pedido(f"{n:04}", f"0001-{n:04}", rom="R9", placa="OLL3030") for n in range(1, 13)]
+        grande = [pedido(f"{n:04}", f"0001-{n:04}", rom="R9", placa="XXX4444") for n in range(1, 13)]
         cargas = montar(pedido("0050", "0001-0001", mot="799"), pedido("0051", "0001-0001", rom="R2", placa="CEV1234"),
                         *grande, clientes=clientes)
         validas, suspeitas = separar_ignoradas(cargas)
         self.assertEqual(list(validas), ["20261218001"])  # 799 em placa real continua
         self.assertEqual([c.romaneio for c in suspeitas], ["R9"])
+
+    def test_placa_que_so_sai_com_venda(self):
+        def oll(num, cli, rom, ocorr):
+            return pedido(num, cli, rom=rom, placa="OLL3030", ocorr=ocorr)
+        validas, _ = separar_ignoradas(montar(
+            oll("0001", "0001-0001", "R1", "001"), oll("0002", "0001-0001", "R1", "208"),
+            oll("0003", "0001-0002", "R1", "208"), oll("0004", "0001-0002", "R2", "059"),
+            pedido("0005", "0001-0002", rom="R3", ocorr="059")))
+        self.assertEqual(sorted(validas), ["R1", "R3"])  # em placa comum, tudo entra
+        # Fica so' o cliente com venda, com a bonificacao dele junto.
+        self.assertEqual([e.pedido_num for e in validas["R1"].entregas], ["0001 / 0002"])
 
     def test_coluna_faltando_avisa(self):
         with self.assertRaisesRegex(PedidosError, "Romaneio"):
