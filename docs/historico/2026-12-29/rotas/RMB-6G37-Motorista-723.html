@@ -88,6 +88,15 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor, .parada.status-fechado .avisar-vendedor { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .btn-whats { flex: 1 1 90px; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 38px; padding: 4px; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: clamp(0.68rem, 3.5vw, 0.8rem); font-weight: 600; white-space: nowrap; }
 .btn-whats svg { flex: none; width: 14px; height: 14px; }
+.pedir-telefones { width: calc(100% - 32px); max-width: 420px; padding: 18px; border: 0; border-radius: 14px; color: #17211c; }
+.pedir-telefones::backdrop { background: rgba(0,0,0,.5); }
+.pedir-telefones h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.pedir-telefones p { margin: 0 0 12px; font-size: 0.92rem; }
+.pedir-telefones .erro { margin: 8px 0 0; color: #c81e1e; font-weight: 600; }
+.pedir-telefones input, .pedir-telefones button { width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid #c3ccc7; border-radius: 8px; background: #fff; font: inherit; }
+.pedir-telefones button { margin-top: 10px; color: #0a6b41; font-weight: 600; }
+.pedir-telefones .guardar { background: #0b7a55; border-color: #0b7a55; color: #fff; }
+.pedir-telefones .fechar { border-color: transparent; color: #55625b; }
 .parada.status-entregue .num { background: var(--entregue); }
 .parada.status-devolucao .num { background: var(--devolucao); }
 .parada.status-fechado .num { background: var(--fechado); }
@@ -197,7 +206,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>RMB-6G37 - Motorista 723</h1>
-    <div class="sub">Atualizado em 29/12/2026 15:17</div>
+    <div class="sub">Atualizado em 29/12/2026 15:42</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -372,13 +381,47 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {
 // abre o WhatsApp do motorista com a mensagem pronta, e ele
 // toca em enviar. Os telefones nao estao nesta pagina, que e' publica: ficam
 // guardados no celular por um link feito na administracao. Sem o telefone, o
-// WhatsApp abre pedindo para escolher o contato.
+// botao pede esse link na hora, em vez de abrir o WhatsApp sem destinatario.
 function telefoneContato(codigo) {
   try {
     return (JSON.parse(localStorage.getItem('telefones_vendedores')) || {})[codigo] || '';
   } catch (e) {
     return '';
   }
+}
+function pedirTelefones(nome, codigo, abrir) {
+  const janela = document.createElement('dialog');
+  janela.className = 'pedir-telefones';
+  janela.innerHTML = '<h2></h2>' +
+    '<p>Copie o link dos telefones que o administrativo mandou e cole aqui. É só uma vez neste aparelho.</p>' +
+    '<input type="text" autocomplete="off" placeholder="Cole o link aqui" aria-label="Link dos telefones">' +
+    '<p class="erro" role="alert"></p>' +
+    '<button type="button" class="guardar">Guardar e abrir o WhatsApp</button>' +
+    '<button type="button" class="escolher">Não tenho o link: escolher o contato</button>' +
+    '<button type="button" class="fechar">Fechar</button>';
+  janela.querySelector('h2').textContent = 'Este aparelho não tem o telefone do ' + nome;
+  const campo = janela.querySelector('input'), erro = janela.querySelector('.erro');
+  const clicar = (classe, acao) => janela.querySelector(classe).addEventListener('click', acao);
+  clicar('.guardar', () => {
+    const telefones = {};
+    const inicio = campo.value.indexOf('#tel=');
+    if (inicio >= 0) for (const m of campo.value.slice(inicio + 5).matchAll(/(\d+)-(55\d{10,11})(?!\d)/g)) telefones[m[1]] = m[2];
+    if (!Object.keys(telefones).length) { erro.textContent = 'Este não é o link dos telefones, ou veio incompleto. Copie de novo e cole aqui.'; return; }
+    try {
+      localStorage.setItem('telefones_vendedores', JSON.stringify(telefones));
+    } catch (e) {
+      erro.textContent = 'Este aparelho não deixou guardar os telefones.';
+      return;
+    }
+    if (!telefones[codigo]) { erro.textContent = 'Telefones guardados, mas o link não tem o do ' + nome + '. Peça um link novo ao administrativo.'; return; }
+    janela.close();
+    abrir(false);
+  });
+  clicar('.escolher', () => { janela.close(); abrir(true); });
+  clicar('.fechar', () => janela.close());
+  janela.addEventListener('close', () => janela.remove());
+  document.body.appendChild(janela);
+  janela.showModal();
 }
 const ICONE_WHATS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">' +
   '<path d="M3 21l1.6-4.8A9 9 0 1 1 8 19.6z"/><path fill="currentColor" stroke="none" d="M9 7.2c-.9.3-1.4 1.2-1.1 2.3.7 2.9 3 5.3 6 6.1 1.1.3 2.1-.2 2.4-1.1l.1-.7-2.3-1.2-1 1.1c-1.3-.5-2.3-1.5-2.9-2.8l1-1.1-1.1-2.5z"/></svg>';
@@ -409,7 +452,13 @@ function montarAvisoVendedor(li, p) {
     a.target = '_blank';
     a.rel = 'noopener';
     a.href = 'https://wa.me/';
-    a.addEventListener('click', () => {
+    let semTelefone = false;  // o motorista escolheu seguir sem o numero
+    a.addEventListener('click', ev => {
+      if (!telefoneContato(codigo) && !semTelefone) {
+        ev.preventDefault();
+        pedirTelefones(cargo + ' ' + codigo, codigo, sem => { semTelefone = sem; a.click(); semTelefone = false; });
+        return;
+      }
       const situacao = lerStatus(p.codigo);
       const [assunto, titulo] = TEXTOS_AVISO[situacao];
       const texto = 'Olá! Aviso de ' + assunto +
