@@ -111,6 +111,11 @@ workflow**.
 - `pedidos_parser.py` — **em teste, ainda não ligado ao robô.** Monta as rotas
   a partir dos arquivos de Pedidos e da base de Clientes, no lugar do
   `rastro_rotas`. Testes: `python -m unittest test_pedidos_parser`.
+- `sharepoint_client.py`, `testar_sharepoint.py` e
+  `.github/workflows/testar_sharepoint.yml` — **em teste.** Leitura dos Pedidos
+  e Clientes no SharePoint. Rodar em **Actions** → **Testar leitura do
+  SharePoint** → **Run workflow**. Não publica nada. Usa os Secrets
+  `MS_TENANT_ID`, `MS_CLIENT_ID` e `SP_SITE_ID` (identificadores; não há senha).
 
 ## Manutenção
 
