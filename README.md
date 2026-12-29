@@ -122,6 +122,12 @@ disparado na mão em **Actions** → **Publicar rotas** → **Run workflow**.
   (`docs/app.js`): a chave pública é `docs/foto-chave.json` e a privada fica só
   na biblioteca (`chave-das-fotos.pem`), criada pelo próprio robô. **Não apague
   essa chave:** as fotos que ainda não chegaram se perderiam.
+- `localizar_caminhoes.py` — grava na mesma biblioteca, em
+  `3674/GERAL/LOCALIZACAO/<mmaaaa>/`, a posição dos caminhões em rota (rastreador
+  da Infleet), ligada ao romaneio pela placa, a cada execução das 5h às 22h.
+  Só roda com o Secret `INFLEET_TOKEN` (chave pedida ao suporte da Infleet); para
+  desligar, apague o Secret. **Nunca** publique posição no site ou no Firestore,
+  que são abertos.
 - `testar_sharepoint.py` — teste manual de leitura; não publica nada.
 - Testes: `python -m unittest`.
 
