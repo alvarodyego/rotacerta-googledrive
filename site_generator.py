@@ -657,6 +657,9 @@ if (pontos.length > 1) {{
 if (pontos.length) {{
   mapa.fitBounds(pontos, {{ padding: [30, 30] }});
 }}
+// O app.js mostra neste mapa a posicao do motorista andando.
+window.mapaDaRota = {{ mapa, pontos }};
+dispatchEvent(new Event('mapa-pronto'));
 }}  // fim de iniciarPagina()
 
 // Antes de montar a pagina, busca se ha algum ajuste manual salvo pelo

@@ -153,6 +153,14 @@ execução; para trocar um número, basta mudar lá. Só esses contatos de Aragu
 vão para o site, onde ficam **abertos**, por decisão da empresa em 29/12/2026.
 Código sem número na lista: o botão mostra "(escolher contato)".
 
+## Posição do motorista ao vivo na rota
+
+O mapa da rota mostra o motorista andando, pelo GPS do próprio celular
+(`mostrarPosicao`, em `docs/app.js`), a próxima parada e o botão "Seguir minha
+posição". Essa posição fica **só na tela do aparelho**: nunca grave no
+Firestore nem no site, que são abertos. O registro único feito ao abrir a rota
+(`registrarLocalizacao`) já existia e não mudou.
+
 ## Telefone do cliente na rota
 
 Ao lado do nome de cada cliente há um botão para ligar, com os números das

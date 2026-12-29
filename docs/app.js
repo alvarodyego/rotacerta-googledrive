@@ -124,6 +124,8 @@
   else {
     if (document.getElementById('listaParadas')) montarFiltroDaRota();
     mostrarCliente();
+    if (window.mapaDaRota) mostrarPosicao();
+    else addEventListener('mapa-pronto', mostrarPosicao, { once: true });
     montarFotos().catch(err => console.error('Foto do local indisponivel:', err));
   }
 
@@ -252,6 +254,111 @@
       }
       if (el || ++tentativas > 100) clearInterval(relogio);
     }, 200);
+  }
+
+  // ---- posicao do motorista andando no mapa da rota ----
+  // Fica so' na tela deste celular: o site e o banco sao abertos, entao a
+  // posicao ao vivo NAO pode ser gravada nem enviada a lugar nenhum.
+  function mostrarPosicao() {
+    if (!navigator.geolocation) return;
+    const { mapa, pontos } = window.mapaDaRota;
+    const APROXIMADA_M = 1000;  // sem GPS, o celular estima pela rede
+    const VELHA_MS = 120000;    // sem posicao nova: a bolinha fica cinza
+
+    const faixa = criar('div', 'faixa-posicao');
+    const botao = criar('button', 'btn-posicao', 'Seguir minha posição');
+    botao.type = 'button';
+    botao.disabled = true;
+    const proxima = criar('button', 'proxima-parada');
+    proxima.type = 'button';
+    const situacao = criar('p', 'posicao-situacao');
+    situacao.setAttribute('role', 'status');
+    faixa.append(proxima, situacao, botao);
+    document.getElementById('mapa').after(faixa);
+
+    let ponto = null, margem = null, ultima = null, momento = 0;
+    let escuta = null, seguindo = false, erro = '';
+
+    function paradaSeguinte() {
+      return paradasEfetivas.find(p => !lerStatus(p.codigo)) ||
+        paradasEfetivas.find(p => lerStatus(p.codigo) === 'fechado');
+    }
+
+    function pintar() {
+      const p = paradaSeguinte();
+      const velha = !ultima || Date.now() - momento > VELHA_MS;
+      const aproximada = ultima && ultima.accuracy > APROXIMADA_M;
+      proxima.disabled = !p;
+      proxima.textContent = p ? (lerStatus(p.codigo) ? 'Voltar em: ' : 'Próxima: ') + p.seq + '. ' + p.cliente
+        : 'Todas as paradas foram marcadas.';
+      if (p && !velha && !aproximada) {
+        const m = mapa.distance([ultima.latitude, ultima.longitude], [p.lat, p.lon]);
+        proxima.append(criar('small', '', (m < 1000 ? Math.round(m / 10) * 10 + ' m'
+          : (m / 1000).toFixed(1).replace('.', ',') + ' km') + ' em linha reta'));
+      }
+      situacao.textContent = erro || (!ultima ? 'Procurando a sua posição...'
+        // Pode ser falta de sinal ou so' o caminhao parado: diz apenas a hora.
+        : velha ? 'Última posição recebida às ' +
+          new Date(momento).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '.'
+        : aproximada ? 'Posição aproximada. Ligue o GPS do celular para ver o lugar certo.' : '');
+      if (ponto) ponto.getElement().classList.toggle('velha', velha);
+      botao.disabled = !ultima;
+      botao.textContent = seguindo ? 'Ver a rota inteira' : 'Seguir minha posição';
+    }
+
+    function chegou(pos) {
+      ultima = pos.coords;
+      momento = Date.now();
+      erro = '';
+      const aqui = [ultima.latitude, ultima.longitude];
+      if (!ponto) {
+        margem = L.circle(aqui, { radius: ultima.accuracy, color: '#0284c7', weight: 1, fillOpacity: .12, interactive: false }).addTo(mapa);
+        ponto = L.marker(aqui, { zIndexOffset: 1000, interactive: false,
+          icon: L.divIcon({ className: 'minha-posicao', html: '<i></i><b></b>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(mapa);
+      }
+      ponto.setLatLng(aqui);
+      margem.setLatLng(aqui).setRadius(ultima.accuracy);
+      // A seta so' vale andando; parado, o celular nao sabe para onde aponta.
+      const seta = ponto.getElement().querySelector('i');
+      const andando = ultima.speed > 1 && Number.isFinite(ultima.heading);
+      seta.hidden = !andando;
+      if (andando) seta.style.transform = 'rotate(' + ultima.heading + 'deg)';
+      if (seguindo) mapa.panTo(aqui);
+      pintar();
+    }
+
+    function falhou(err) {
+      // Sem sinal por um momento nao e' erro: a escuta continua sozinha.
+      erro = err.code === 1 ? 'Para ver a sua posição no mapa, permita a localização para este site no celular.' : '';
+      pintar();
+    }
+
+    // Com a tela apagada ou em outro aplicativo, desliga para poupar bateria.
+    function ligarOuDesligar() {
+      if (document.hidden) {
+        if (escuta !== null) navigator.geolocation.clearWatch(escuta);
+        escuta = null;
+      } else if (escuta === null) {
+        escuta = navigator.geolocation.watchPosition(chegou, falhou, { enableHighAccuracy: true, maximumAge: 5000 });
+      }
+      pintar();
+    }
+
+    botao.addEventListener('click', () => {
+      seguindo = !seguindo;
+      if (seguindo) mapa.setView([ultima.latitude, ultima.longitude], Math.max(mapa.getZoom(), 16));
+      else mapa.fitBounds(pontos, { padding: [30, 30] });
+      pintar();
+    });
+    mapa.on('dragstart', () => { seguindo = false; pintar(); });
+    proxima.addEventListener('click', () => {
+      const li = document.getElementById('listaParadas').children[paradasEfetivas.indexOf(paradaSeguinte())];
+      if (li) li.scrollIntoView({ block: 'start' });
+    });
+    document.getElementById('listaParadas').addEventListener('click', () => setTimeout(pintar));
+    document.addEventListener('visibilitychange', ligarOuDesligar);
+    setInterval(pintar, 15000);
+    ligarOuDesligar();
   }
 
   // ---- foto do local em Devolucao e em Voltar depois / Fechado ----
