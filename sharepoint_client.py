@@ -97,3 +97,22 @@ def baixar(token: str, caminho: str) -> tuple[bytes, str]:
     if not link:
         raise SharePointError(f"Baixar {nome}: a Microsoft nao devolveu o link.")
     return _abrir(urllib.request.Request(link), f"Baixar {nome}"), item["lastModifiedDateTime"]
+
+
+def _na_biblioteca(biblioteca: str, caminho: str) -> str:
+    return (f"{GRAPH}/sites/{_env('SP_SITE_ID')}/lists/{biblioteca}/drive/root:/"
+            f"{urllib.parse.quote(caminho)}:/content")
+
+
+def ler_da_biblioteca(token: str, biblioteca: str, caminho: str) -> bytes:
+    req = urllib.request.Request(_na_biblioteca(biblioteca, caminho))
+    # Nao segue junto no redirecionamento para o link temporario.
+    req.add_unredirected_header("Authorization", "Bearer " + token)
+    return _abrir(req, "Ler da biblioteca")
+
+
+def gravar_na_biblioteca(token: str, biblioteca: str, caminho: str, conteudo: bytes) -> None:
+    """Cria ou substitui um arquivo (ate' 250 MB); as pastas nascem sozinhas."""
+    req = urllib.request.Request(_na_biblioteca(biblioteca, caminho), data=conteudo, method="PUT", headers={
+        "Authorization": "Bearer " + token, "Content-Type": "application/octet-stream"})
+    _abrir(req, "Gravar na biblioteca")

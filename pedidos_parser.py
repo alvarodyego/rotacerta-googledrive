@@ -61,6 +61,7 @@ class Carga:
     # Pedidos que estao na carga mas nao podem ir para o mapa.
     sem_coordenada: list[Entrega] = field(default_factory=list)
     vendedores: dict[str, str] = field(default_factory=dict)  # pedido -> vendedor
+    pedidos: dict[str, list[str]] = field(default_factory=dict)  # cliente -> pedidos
     notas: dict[str, list[str]] = field(default_factory=dict)  # pedido -> notas
 
 
@@ -167,6 +168,9 @@ def montar_cargas(
         if nota and nota not in carga.notas.setdefault(pedido, []):
             carga.notas[pedido].append(nota)
         carga.vendedores[pedido] = v["Vendedor"]
+        do_cliente = carga.pedidos.setdefault(codigo, [])
+        if pedido not in do_cliente:
+            do_cliente.append(pedido)
 
         # O arquivo tem uma linha por ITEM, e o cliente pode ter mais de um
         # pedido na carga: e' uma parada so', com todos os pedidos. (A baixa
