@@ -144,11 +144,12 @@ Para ligar:
    estar em uso no aplicativo do WhatsApp) e a forma de pagamento.
 2. Criar o modelo `aviso_entrega_vendedor`, categoria Utilidade, idioma
    Português (BR), com o texto de `TEXTO_MODELO`, e esperar a aprovação.
-3. Cadastrar os Secrets `WHATSAPP_TOKEN` e `WHATSAPP_NUMERO_ID`.
-4. Preencher os telefones (CSV `Vendedor;Nome;Telefone;Receber`) em local
-   restrito do SharePoint, **nunca neste repositório**. Só recebe quem estiver
-   com "Sim": a Meta exige o aceite da pessoa.
-5. Chamar `avisar()` no robô que lê as confirmações, guardando o `estado`
-   também fora do repositório.
+3. Preencher `TELEFONES VENDEDORES.csv` (`Vendedor;Nome;Telefone;Receber`) na
+   raiz da biblioteca restrita do SharePoint, **nunca neste repositório**. Só
+   recebe quem estiver com "Sim": a Meta exige o aceite da pessoa.
+4. Cadastrar os Secrets `WHATSAPP_TOKEN` e `WHATSAPP_NUMERO_ID`. A partir daí o
+   robô avisa as próximas marcações; o que já estava marcado não gera aviso.
+
+O controle do que já foi avisado fica na mesma biblioteca (`avisos-whatsapp.json`).
 
 Para avisar só devoluções: variável `WHATSAPP_SITUACOES` = `Devolução`.

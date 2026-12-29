@@ -1,9 +1,11 @@
 """
 Avisa o vendedor pelo WhatsApp quando o motorista marca Entregue ou Devolucao.
 
-Recebe as linhas das Confirmacoes de Entrega (uma por pedido, com as colunas
-DataRota, Vendedor, CodigoCliente, Cliente, Pedido, NotaFiscal, Situacao,
-MarcadoEm) e envia UMA mensagem por cliente, mesmo com varios pedidos.
+Le o arquivo GERAL que enviar_confirmacoes.py acabou de gravar na biblioteca
+restrita do SharePoint (uma linha por pedido) e envia UMA mensagem por cliente,
+mesmo com varios pedidos. Roda sempre, mesmo sem confirmacao nova: e' assim que
+um envio que falhou tem nova tentativa. Na mesma biblioteca ficam a lista de
+telefones (TELEFONES) e o que ja' foi avisado (ESTADO).
 
 Por que o envio e' do robo, e nao do celular do motorista: a pagina das rotas
 e' publica, e a chave do WhatsApp e os telefones ficariam a' vista de todos.
@@ -24,10 +26,18 @@ import hashlib
 import json
 import os
 import re
+import sys
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
+from publicar_pedidos import DIAS_MES_ANTERIOR, REVENDA
+from sharepoint_client import (
+    ArquivoNaoEncontrado, SharePointError, gravar_na_biblioteca, ler_da_biblioteca, obter_token,
+)
+
+TELEFONES = "TELEFONES VENDEDORES.csv"
+ESTADO = "avisos-whatsapp.json"
 API = "https://graph.facebook.com/v26.0"
 MODELO = "aviso_entrega_vendedor"
 IDIOMA = "pt_BR"
@@ -222,3 +232,50 @@ def avisar(linhas: list[dict], texto_telefones: str, estado: dict, agora: dateti
         salvar()
     return (f"Avisos no WhatsApp: {enviadas} aceitos pela Meta, {sem_telefone} sem telefone, "
             f"{falhas} com falha{limite}{parou}")
+
+
+def _texto_csv(conteudo: bytes) -> str:
+    try:
+        return conteudo.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return conteudo.decode("cp1252")  # salvo pelo Excel
+
+
+def main() -> None:
+    biblioteca = os.environ.get("SP_LISTA_CONFIRMACOES", "").strip()
+    if not (biblioteca and os.environ.get("WHATSAPP_TOKEN") and os.environ.get("WHATSAPP_NUMERO_ID")):
+        print("Avisos no WhatsApp desligados.")
+        return
+    agora = datetime.now(timezone.utc)
+    hoje = agora.astimezone(BRASILIA).date()
+    meses = [hoje]
+    if hoje.day <= DIAS_MES_ANTERIOR:
+        meses.append(hoje.replace(day=1) - timedelta(days=1))
+    try:
+        token = obter_token()
+        try:
+            estado = json.loads(ler_da_biblioteca(token, biblioteca, ESTADO))
+        except ArquivoNaoEncontrado:
+            estado = {}
+        try:
+            telefones = _texto_csv(ler_da_biblioteca(token, biblioteca, TELEFONES))
+        except ArquivoNaoEncontrado:
+            sys.exit(f"NAO DEU CERTO: falta {TELEFONES} na biblioteca.")
+        linhas = []
+        for m in meses:
+            try:
+                geral = ler_da_biblioteca(token, biblioteca, f"{REVENDA}/GERAL/ENTREGAS {m:%m%Y}.csv")
+            except ArquivoNaoEncontrado:
+                continue
+            linhas += csv.DictReader(_texto_csv(geral).splitlines(), delimiter=";")
+        resumo = avisar(linhas, telefones, estado, agora, salvar=lambda: gravar_na_biblioteca(
+            token, biblioteca, ESTADO, json.dumps(estado).encode()))
+    except (SharePointError, ValueError) as exc:
+        sys.exit(f"NAO DEU CERTO: {exc}")
+    print(resumo)
+    if "interrompido" in resumo or "LIMITE" in resumo:
+        sys.exit(1)  # deixa a execucao vermelha no GitHub
+
+
+if __name__ == "__main__":
+    main()

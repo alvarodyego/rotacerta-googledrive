@@ -113,5 +113,46 @@ class TestAvisar(unittest.TestCase):
             self.assertNotIn("5563", str(e.exception))
 
 
+class TestExecucao(unittest.TestCase):
+    """SharePoint de mentira, na memoria."""
+
+    def test_liga_avisa_e_nao_repete(self):
+        agora = datetime.now(timezone.utc)
+        arq = {av.TELEFONES: "Vendedor;Nome;Telefone;Receber\r\n101;José;63999990001;Sim\r\n".encode("cp1252")}
+
+        def ler(_, __, caminho):
+            if caminho not in arq:
+                raise av.ArquivoNaoEncontrado(caminho)
+            return arq[caminho]
+
+        def marcar(*clientes):
+            mes = agora.astimezone(av.BRASILIA).strftime("%m%Y")
+            ls = [linha(c, MarcadoEm=(agora - timedelta(minutes=5)).isoformat(), Cliente="BAR") for c in clientes]
+            arq[f"3674/GERAL/ENTREGAS {mes}.csv"] = "\r\n".join(
+                [";".join(ls[0])] + [";".join(l.values()) for l in ls]).encode("utf-8-sig")
+
+        with mock.patch.dict(os.environ, {**CHAVES, "SP_LISTA_CONFIRMACOES": "b"}), \
+                mock.patch.object(av, "obter_token", return_value="t"), \
+                mock.patch.object(av, "ler_da_biblioteca", ler), \
+                mock.patch.object(av, "gravar_na_biblioteca", lambda _, __, c, b: arq.__setitem__(c, b)), \
+                mock.patch.object(av.urllib.request, "urlopen") as rede, mock.patch("builtins.print"):
+            marcar("1")
+            av.main()
+            self.assertEqual(rede.call_count, 0)
+            marcar("1", "2")
+            rede.side_effect = OSError
+            self.assertRaises(SystemExit, av.main)
+            rede.side_effect = None
+            av.main()  # nova tentativa do que falhou
+            av.main()
+        self.assertEqual(rede.call_count, 2)
+
+    def test_desligado_nao_acessa_nada(self):
+        with mock.patch.dict(os.environ, {"WHATSAPP_TOKEN": ""}), mock.patch.object(av, "obter_token") as t, \
+                mock.patch("builtins.print"):
+            av.main()
+        t.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
