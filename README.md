@@ -127,3 +127,24 @@ Se `site_generator.py`/`parsing.py`/`route_optimizer.py` forem
 atualizados no projeto original (`og-rotas-motoristas/`), copie as
 mesmas mudanças pra cá pra manter as duas versões em sincronia — os dois
 projetos não compartilham código automaticamente.
+
+## Aviso ao vendedor pelo WhatsApp (desligado até ter a conta da Meta)
+
+`avisar_vendedores.py` avisa o vendedor quando o motorista marca **Entregue**
+ou **Devolução**: uma mensagem por cliente, e outra se a marcação for trocada.
+Usa a API oficial da Meta, que cobra por mensagem entregue. Limites: 150 por
+execução e 500 por dia.
+
+Para ligar:
+1. Na conta comercial da Meta, cadastrar um número só para os avisos (não pode
+   estar em uso no aplicativo do WhatsApp) e a forma de pagamento.
+2. Criar o modelo `aviso_entrega_vendedor`, categoria Utilidade, idioma
+   Português (BR), com o texto de `TEXTO_MODELO`, e esperar a aprovação.
+3. Cadastrar os Secrets `WHATSAPP_TOKEN` e `WHATSAPP_NUMERO_ID`.
+4. Preencher os telefones (CSV `Vendedor;Nome;Telefone;Receber`) em local
+   restrito do SharePoint, **nunca neste repositório**. Só recebe quem estiver
+   com "Sim": a Meta exige o aceite da pessoa.
+5. Chamar `avisar()` no robô que lê as confirmações, guardando o `estado`
+   também fora do repositório.
+
+Para avisar só devoluções: variável `WHATSAPP_SITUACOES` = `Devolução`.
