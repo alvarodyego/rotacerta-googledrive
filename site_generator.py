@@ -138,15 +138,6 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor, .parada.status-fechado .avisar-vendedor { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .btn-whats { flex: 1 1 90px; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 38px; padding: 4px; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: clamp(0.68rem, 3.5vw, 0.8rem); font-weight: 600; white-space: nowrap; }
 .btn-whats svg { flex: none; width: 14px; height: 14px; }
-.pedir-telefones { width: calc(100% - 32px); max-width: 420px; padding: 18px; border: 0; border-radius: 14px; color: #17211c; }
-.pedir-telefones::backdrop { background: rgba(0,0,0,.5); }
-.pedir-telefones h2 { margin: 0 0 8px; font-size: 1.1rem; }
-.pedir-telefones p { margin: 0 0 12px; font-size: 0.92rem; }
-.pedir-telefones .erro { margin: 8px 0 0; color: #c81e1e; font-weight: 600; }
-.pedir-telefones input, .pedir-telefones button { width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid #c3ccc7; border-radius: 8px; background: #fff; font: inherit; }
-.pedir-telefones button { margin-top: 10px; color: #0a6b41; font-weight: 600; }
-.pedir-telefones .guardar { background: #0b7a55; border-color: #0b7a55; color: #fff; }
-.pedir-telefones .fechar { border-color: transparent; color: #55625b; }
 .parada.status-entregue .num { background: var(--entregue); }
 .parada.status-devolucao .num { background: var(--devolucao); }
 .parada.status-fechado .num { background: var(--fechado); }
@@ -222,7 +213,6 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 .exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir, .ajuste-botoes button.btn-limpar { background: #fff; border-color: var(--devolucao); color: var(--devolucao); }
 .admin-topo { display: flex; gap: 8px; padding: 4px 0; flex-wrap: wrap; }
 .admin-topo button:disabled { opacity: 0.4; cursor: default; }
-#telefonesVendedores, #linkTelefones { width: 100%; min-height: 44px; padding: 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; font: inherit; }
 .exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .exclusao-linha b { display: block; font-size: 0.95rem; }
 .exclusao-linha small { color: var(--texto-2); font-size: 0.82rem; }
@@ -250,6 +240,11 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 .tag-mensagem { background: var(--aviso); }
 .ajuste-rota.excluida summary::after { content: 'excluída'; background: var(--devolucao); }
 """
+
+# Quem recebe o aviso do botao "Supervisor"; por enquanto, o mesmo em todas as
+# rotas (definido em 29/12/2026).
+SUPERVISOR = "400"
+
 
 def _icones(raiz_rel: str, instalavel: bool) -> str:
     """Icones e cor do aplicativo. `instalavel` liga o manifesto, que faz o
@@ -472,52 +467,11 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {{
   }}
 }}
 
-// Aviso ao vendedor e ao supervisor (mesmo botao nas tres situacoes):
-// abre o WhatsApp do motorista com a mensagem pronta, e ele
-// toca em enviar. Os telefones nao estao nesta pagina, que e' publica: ficam
-// guardados no celular por um link feito na administracao. Sem o telefone, o
-// botao pede esse link na hora, em vez de abrir o WhatsApp sem destinatario.
-function telefoneContato(codigo) {{
-  try {{
-    return (JSON.parse(localStorage.getItem('telefones_vendedores')) || {{}})[codigo] || '';
-  }} catch (e) {{
-    return '';
-  }}
-}}
-function pedirTelefones(nome, codigo, abrir) {{
-  const janela = document.createElement('dialog');
-  janela.className = 'pedir-telefones';
-  janela.innerHTML = '<h2></h2>' +
-    '<p>Copie o link dos telefones que o administrativo mandou e cole aqui. É só uma vez neste aparelho.</p>' +
-    '<input type="text" autocomplete="off" placeholder="Cole o link aqui" aria-label="Link dos telefones">' +
-    '<p class="erro" role="alert"></p>' +
-    '<button type="button" class="guardar">Guardar e abrir o WhatsApp</button>' +
-    '<button type="button" class="escolher">Não tenho o link: escolher o contato</button>' +
-    '<button type="button" class="fechar">Fechar</button>';
-  janela.querySelector('h2').textContent = 'Este aparelho não tem o telefone do ' + nome;
-  const campo = janela.querySelector('input'), erro = janela.querySelector('.erro');
-  const clicar = (classe, acao) => janela.querySelector(classe).addEventListener('click', acao);
-  clicar('.guardar', () => {{
-    const telefones = {{}};
-    const inicio = campo.value.indexOf('#tel=');
-    if (inicio >= 0) for (const m of campo.value.slice(inicio + 5).matchAll(/(\\d+)-(55\\d{{10,11}})(?!\\d)/g)) telefones[m[1]] = m[2];
-    if (!Object.keys(telefones).length) {{ erro.textContent = 'Este não é o link dos telefones, ou veio incompleto. Copie de novo e cole aqui.'; return; }}
-    try {{
-      localStorage.setItem('telefones_vendedores', JSON.stringify(telefones));
-    }} catch (e) {{
-      erro.textContent = 'Este aparelho não deixou guardar os telefones.';
-      return;
-    }}
-    if (!telefones[codigo]) {{ erro.textContent = 'Telefones guardados, mas o link não tem o do ' + nome + '. Peça um link novo ao administrativo.'; return; }}
-    janela.close();
-    abrir(false);
-  }});
-  clicar('.escolher', () => {{ janela.close(); abrir(true); }});
-  clicar('.fechar', () => janela.close());
-  janela.addEventListener('close', () => janela.remove());
-  document.body.appendChild(janela);
-  janela.showModal();
-}}
+// Aviso ao vendedor e ao supervisor (mesmo botao nas tres situacoes): abre o
+// WhatsApp do motorista na conversa certa, com a mensagem pronta, e ele toca em
+// enviar. Os numeros vem da lista "Contatos WhatsApp" do SharePoint. Codigo sem
+// numero na lista: o WhatsApp abre pedindo para escolher o contato.
+const TELEFONES_AVISO = {telefones_aviso_json};
 const ICONE_WHATS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">' +
   '<path d="M3 21l1.6-4.8A9 9 0 1 1 8 19.6z"/><path fill="currentColor" stroke="none" d="M9 7.2c-.9.3-1.4 1.2-1.1 2.3.7 2.9 3 5.3 6 6.1 1.1.3 2.1-.2 2.4-1.1l.1-.7-2.3-1.2-1 1.1c-1.3-.5-2.3-1.5-2.9-2.8l1-1.1-1.1-2.5z"/></svg>';
 const ICONE_FEITO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>';
@@ -526,7 +480,7 @@ const TEXTOS_AVISO = {{
   devolucao: ['devolução', 'DEVOLUÇÃO'],
   fechado: ['entrega não feita', 'VOLTAR DEPOIS / FECHADO']
 }};
-const SUPERVISOR = '400';  // por enquanto, o mesmo para todas as rotas
+const SUPERVISOR = '{supervisor}';
 function montarAvisoVendedor(li, p) {{
   const caixa = li.querySelector('.avisar-vendedor');
   const vendedores = Object.keys(p.vendedores || {{}});
@@ -534,26 +488,21 @@ function montarAvisoVendedor(li, p) {{
   const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
   avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
   avisos.forEach(([cargo, codigo, pedidos]) => {{
+    const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
     const chave = 'aviso_' + DATA_ISO + '_' + p.codigo + '_' + codigo;
     const pintar = () => {{
       const aberto = !!lerStatus(p.codigo) && localStorage.getItem(chave) === lerStatus(p.codigo);
       const nome = cargo + ' ' + codigo;
       a.innerHTML = (aberto ? ICONE_FEITO : ICONE_WHATS) + '<span></span>';
-      a.lastChild.textContent = nome[0].toUpperCase() + nome.slice(1);
+      a.lastChild.textContent = nome[0].toUpperCase() + nome.slice(1) + (telefone ? '' : ' (escolher contato)');
       a.setAttribute('aria-label', (aberto ? 'Avisar de novo o ' : 'Avisar o ') + nome + ' no WhatsApp');
     }};
     a.className = 'btn-whats';
     a.target = '_blank';
     a.rel = 'noopener';
     a.href = 'https://wa.me/';
-    let semTelefone = false;  // o motorista escolheu seguir sem o numero
-    a.addEventListener('click', ev => {{
-      if (!telefoneContato(codigo) && !semTelefone) {{
-        ev.preventDefault();
-        pedirTelefones(cargo + ' ' + codigo, codigo, sem => {{ semTelefone = sem; a.click(); semTelefone = false; }});
-        return;
-      }}
+    a.addEventListener('click', () => {{
       const situacao = lerStatus(p.codigo);
       const [assunto, titulo] = TEXTOS_AVISO[situacao];
       const texto = 'Olá! Aviso de ' + assunto +
@@ -563,7 +512,7 @@ function montarAvisoVendedor(li, p) {{
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\\n' +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\\n' : '') +
         'Rota: ' + ROTULO_ROTA + ', ' + DATA_ISO.split('-').reverse().join('/');
-      a.href = 'https://wa.me/' + telefoneContato(codigo) + '?text=' + encodeURIComponent(texto);
+      a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);
       localStorage.setItem(chave, situacao);
       setTimeout(pintar, 500);
     }});
@@ -1065,7 +1014,7 @@ _INDEX_TEMPLATE = """<!doctype html>
     <div class="sub">Atualizado em {gerado_em}</div>
   </div>
 </header>
-""" + _HTML_FILTRO_DATA + """{link_painel_index}<div class="aviso-ajuste" id="telefonesSalvos" style="display:none;"></div>
+""" + _HTML_FILTRO_DATA + """{link_painel_index}
 <main>
   <ul class="lista-rotas">
     {itens}
@@ -1077,25 +1026,6 @@ _INDEX_TEMPLATE = """<!doctype html>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>""" + _JS_FILTRO_DATA + """
-// Link de telefones dos vendedores, feito na administracao: os numeros vem
-// depois do "#", que o navegador nao manda para o site, e ficam so' no celular.
-(function () {{
-  if (!location.hash.startsWith('#tel=')) return;
-  const telefones = {{}};
-  for (const m of location.hash.slice(5).matchAll(/(\\d+)-(55\\d{{10,11}})(?!\\d)/g)) telefones[m[1]] = m[2];
-  history.replaceState(null, '', location.pathname + location.search);
-  const total = Object.keys(telefones).length;
-  const el = document.getElementById('telefonesSalvos');
-  el.style.display = '';
-  if (!total) {{ el.textContent = 'O link dos telefones veio incompleto. Peça outro ao administrativo.'; return; }}
-  try {{
-    localStorage.setItem('telefones_vendedores', JSON.stringify(telefones));
-    el.textContent = 'Pronto! Telefones de ' + total + ' contato(s) guardados neste celular.';
-  }} catch (e) {{
-    el.textContent = 'Não foi possível guardar os telefones neste celular.';
-  }}
-}})();
-
 // Esconde da lista as rotas excluidas no painel administrativo.
 try {{
   firebase.initializeApp({firebase_config_json});
@@ -1611,18 +1541,6 @@ _ADMIN_TEMPLATE = """<!doctype html>
   </p>
   <div id="listaAjustes"></div>
 
-  <h2 class="secao-titulo">Telefones dos vendedores e do supervisor</h2>
-  <p class="secao-ajuda">
-    Para os botões "Avisar o vendedor" e "Avisar o supervisor" abrirem direto na
-    conversa certa. Escreva um por linha: código (o supervisor é o 400) e celular com DDD. Depois mande o link aos
-    motoristas; cada um abre uma vez no celular da rota. Os telefones não vão
-    para o site: ficam neste computador e no celular de quem abrir o link.
-  </p>
-  <textarea id="telefonesVendedores" rows="6" placeholder="101 63 99999-0000"></textarea>
-  <div class="admin-topo"><button id="btnLinkTelefones">Copiar link para os motoristas</button></div>
-  <div class="admin-msg" id="telefonesMsg"></div>
-  <input type="text" id="linkTelefones" readonly style="display:none;" aria-label="Link para os motoristas">
-
   <h2 class="secao-titulo">Senha administrativa</h2>
   <div class="admin-msg" id="adminMsg"></div>
   <div class="admin-linha">
@@ -1733,34 +1651,6 @@ function abrirAdministracao() {{
   carregarAjustes();
   acompanharExclusoes(montarListaExclusao);
 }}
-
-const telefonesEl = document.getElementById('telefonesVendedores');
-telefonesEl.value = localStorage.getItem('telefones_admin') || '';
-document.getElementById('btnLinkTelefones').addEventListener('click', () => {{
-  const msgEl = document.getElementById('telefonesMsg');
-  const linkEl = document.getElementById('linkTelefones');
-  const partes = [], ruins = [], vistos = new Set();
-  telefonesEl.value.split('\\n').map(l => l.trim()).filter(Boolean).forEach(linha => {{
-    const m = linha.match(/^0*(\\d+)\\D+(.*)$/);
-    let numero = m ? m[2].replace(/\\D/g, '').replace(/^0+/, '') : '';
-    if (numero.length === 10 || numero.length === 11) numero = '55' + numero;
-    if (!/^55[1-9]{{2}}\\d{{8,9}}$/.test(numero) || vistos.has(m[1])) {{ ruins.push(linha); return; }}
-    vistos.add(m[1]);
-    partes.push(m[1] + '-' + numero);
-  }});
-  linkEl.style.display = 'none';
-  msgEl.style.color = '#c81e1e';
-  if (ruins.length) {{ msgEl.textContent = 'Confira esta linha (número incompleto ou código repetido): ' + ruins[0]; return; }}
-  if (!partes.length) {{ msgEl.textContent = 'Escreva pelo menos um vendedor.'; return; }}
-  localStorage.setItem('telefones_admin', telefonesEl.value);
-  linkEl.value = new URL('{raiz_rel}index.html', location.href).href.split('#')[0] + '#tel=' + partes.join('.');
-  linkEl.style.display = '';
-  linkEl.select();
-  const pronto = texto => {{ msgEl.style.color = '#15803d'; msgEl.textContent = 'Link com ' + partes.length + ' contato(s) ' + texto; }};
-  (navigator.clipboard ? navigator.clipboard.writeText(linkEl.value) : Promise.reject())
-    .then(() => pronto('copiado. Cole no grupo dos motoristas.'))
-    .catch(() => pronto('pronto. Copie o endereço abaixo.'));
-}});
 
 document.getElementById('btnSalvarAdmin').addEventListener('click', () => {{
   const valor = document.getElementById('novaSenhaAdmin').value.trim();
@@ -2144,6 +2034,7 @@ def _gerar_paginas(
     painel_rel: str | None = None,
     avisos_rotas: dict[str, str] | None = None,
     aviso_lista: str = "",
+    contatos: dict[str, str] | None = None,
 ) -> list[str]:
     """Escreve <base_dir>/index.html e <base_dir>/rotas/*.html. Usada tanto
     para a pagina 'de hoje' (docs/) quanto para a copia arquivada
@@ -2197,6 +2088,9 @@ def _gerar_paginas(
             dist_retorno=resultado.distancia_retorno_km,
             paradas_json=json.dumps(paradas, ensure_ascii=False),
             origem_json=origem_json,
+            supervisor=SUPERVISOR,
+            telefones_aviso_json=json.dumps({c: t for c, t in sorted((contatos or {}).items())
+                                             if c == SUPERVISOR or any(c in p["vendedores"] for p in paradas)}),
             tracado_ida_json=json.dumps(resultado.tracado_ida),
             tracado_volta_json=json.dumps(resultado.tracado_volta),
             data_atual_iso=data_atual_iso,
@@ -2278,6 +2172,7 @@ def gerar_site(
     tela_inicial: bool | None = None,
     avisos_rotas: dict[str, str] | None = None,
     aviso_lista: str = "",
+    contatos: dict[str, str] | None = None,
 ) -> list[str]:
     """Gera a pagina 'de hoje' (docs/index.html e docs/rotas/*.html -- o link
     fixo que os motoristas devem usar todo dia) e uma copia arquivada em
@@ -2302,7 +2197,8 @@ def gerar_site(
     por fora (True/False), quando quem chama tem outra regra.
 
     `avisos_rotas` (por rota) e `aviso_lista` sao HTML pronto, mostrado no topo
-    da rota e da lista de rotas."""
+    da rota e da lista de rotas. `contatos` (codigo -> telefone) sao os numeros
+    dos botoes de avisar o vendedor e o supervisor."""
     agora = datetime.now()
     gerado_em = agora.strftime("%d/%m/%Y %H:%M")
     data_ref = data_referencia or agora.date()
@@ -2333,6 +2229,7 @@ def gerar_site(
             painel_rel="../painel.html",
             avisos_rotas=avisos_rotas,
             aviso_lista=aviso_lista,
+            contatos=contatos,
         )
         arquivos_gerados.extend(arquivos_hoje)
 
@@ -2373,6 +2270,7 @@ def gerar_site(
         data_atual_br=data_br,
         avisos_rotas=avisos_rotas,
         aviso_lista=aviso_lista,
+        contatos=contatos,
     )
     arquivos_gerados.extend(os.path.join("historico", data_iso, a) for a in arquivos_dia)
 

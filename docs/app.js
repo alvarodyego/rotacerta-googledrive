@@ -399,27 +399,7 @@
     return { c, corpo };
   }
 
-  if (instalado) {
-    // No iPhone o aplicativo instalado nao enxerga o que o Safari guardou,
-    // entao o link dos telefones precisa ser colado aqui dentro uma vez.
-    if (iphone && !localStorage.getItem('telefones_vendedores')) {
-      const { corpo } = cartao('Telefones para os avisos',
-        'Copie o link dos telefones que o administrativo mandou e cole aqui. É só uma vez.');
-      const campo = criar('input', '');
-      campo.placeholder = 'Cole o link aqui';
-      campo.setAttribute('aria-label', 'Link dos telefones');
-      const botao = criar('button', 'btn-app', 'Guardar telefones');
-      botao.type = 'button';
-      botao.addEventListener('click', () => {
-        const i = campo.value.indexOf('#tel=');
-        if (i < 0) { campo.value = ''; campo.placeholder = 'Link incompleto. Cole de novo'; return; }
-        location.hash = campo.value.slice(i).trim();
-        location.reload();
-      });
-      corpo.append(campo, botao);
-    }
-    return;
-  }
+  if (instalado) return;
 
   let aberto = null;
   function oferecer(texto, instalar) {
