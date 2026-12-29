@@ -215,16 +215,19 @@
   if (instalado) {
     // No iPhone o aplicativo instalado nao enxerga o que o Safari guardou,
     // entao o link dos telefones precisa ser colado aqui dentro uma vez.
-    if (iphone && !localStorage.getItem('telefones_vendedores')) {
-      const { corpo } = cartao('Telefones para os avisos',
-        'Copie o link dos telefones que o administrativo mandou e cole aqui. É só uma vez.');
+    const falta = [];
+    if (!localStorage.getItem('telefones_vendedores')) falta.push('dos vendedores');
+    if (!localStorage.getItem('chave_telefones_clientes')) falta.push('dos clientes');
+    if (iphone && falta.length) {
+      const { corpo } = cartao('Telefones ' + falta.join(' e '),
+        'Copie o link dos telefones ' + falta[0] + ' que o administrativo mandou e cole aqui. É só uma vez.');
       const campo = criar('input', '');
       campo.placeholder = 'Cole o link aqui';
       campo.setAttribute('aria-label', 'Link dos telefones');
       const botao = criar('button', 'btn-app', 'Guardar telefones');
       botao.type = 'button';
       botao.addEventListener('click', () => {
-        const i = campo.value.indexOf('#tel=');
+        const i = campo.value.search(/#(tel|clientes)=/);
         if (i < 0) { campo.value = ''; campo.placeholder = 'Link incompleto. Cole de novo'; return; }
         location.hash = campo.value.slice(i).trim();
         location.reload();

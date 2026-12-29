@@ -33,6 +33,8 @@ class Entrega:
     sequencia_original: int | None = None  # posicao da parada no plano original do PathFind
     linha_origem: int = field(repr=False, default=0)
     vendedores: dict[str, list[str]] = field(default_factory=dict)  # vendedor -> pedidos
+    telefones: list[str] = field(default_factory=list, repr=False)  # so' digitos, com 55
+    telefone_embaralhado: str = ""  # o que vai para a pagina publica (ver telefones.py)
 
 
 # --- Anchors -----------------------------------------------------------
