@@ -33,10 +33,16 @@ class TestFotos(unittest.TestCase):
 
     def test_nome_e_conteudo(self):
         caminho, jpeg = rf.abrir_foto(self.chave, cifrar(self.publica))
-        self.assertEqual(caminho, "3674/GERAL/FOTOS/29-12-2026/00010001 BAR DO ZÉ ME - Motorista 723 - 15h41m05 - Fechado.jpg")
+        self.assertEqual(caminho, "3674/GERAL/FOTOS/Dezembro 2026/29-12-2026/00010001 BAR DO ZÉ ME - Motorista 723 - 15h41m05 - Fechado.jpg")
         caminho, _ = rf.abrir_foto(self.chave, cifrar(self.publica, {**DADOS, "situacao": "devolucao", "rota": "ABC-1234 - ../x"}))
         self.assertTrue(caminho.endswith("/00010001 BAR DO ZÉ ME - Sem motorista - 15h41m05 - Devolução.jpg"))
         self.assertEqual(jpeg, JPEG)
+
+    def test_foto_na_virada_do_mes_vai_para_o_dia_local(self):
+        dados = {**DADOS, "tirada_em": "2027-01-01T02:30:00Z"}  # 23h30 de 31/12 em Araguaina
+        self.assertIn("/Dezembro 2026/31-12-2026/", rf.abrir_foto(self.chave, cifrar(self.publica, dados))[0])
+        dados["tirada_em"] = "2027-03-01T12:00:00Z"
+        self.assertIn("/Março 2027/01-03-2027/", rf.abrir_foto(self.chave, cifrar(self.publica, dados))[0])
 
     def test_recusa_o_que_nao_e_foto(self):
         outra = rf.rsa.generate_private_key(public_exponent=65537, key_size=2048).public_key()
