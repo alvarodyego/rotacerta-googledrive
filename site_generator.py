@@ -128,7 +128,7 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .status-btn.devolucao.ativo { background: var(--devolucao); border-color: var(--devolucao); color: #fff; }
 .status-btn.fechado.ativo { background: var(--fechado); border-color: var(--fechado); color: #fff; }
 .avisar-vendedor { display: none; }
-.parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor { display: block; }
+.parada.status-devolucao .avisar-vendedor { display: block; }
 .btn-whats { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 46px; margin-top: 8px; padding: 6px 12px; border: 1px solid #0b7a55; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: 0.92rem; font-weight: 600; }
 .btn-whats.aberto { background: #fff; color: #0b7a55; }
 .parada.status-entregue .num { background: var(--entregue); }
@@ -450,7 +450,7 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {{
   }}
 }}
 
-// Aviso ao vendedor: abre o WhatsApp do motorista com a mensagem pronta, e ele
+// Aviso ao vendedor, so' em caso de devolucao: abre o WhatsApp do motorista com a mensagem pronta, e ele
 // toca em enviar. Os telefones nao estao nesta pagina, que e' publica: ficam
 // guardados no celular por um link feito na administracao. Sem o telefone, o
 // WhatsApp abre pedindo para escolher o contato.
@@ -475,14 +475,13 @@ function montarAvisoVendedor(li, p) {{
     a.rel = 'noopener';
     a.href = 'https://wa.me/';
     a.addEventListener('click', () => {{
-      const situacao = lerStatus(p.codigo);
-      const texto = 'Olá! Aviso de entrega para o vendedor ' + vendedor + ':\\n' +
-        (situacao === 'devolucao' ? '*DEVOLUÇÃO*' : '*ENTREGUE*') + '\\n' +
+      const texto = 'Olá! Aviso de devolução para o vendedor ' + vendedor + ':\\n' +
+        '*DEVOLUÇÃO*\\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\\n' +
         'Rota: ' + ROTULO_ROTA + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefoneVendedor(vendedor) + '?text=' + encodeURIComponent(texto);
-      localStorage.setItem(chave, situacao);
+      localStorage.setItem(chave, 'devolucao');
       setTimeout(pintar, 500);
     }});
     li.querySelectorAll('.status-btn').forEach(b => b.addEventListener('click', () => setTimeout(pintar)));
