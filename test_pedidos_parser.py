@@ -119,6 +119,16 @@ class TestBase(unittest.TestCase):
                                ler_clientes(base), date(2026, 12, 18))
         self.assertEqual([e.telefones for e in cargas["20261218001"].entregas], [["5563999990001"], ["556334140001"]])
 
+    def test_coordenada_sem_o_primeiro_algarismo(self):
+        vizinhos = [cliente(n) for n in (1, 2, 3)]
+        def ponto(linhas):
+            c = ler_clientes("\n".join([CAB_CLI, *linhas]))["00010009"]
+            return c.latitude, c.longitude
+        self.assertEqual(ponto([*vizinhos, cliente(9, "-0.110000", "-8.210000")]), (-7.11, -48.21))
+        # Sem vizinhos para comparar, ou longe deles, fica fora do mapa.
+        self.assertEqual(ponto([cliente(1), cliente(9, "-0.110000", "-8.210000")]), (None, None))
+        self.assertEqual(ponto([*vizinhos, cliente(9, "-0.110000", "-9.900000")]), (None, None))
+
     def test_sem_as_colunas_a_rota_sai_sem_telefone(self):
         self.assertEqual(ler_clientes("\n".join([CAB_CLI, cliente(1)]))["00010001"].telefones, [])
 
