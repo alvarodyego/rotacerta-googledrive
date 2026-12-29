@@ -306,7 +306,6 @@ _ROTA_TEMPLATE = """<!doctype html>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
 {aviso_linha_reta}<div id="avisoAjuste"></div><div id="mapa"></div>
 <main>
-  <div class="aviso-ajuste" id="semTelefones" style="display:none; margin-bottom:10px; border-radius:var(--raio);">Para ver o telefone dos clientes, abra neste celular o link que o administrativo mandou. É só uma vez.</div>
   <ol class="paradas" id="listaParadas"></ol>
   <div class="resumo">
     <div><span>Original (ida/volta)</span><b>{dist_original:.2f} km</b></div>
@@ -500,11 +499,10 @@ function pedirTelefones(nome, codigo, abrir) {{
   clicar('.guardar', () => {{
     const telefones = {{}};
     const inicio = campo.value.indexOf('#tel=');
-    if (inicio >= 0) for (const m of campo.value.slice(inicio + 5).split('&')[0].matchAll(/(\\d+)-(55\\d{{10,11}})(?!\\d)/g)) telefones[m[1]] = m[2];
+    if (inicio >= 0) for (const m of campo.value.slice(inicio + 5).matchAll(/(\\d+)-(55\\d{{10,11}})(?!\\d)/g)) telefones[m[1]] = m[2];
     if (!Object.keys(telefones).length) {{ erro.textContent = 'Este não é o link dos telefones, ou veio incompleto. Copie de novo e cole aqui.'; return; }}
     try {{
       localStorage.setItem('telefones_vendedores', JSON.stringify(telefones));
-      guardarChaveClientes(campo.value);
     }} catch (e) {{
       erro.textContent = 'Este aparelho não deixou guardar os telefones.';
       return;
@@ -574,56 +572,20 @@ function montarAvisoVendedor(li, p) {{
   }});
 }}
 
-// Telefone do cliente. Esta pagina e' publica, entao o numero vem embaralhado
-// (p.tel); a chave fica so' no celular do motorista, guardada pelo link que o
-// administrativo manda. Sem a chave aparece um aviso no lugar dos botoes.
+// Botao de ligar. Os telefones dos clientes ficam abertos nesta pagina, que e'
+// publica, por decisao da empresa em 29/12/2026.
 const ICONE_FONE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>';
-let chaveTelefones;
-function abrirChaveTelefones() {{
-  if (!chaveTelefones) {{
-    chaveTelefones = (async () => {{
-      const texto = localStorage.getItem('chave_telefones_clientes');
-      if (!texto) throw new Error('sem chave');
-      return crypto.subtle.importKey('raw', deBase64(texto), 'AES-GCM', false, ['decrypt']);
-    }})();
-  }}
-  return chaveTelefones;
-}}
-function deBase64(texto) {{
-  return Uint8Array.from(atob(texto.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-}}
-// O mesmo link pode trazer a chave dos clientes (#tel=...&clientes=...).
-function guardarChaveClientes(link) {{
-  const chave = (link.match(/[#&]clientes=([\\w-]{{43}})(?![\\w-])/) || [])[1];
-  if (!chave) return;
-  localStorage.setItem('chave_telefones_clientes', chave);
-  chaveTelefones = null;
-  document.getElementById('semTelefones').style.display = 'none';
-  document.querySelectorAll('.parada').forEach((li, i) => {{
-    li.querySelector('.telefones').textContent = '';
-    mostrarTelefones(li, paradasEfetivas[i]);
+function mostrarTelefones(li, p) {{
+  (p.telefones || []).forEach(numero => {{
+    const [, ddd, inicio, fim] = numero.match(/^55(\\d\\d)(\\d+)(\\d{{4}})$/);
+    const a = document.createElement('a');
+    a.className = 'btn-telefone';
+    a.href = 'tel:+' + numero;
+    a.innerHTML = ICONE_FONE + '<span></span>';
+    a.lastChild.textContent = '(' + ddd + ')\\n' + inicio + '-' + fim;
+    a.setAttribute('aria-label', 'Ligar para ' + p.cliente + ', ' + ddd + ' ' + inicio + '-' + fim);
+    li.querySelector('.telefones').appendChild(a);
   }});
-}}
-async function mostrarTelefones(li, p) {{
-  if (!p.tel) return;
-  try {{
-    const dados = deBase64(p.tel);
-    const aberto = await crypto.subtle.decrypt(
-      {{ name: 'AES-GCM', iv: dados.slice(0, 12), additionalData: new TextEncoder().encode(p.codigo) }},
-      await abrirChaveTelefones(), dados.slice(12));
-    new TextDecoder().decode(aberto).trim().split(',').forEach(numero => {{
-      const [, ddd, inicio, fim] = numero.match(/^55(\\d\\d)(\\d+)(\\d{{4}})$/);
-      const a = document.createElement('a');
-      a.className = 'btn-telefone';
-      a.href = 'tel:+' + numero;
-      a.innerHTML = ICONE_FONE + '<span></span>';
-      a.lastChild.textContent = '(' + ddd + ')\\n' + inicio + '-' + fim;
-      a.setAttribute('aria-label', 'Ligar para ' + p.cliente + ', ' + ddd + ' ' + inicio + '-' + fim);
-      li.querySelector('.telefones').appendChild(a);
-    }});
-  }} catch (e) {{
-    document.getElementById('semTelefones').style.display = '';
-  }}
 }}
 
 function iniciarPagina() {{
@@ -1100,7 +1062,7 @@ _INDEX_TEMPLATE = """<!doctype html>
     <div class="sub">Atualizado em {gerado_em}</div>
   </div>
 </header>
-""" + _HTML_FILTRO_DATA + """{link_painel_index}<div class="aviso-ajuste" id="telefonesClientesSalvos" style="display:none;"></div><div class="aviso-ajuste" id="telefonesSalvos" style="display:none;"></div>
+""" + _HTML_FILTRO_DATA + """{link_painel_index}<div class="aviso-ajuste" id="telefonesSalvos" style="display:none;"></div>
 <main>
   <ul class="lista-rotas">
     {itens}
@@ -1112,29 +1074,12 @@ _INDEX_TEMPLATE = """<!doctype html>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>""" + _JS_FILTRO_DATA + """
-// Link dos telefones dos clientes, feito pelo robo (ver telefones.py).
-(function () {{
-  if (!/[#&]clientes=/.test(location.hash)) return;
-  const chave = (location.hash.match(/[#&]clientes=([\\w-]{{43}})(?![\\w-])/) || [])[1];
-  // O mesmo link pode trazer os vendedores (#tel=...&clientes=...), lidos a seguir.
-  history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/[#&]clientes=[^&]*/, ''));
-  const el = document.getElementById('telefonesClientesSalvos');
-  el.style.display = '';
-  if (!chave) {{ el.textContent = 'O link dos telefones dos clientes veio incompleto. Peça outro ao administrativo.'; return; }}
-  try {{
-    localStorage.setItem('chave_telefones_clientes', chave);
-    el.textContent = 'Pronto! O telefone dos clientes já aparece nas rotas deste celular.';
-  }} catch (e) {{
-    el.textContent = 'Não foi possível guardar os telefones neste celular.';
-  }}
-}})();
-
 // Link de telefones dos vendedores, feito na administracao: os numeros vem
 // depois do "#", que o navegador nao manda para o site, e ficam so' no celular.
 (function () {{
   if (!location.hash.startsWith('#tel=')) return;
   const telefones = {{}};
-  for (const m of location.hash.slice(5).split('&')[0].matchAll(/(\\d+)-(55\\d{{10,11}})(?!\\d)/g)) telefones[m[1]] = m[2];
+  for (const m of location.hash.slice(5).matchAll(/(\\d+)-(55\\d{{10,11}})(?!\\d)/g)) telefones[m[1]] = m[2];
   history.replaceState(null, '', location.pathname + location.search);
   const total = Object.keys(telefones).length;
   const el = document.getElementById('telefonesSalvos');
@@ -2175,7 +2120,7 @@ def _resultado_para_paradas(resultado: ResultadoRota) -> list[dict]:
             "dist_anterior_km": p.distancia_desde_anterior_km,
             "dist_proxima_km": p.distancia_ate_proxima_km,
             "vendedores": p.entrega.vendedores,
-            "tel": p.entrega.telefone_embaralhado,
+            "telefones": p.entrega.telefones,
         }
         for p in resultado.ordem_otimizada
     ]
