@@ -29,6 +29,7 @@ from publicar_pedidos import BRASILIA, REVENDA, arquivos_de_pedidos
 from sharepoint_client import (
     ArquivoNaoEncontrado, SharePointError, baixar, gravar_na_biblioteca, ler_da_biblioteca, obter_token,
 )
+from trocas_de_rota import Trocas, aplicar_trocas, ler_trocas
 
 API = "https://api.infleet.com.br/v1/graphql"
 POR_PAGINA = 100
@@ -80,15 +81,18 @@ def ler_posicoes(chave: str) -> dict[str, dict]:
         pular += POR_PAGINA
 
 
-def rota_em_andamento(textos: list[str], hoje: date) -> tuple[date | None, dict[str, list[Carga]]]:
+def rota_em_andamento(textos: list[str], hoje: date,
+                      trocas: Trocas | None = None) -> tuple[date | None, dict[str, list[Carga]]]:
     """Placa -> cargas que estao na rua hoje. A carga de um dia e' entregue no
-    dia seguinte: vale a do ultimo dia com pedido ANTES de hoje."""
+    dia seguinte: vale a do ultimo dia com pedido ANTES de hoje. Placa e
+    motorista ja' saem com a troca feita no painel do supervisor."""
     dias = {d: t for t in textos for d in dias_com_pedido(t) if hoje - timedelta(days=DIAS_ROTA) <= d < hoje}
     for dia in sorted(dias, reverse=True):
         # Sem a base de clientes: aqui so' interessam placa, motorista e romaneio.
         validas, _ = separar_ignoradas(montar_cargas(dias[dia], {}, dia))
         if validas:
             por_placa: dict[str, list[Carga]] = {}
+            validas = aplicar_trocas(validas, (trocas or {}).get(dia.isoformat(), {}))
             for _, c in sorted(validas.items()):
                 por_placa.setdefault(c.placa, []).append(c)
             return dia, por_placa
@@ -149,7 +153,7 @@ def main() -> None:
                 textos.append(baixar(token, caminho)[0].decode("latin-1"))
             except ArquivoNaoEncontrado:
                 continue
-        dia, cargas = rota_em_andamento(textos, hoje)
+        dia, cargas = rota_em_andamento(textos, hoje, ler_trocas(hoje - timedelta(days=DIAS_ROTA)))
         if dia is None:
             print("Nenhuma rota em andamento.")
             return

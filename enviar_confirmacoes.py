@@ -33,9 +33,11 @@ from sharepoint_client import (
     ler_da_biblioteca, obter_token,
 )
 from site_generator import FIREBASE_CONFIG, FIRESTORE_COLECAO_STATUS
+from trocas_de_rota import aplicar_trocas, ler_trocas
 
 DIAS_RECENTES = 3    # relidos a cada novidade
 DIAS_CONFERENCIA = 7  # relidos uma vez por dia
+DIAS_TROCA = 7  # trocas de motorista e placa relidas a cada execucao; as mais antigas ficam no CONTROLE
 DIAS_ACERTO = 15  # do mes seguinte em que o acerto do mes anterior ainda pode chegar
 FORMATO = 3  # mudar quando mudarem as colunas, para regravar tudo
 CONTROLE = "controle-do-robo.json"
@@ -77,13 +79,15 @@ def ler_marcacoes(dia: date) -> dict[str, list[str]]:
 
 
 def linhas_do_dia(dia: date, cargas: dict[str, Carga], marcacoes: dict[str, list[str]],
-                  acertos: dict[str, tuple[str, str]] | None = None) -> list[dict]:
+                  acertos: dict[str, tuple[str, str]] | None = None,
+                  trocas: dict[str, list[str]] | None = None) -> list[dict]:
     """Situacao e MarcadoEm sao do motorista; DataAcerto e Acerto, do financeiro.
-    EmRota diz se o pedido foi para o app do motorista (ver separar_ignoradas)."""
+    EmRota diz se o pedido foi para o app do motorista (ver separar_ignoradas).
+    Motorista e Placa ja' saem com a troca feita no painel do supervisor."""
     em_rota = {(r, e.codigo_cliente) for r, c in separar_ignoradas(cargas)[0].items()
                for e in c.entregas + c.sem_coordenada}
     linhas = []
-    for _, c in sorted(cargas.items()):
+    for _, c in sorted(aplicar_trocas(cargas, trocas or {}).items()):
         for e in c.entregas + c.sem_coordenada:
             situacao, quando = marcacoes.get(e.codigo_cliente, (SEM_MARCACAO, ""))
             for pedido in c.pedidos[e.codigo_cliente]:
@@ -138,7 +142,10 @@ def main() -> None:
             except ArquivoNaoEncontrado:
                 continue
         ultima = ultima_marcacao()
-        agora = {"versoes": versoes, "ultima": ultima, "conferido": hoje.isoformat(), "formato": FORMATO}
+        limite = (hoje - timedelta(days=DIAS_TROCA)).isoformat()
+        trocas = {d: t for d, t in controle.get("trocas", {}).items() if d < limite}
+        trocas.update(ler_trocas(date.fromisoformat(limite)))
+        agora = {"versoes": versoes, "ultima": ultima, "trocas": trocas, "conferido": hoje.isoformat(), "formato": FORMATO}
         if all(controle.get(k) == v for k, v in agora.items()):
             print("Nenhuma confirmacao nova.")
             return
@@ -157,7 +164,8 @@ def main() -> None:
                 else:
                     marcacoes[iso] = controle["marcacoes"][iso]
                 # Placa ignorada entra: o pedido existe e o vendedor vai procurar.
-                linhas += linhas_do_dia(dia, montar_cargas(texto, clientes, dia), marcacoes[iso], acertos)
+                linhas += linhas_do_dia(dia, montar_cargas(texto, clientes, dia), marcacoes[iso], acertos,
+                                       trocas.get(iso))
 
         gravados = 0
         assinaturas = {}
