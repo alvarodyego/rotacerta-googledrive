@@ -35,7 +35,7 @@ INICIO = date(2026, 12, 27)  # primeiro dia montado pelos Pedidos
 HORA_VIRADA = 17
 # Aumente ao mudar o conteudo de _marca, para o robo reler os arquivos mesmo
 # sem arquivo novo e refazer as paginas.
-VERSAO_PAGINAS = 2
+VERSAO_PAGINAS = 3
 # Na virada do mes o ultimo dia do mes anterior ainda pode mudar.
 DIAS_MES_ANTERIOR = 5
 ARQUIVO_ESTADO = ".pedidos_state.json"
