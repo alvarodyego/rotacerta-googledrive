@@ -161,6 +161,17 @@ posição". Essa posição fica **só na tela do aparelho**: nunca grave no
 Firestore nem no site, que são abertos. O registro único feito ao abrir a rota
 (`registrarLocalizacao`) já existia e não mudou.
 
+## Caminhão ao vivo para o supervisor
+
+O painel do supervisor e a rota aberta mostram o caminhão pelo rastreador, a
+cada 20 segundos, e dizem se ele está no cliente (até 150 m da coordenada do
+cadastro) e há quanto tempo está parado (`docs/caminhoes.js`). Só funciona no
+aparelho **liberado**: a chave vem do botão "Ver com a rota dos pedidos", na aba
+Caminhões do SharePoint, que vendedor não abre, e fica só naquele aparelho. A
+senha do painel não protege isso. A chave e as posições nunca podem ir para este
+repositório nem para o Firestore. Quem consulta a Infleet é a função `posicoes`
+do Supabase.
+
 ## Telefone do cliente na rota
 
 Ao lado do nome de cada cliente há um botão para ligar, com os números das
