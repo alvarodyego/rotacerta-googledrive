@@ -56,12 +56,9 @@ async function guardada(chave, ehPagina) {
 }
 
 async function responder(chave, ehPagina, rede) {
-  // Visual e figuras: abre na hora pela copia, que ja' foi renovada por tras.
-  if (/\.(js|css|png)$/.test(chave)) {
-    const copia = await guardada(chave, false);
-    if (copia) return copia;
-  }
-  const demora = new Promise(ok => setTimeout(ok, ESPERA_MS));
+  // Visual e figuras nao podem segurar a tela: esperam menos pela rede.
+  const espera = /\.(js|css|png)$/.test(chave) ? 1500 : ESPERA_MS;
+  const demora = new Promise(ok => setTimeout(ok, espera));
   try {
     const r = await Promise.race([rede, demora]);
     if (r && r.status < 500) return r;
