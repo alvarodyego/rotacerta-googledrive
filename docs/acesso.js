@@ -1,0 +1,224 @@
+// Entrada com codigo e senha. As senhas ficam no servico "acesso" (Supabase,
+// codigo em supabase/acesso/index.ts), so' como resumo: nenhuma tela as le.
+// Enquanto a senha individual estiver desligada no painel de senhas, o
+// motorista entra sem senha e a gestao usa a senha antiga.
+// Isto segura a tela, nao os dados: as paginas e o Firestore sao abertos.
+window.Acesso = (function () {
+  // A regiao e' a do banco (Sao Paulo): longe dele cada consulta demora mais.
+  const SERVICO = 'https://nehrokxgytzigccwmtru.supabase.co/functions/v1/acesso?forceFunctionRegion=sa-east-1';
+  const PODE = {
+    motorista: ['motorista', 'supervisor', 'analista', 'adm'],
+    painel: ['supervisor', 'adm'],
+    analista: ['analista', 'adm'],
+    admin: ['adm'],
+    senhas: ['adm'],
+  };
+  const TITULO = { motorista: 'Rota Certa', painel: 'Painel do supervisor', analista: 'Painel do analista',
+    admin: 'Administração', senhas: 'Senhas e acessos' };
+  // Tela -> documento da senha antiga e marca de ja' desbloqueado nesta aba.
+  const ANTIGA = { painel: ['admin', 'painel_desbloqueado'], admin: ['admin', 'painel_desbloqueado'],
+    analista: ['analista', 'analista_desbloqueado'] };
+  const RAIZ = new URL('./', document.currentScript.src);
+  const RECONFERIR_MS = 5 * 60000;
+
+  const ler = chave => { try { return JSON.parse(localStorage.getItem(chave)); } catch (e) { return null; } };
+  const gravar = (chave, valor) => {
+    if (valor) localStorage.setItem(chave, JSON.stringify(valor)); else localStorage.removeItem(chave);
+  };
+  const login = () => ler('acesso_login');  // { sessao, usuario }
+
+  // Erro com .status = o servico recusou; sem .status = sem internet.
+  async function pedir(corpo) {
+    const eu = login();
+    const r = await fetch(SERVICO, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(Object.assign({ sessao: eu && eu.sessao }, corpo)), signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined });
+    const dados = await r.json().catch(() => ({}));
+    if (dados.config) gravar('acesso_config', dados.config);
+    if (r.ok) return dados;
+    const erro = new Error(dados.erro || 'O serviço de senhas não respondeu.');
+    if (r.status < 500) erro.status = r.status;
+    throw erro;
+  }
+
+  async function conferir() {
+    const eu = login();
+    if (eu) {
+      try {
+        const { usuario } = await pedir({ acao: 'conferir' });
+        gravar('acesso_login', { sessao: eu.sessao, usuario });
+        return;
+      } catch (err) {
+        if (err.status !== 401) throw err;
+        gravar('acesso_login', null);  // senha trocada, bloqueado ou vencido
+      }
+    }
+    await pedir({ acao: 'config' });
+  }
+
+  async function sair() {
+    try { await pedir({ acao: 'sair' }); } catch (err) { /* sem internet: sai so' neste aparelho */ }
+    gravar('acesso_login', null);
+    sessionStorage.removeItem('painel_desbloqueado');
+    sessionStorage.removeItem('analista_desbloqueado');
+    location.reload();
+  }
+
+  function el(tag, props, ...filhos) {
+    const e = Object.assign(document.createElement(tag), props);
+    e.append(...filhos);
+    return e;
+  }
+
+  document.head.append(el('style', { textContent:
+    '.acesso-tela{display:flex!important;position:fixed;inset:0;z-index:100000;background:#f3f5f4;align-items:center;justify-content:center;padding:20px;overflow:auto}' +
+    '.acesso-tela form{max-width:360px;width:100%;margin:auto;text-align:center;background:#fff;border:1px solid #dfe5e2;border-radius:16px;padding:28px 24px;font:16px/1.4 system-ui,sans-serif;color:#17211c}' +
+    '.acesso-tela img{width:128px;height:auto;margin-bottom:14px}.acesso-tela h2{margin:0 0 4px;font-size:1.2rem}' +
+    '.acesso-tela p{font-size:.9rem;color:#55625b;margin:0 0 18px}.acesso-tela label{display:block;text-align:left;font-size:.85rem;font-weight:600;margin-bottom:12px}' +
+    '.acesso-tela input:not([type=checkbox]){display:block;box-sizing:border-box;width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border-radius:8px;border:1px solid #c3ccc7;font:inherit;font-weight:400}' +
+    '.acesso-tela label.mostrar{font-weight:400;display:flex;align-items:center;gap:8px;min-height:32px}.acesso-tela label.mostrar input{width:20px;height:20px}' +
+    '.acesso-tela button{width:100%;min-height:48px;border-radius:8px;border:0;background:#0a6b41;color:#fff;font:inherit;font-weight:600;cursor:pointer}' +
+    '.acesso-tela button.outro{background:none;color:#0a6b41;font-size:.9rem;margin-top:6px}.acesso-tela button:disabled{opacity:.6}' +
+    '.acesso-tela .erro{color:#c81e1e;margin:12px 0 0;min-height:1.4em}' +
+    '.acesso-quem{padding:12px 16px;text-align:center;font-size:.85rem;color:#55625b}.acesso-quem button{border:0;background:none;color:#0a6b41;font:inherit;font-weight:600;text-decoration:underline;min-height:44px;padding:0 8px;cursor:pointer}' }));
+
+  let tela = null;
+  function fechar() {
+    if (tela) tela.remove();
+    tela = null;
+    document.body.classList.remove('bloqueado');
+  }
+
+  // campos: [{ nome, rotulo, senha }]; enviar(valores) devolve promessa.
+  function mostrar({ titulo, texto, campos, botao, enviar, outro }) {
+    if (tela) tela.remove();
+    document.querySelectorAll('.bloqueio').forEach(b => b.remove());
+    const entradas = campos.map(c => el('input', { name: c.nome, type: c.senha ? 'password' : 'text', required: true,
+      autocomplete: c.auto || (c.senha ? 'current-password' : 'username'), autocapitalize: c.senha ? 'none' : 'characters', spellcheck: false }));
+    const erro = el('p', { className: 'erro' });
+    erro.setAttribute('role', 'alert');
+    const btn = el('button', { type: 'submit', textContent: botao || 'Entrar' });
+    const form = el('form', {},
+      el('img', { src: RAIZ + 'assets/logo-og.png', width: 240, height: 166, alt: 'OG Distribuidora de Bebidas' }),
+      el('h2', { textContent: titulo }), el('p', { textContent: texto }),
+      ...campos.map((c, i) => el('label', {}, c.rotulo, entradas[i])));
+    if (campos.some(c => c.senha)) {
+      const ver = el('input', { type: 'checkbox' });
+      ver.addEventListener('change', () => entradas.forEach((e, i) => {
+        if (campos[i].senha) e.type = ver.checked ? 'text' : 'password';
+      }));
+      form.append(el('label', { className: 'mostrar' }, ver, 'Mostrar a senha'));
+    }
+    form.append(btn);
+    if (outro) {
+      const b = el('button', { type: 'button', className: 'outro', textContent: outro.texto });
+      b.addEventListener('click', outro.acao);
+      form.append(b);
+    }
+    form.append(erro);
+    form.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      btn.disabled = true;
+      erro.textContent = '';
+      try {
+        await enviar(Object.fromEntries(entradas.map(e => [e.name, e.value])));
+      } catch (err) {
+        erro.textContent = err.status ? err.message : 'Sem conexão com o serviço de senhas. Confira a internet e tente de novo.';
+        if (!err.status) console.error(err);
+      }
+      btn.disabled = false;
+    });
+    tela = el('div', { className: 'bloqueio acesso-tela' }, form);
+    document.body.append(tela);
+    if (entradas[0]) entradas[0].focus();
+  }
+
+  const recusa = texto => Object.assign(new Error(texto), { status: 400 });
+
+  function pedirLogin(qual, pronto, texto, outro) {
+    mostrar({
+      titulo: TITULO[qual], outro,
+      texto: texto || 'Digite o seu código e a sua senha.',
+      campos: [{ nome: 'codigo', rotulo: qual === 'motorista' ? 'Código do motorista' : 'Código' },
+        { nome: 'senha', rotulo: 'Senha', senha: true }],
+      enviar: async v => {
+        const r = await pedir({ acao: 'entrar', codigo: v.codigo, senha: v.senha });
+        gravar('acesso_login', { sessao: r.sessao, usuario: r.usuario });
+        if (!PODE[qual].includes(r.usuario.perfil)) throw recusa('O seu acesso não abre esta tela.');
+        pronto();
+      },
+    });
+  }
+
+  function pedirSenhaAntiga(qual, pronto) {
+    const [documento, marca] = ANTIGA[qual];
+    if (sessionStorage.getItem(marca) === 'sim') { pronto(); return; }
+    mostrar({
+      titulo: TITULO[qual], texto: 'Digite a senha para continuar.',
+      campos: [{ nome: 'senha', rotulo: 'Senha', senha: true }],
+      outro: { texto: 'Entrar com código e senha', acao: () => pedirLogin(qual, pronto) },
+      enviar: async v => {
+        // "db" e' da propria pagina.
+        const doc = await db.collection('motoristas').doc(documento).get();
+        if (!doc.exists || doc.data().senha !== v.senha) throw recusa('Senha incorreta.');
+        sessionStorage.setItem(marca, 'sim');
+        pronto();
+      },
+    });
+  }
+
+  function mostrarQuem() {
+    const antes = document.querySelector('.acesso-quem');
+    if (antes) antes.remove();
+    const eu = login();
+    if (!eu) return;
+    const b = el('button', { type: 'button', textContent: 'Sair' });
+    b.addEventListener('click', sair);
+    document.querySelector('footer').before(el('div', { className: 'acesso-quem' },
+      'Entrou como ' + (eu.usuario.nome ? eu.usuario.nome + ' (' + eu.usuario.codigo + ')' : eu.usuario.codigo) + ' ·', b));
+  }
+
+  // ---- telas do motorista: nunca prendem quem ja' entrou, mesmo sem internet ----
+  function motorista() {
+    let ultima = 0;
+    const aplicar = () => {
+      const c = ler('acesso_config');
+      if (c && c.motorista && !login()) {
+        if (!tela) pedirLogin('motorista', () => { fechar(); mostrarQuem(); });
+      } else if (tela) fechar();
+      mostrarQuem();
+    };
+    const reconferir = () => {
+      if (document.hidden || Date.now() - ultima < RECONFERIR_MS) return;
+      ultima = Date.now();
+      conferir().catch(err => console.warn('Acesso nao conferido:', err.message)).then(aplicar);
+    };
+    aplicar();
+    reconferir();
+    document.addEventListener('visibilitychange', reconferir);
+    setInterval(reconferir, RECONFERIR_MS);
+  }
+
+  // ---- telas da gestao: a promessa so' termina com o acesso liberado ----
+  function gestao(qual) {
+    return new Promise(ok => {
+      const pronto = () => { fechar(); mostrarQuem(); ok(); };
+      const tentar = async () => {
+        await conferir();
+        const eu = login();
+        if (eu && PODE[qual].includes(eu.usuario.perfil)) pronto();
+        else if (qual !== 'senhas' && !ler('acesso_config').gestao) pedirSenhaAntiga(qual, pronto);
+        else pedirLogin(qual, pronto, eu && 'O acesso ' + eu.usuario.codigo + ' não abre esta tela. Entre com outro.');
+      };
+      tentar().catch(err => {
+        console.error(err);
+        mostrar({ titulo: TITULO[qual], texto: 'Sem conexão com o serviço de senhas. Confira a internet.', campos: [],
+          botao: 'Tentar de novo', enviar: tentar });
+      });
+    });
+  }
+
+  return { pedir, sair, mostrar, fechar, mostrarQuem, recusa,
+    guardar: r => gravar('acesso_login', { sessao: r.sessao, usuario: r.usuario }),
+    entrarDeNovo: (qual, texto) => new Promise(ok => pedirLogin(qual, () => { fechar(); mostrarQuem(); ok(); }, texto)),
+    exigir: qual => qual === 'motorista' ? motorista() : gestao(qual) };
+})();

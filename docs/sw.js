@@ -12,7 +12,7 @@ const CDN = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js',
 ];
-const BASICOS = ['index.html', 'app.js', 'app.css', 'assets/logo-og.png', 'historico/manifest.json', 'foto-chave.json'];
+const BASICOS = ['index.html', 'app.js', 'acesso.js', 'app.css', 'assets/logo-og.png', 'historico/manifest.json', 'foto-chave.json'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -35,7 +35,7 @@ function chaveDe(url) {
   let p = url.pathname.slice(RAIZ.length);
   if (p === '' || p.endsWith('/')) p += 'index.html';
   const doMotorista = /^(historico\/\d{4}-\d\d-\d\d\/)?(index\.html|rotas\/[^/]+\.html)$/.test(p) ||
-    /^(app\.(js|css)|assets\/[^/]+|historico\/manifest\.json|foto-chave\.json)$/.test(p);
+    /^(app\.(js|css)|acesso\.js|assets\/[^/]+|historico\/manifest\.json|foto-chave\.json)$/.test(p);
   return doMotorista ? RAIZ + p : null;
 }
 

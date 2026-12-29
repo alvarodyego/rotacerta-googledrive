@@ -182,16 +182,6 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 </style>
 </head>
 <body class="bloqueado">
-<div class="bloqueio"><div class="bloqueio-caixa">
-  <img src="../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas">
-  <h2>Administração</h2>
-  <p>Digite a senha administrativa pra continuar.</p>
-  <form id="formSenhaAdmin">
-    <input type="password" id="campoSenhaAdmin" placeholder="Senha administrativa" autocomplete="current-password" required>
-    <button type="submit">Entrar</button>
-  </form>
-  <div class="bloqueio-erro" id="bloqueioErroAdmin"></div>
-</div></div>
 <header>
   <a class="topo-logo" href="../../index.html"><img src="../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
@@ -238,26 +228,21 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   </p>
   <div id="listaAjustes"></div>
 
-  <h2 class="secao-titulo">Senha administrativa</h2>
-  <div class="admin-msg" id="adminMsg"></div>
-  <div class="admin-linha">
-    <span>Admin</span>
-    <input type="text" id="novaSenhaAdmin" placeholder="Nova senha administrativa">
-    <button id="btnSalvarAdmin">Salvar</button>
-  </div>
+  <h2 class="secao-titulo">Senhas e acessos</h2>
+  <p class="secao-ajuda"><a href="../../senhas.html">Abrir o painel de senhas</a> de motoristas, supervisores, analistas e administração.</p>
 </main>
 <footer><a href="painel.html">Painel do supervisor</a> &middot; <a href="index.html">Ver lista de rotas</a><div class="marca">Distribuidora OG de Bebidas &middot; Revendedor Autorizado Heineken</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="../../acesso.js"></script>
 <script>
 const NUMERO_MIN = 720;
 const NUMERO_MAX = 731;
 const DATA_ISO = '2026-10-01';
 const ROTAS_HOJE = [{"id": "RT001001", "pagina": "TVA-6H37-Motorista-726", "rotulo": "TVA-6H37 - Motorista 726", "veiculo": "TVA-6H37", "motorista_numero": "726", "paradas": [{"seq": 1, "codigo": "01001275", "cliente": "CELSO GONCALVES RIOS", "lat": -7.162433, "lon": -48.206061}, {"seq": 2, "codigo": "01000947", "cliente": "D A J DA MOTTA - EPP", "lat": -7.161707, "lon": -48.206355}, {"seq": 3, "codigo": "01002307", "cliente": "MANUEL PEREIRA MACIEL", "lat": -7.163576, "lon": -48.204903}, {"seq": 4, "codigo": "", "cliente": "", "lat": -7.162633, "lon": -48.202099}, {"seq": 5, "codigo": "01000128", "cliente": "FRANCISCA PIRES MOTA", "lat": -7.161357, "lon": -48.19829}, {"seq": 6, "codigo": "01002923", "cliente": "OZIEL PEREIRA DA LUZ", "lat": -7.161258, "lon": -48.198171}, {"seq": 7, "codigo": "", "cliente": "", "lat": -7.160041, "lon": -48.198489}, {"seq": 8, "codigo": "01000514", "cliente": "JOSE MARIA CARLOS ANDRADE", "lat": -7.160187, "lon": -48.199298}, {"seq": 9, "codigo": "", "cliente": "", "lat": -7.160213, "lon": -48.196475}, {"seq": 10, "codigo": "01000279", "cliente": "EURILUCIA DE MATOS SOARES", "lat": -7.160105, "lon": -48.194904}, {"seq": 11, "codigo": "01000123", "cliente": "DAMIAO BEZERRA MONTEIRO", "lat": -7.158401, "lon": -48.193735}, {"seq": 12, "codigo": "01002321", "cliente": "MARIA JANETE SOUZA CONCEICAO", "lat": -7.158523, "lon": -48.196824}, {"seq": 13, "codigo": "01000985", "cliente": "NJ TORRES EIRELLI", "lat": -7.159063, "lon": -48.191196}, {"seq": 14, "codigo": "01002774", "cliente": "A S NEVES", "lat": -7.159541, "lon": -48.188003}, {"seq": 15, "codigo": "01002808", "cliente": "EDIMAR BARBOSA DE MIRANDA", "lat": -7.157206, "lon": -48.188336}, {"seq": 16, "codigo": "01000751", "cliente": "APOLIANO SILVA MATOS", "lat": -7.156617, "lon": -48.188511}, {"seq": 17, "codigo": "01000230", "cliente": "CARMELITA PEREIRA", "lat": -7.151548, "lon": -48.189057}, {"seq": 18, "codigo": "01000100", "cliente": "ANTONIO CABRAL DA CRUZ", "lat": -7.152707, "lon": -48.193216}, {"seq": 19, "codigo": "01001521", "cliente": "EXPEDITO GOMES RODRIGUES", "lat": -7.154349, "lon": -48.191543}, {"seq": 20, "codigo": "", "cliente": "", "lat": -7.150195, "lon": -48.185261}, {"seq": 21, "codigo": "01002767", "cliente": "IEDA HELEN ALVES VIEIRA", "lat": -7.149261, "lon": -48.186015}, {"seq": 22, "codigo": "01003001", "cliente": "SUPER MIX VIA NORTE LTDA", "lat": -7.159712, "lon": -48.185983}, {"seq": 23, "codigo": "01002881", "cliente": "RAULINO JOSE DA CONCEICAO", "lat": -7.162766, "lon": -48.18565}, {"seq": 24, "codigo": "01002936", "cliente": "MARIA ANTONIA GALVAO ANDRADE", "lat": -7.161947, "lon": -48.185763}, {"seq": 25, "codigo": "01002313", "cliente": "OSVALDINA BATISTA DE ARRUDA", "lat": -7.162527, "lon": -48.190701}, {"seq": 26, "codigo": "01002115", "cliente": "SILVANI PEREIRA NUNES", "lat": -7.169693, "lon": -48.192869}]}, {"id": "RT001002", "pagina": "RMB-6G44-Motorista-725", "rotulo": "RMB-6G44 - Motorista 725", "veiculo": "RMB-6G44", "motorista_numero": "725", "paradas": [{"seq": 1, "codigo": "01002883", "cliente": "MT EMPREENDIMENTOS LTDA", "lat": -7.203656, "lon": -48.220213}, {"seq": 2, "codigo": "01002965", "cliente": "MADE IN ROCA", "lat": -7.20168, "lon": -48.214836}, {"seq": 3, "codigo": "01002586", "cliente": "JOAO VICTOR ROCHA DA SILVA", "lat": -7.185945, "lon": -48.209166}, {"seq": 4, "codigo": "01001548", "cliente": "MARGARETE SILVEIRA", "lat": -7.183596, "lon": -48.209562}, {"seq": 5, "codigo": "01000277", "cliente": "FRANCISCO DE ASSIS CASTRO", "lat": -7.181868, "lon": -48.207329}, {"seq": 6, "codigo": "01002528", "cliente": "SUPERMERCADO NUNES EIRELI ME", "lat": -7.18061, "lon": -48.205929}, {"seq": 7, "codigo": "01002053", "cliente": "ROSILENE ROSA DO O", "lat": -7.180777, "lon": -48.205457}, {"seq": 8, "codigo": "01000299", "cliente": "FRANCISCO ALVES PROPERCIO", "lat": -7.179686, "lon": -48.205554}, {"seq": 9, "codigo": "01000763", "cliente": "S C LIMA CONVENIENCIA", "lat": -7.179324, "lon": -48.206339}, {"seq": 10, "codigo": "01000591", "cliente": "MARCOS ANTONIO DE SOUSA", "lat": -7.179351, "lon": -48.20717}, {"seq": 11, "codigo": "01002646", "cliente": "EVANILDE FERREIRA SANDES", "lat": -7.18229, "lon": -48.205264}, {"seq": 12, "codigo": "01000567", "cliente": "GILZAM DA SILVA CRUZ", "lat": -7.181349, "lon": -48.205648}, {"seq": 13, "codigo": "01002194", "cliente": "MARIA DIAS NOGUEIRA", "lat": -7.181856, "lon": -48.202013}, {"seq": 14, "codigo": "01001118", "cliente": "PEDRO SOARES CAMPOS", "lat": -7.1812, "lon": -48.201743}, {"seq": 15, "codigo": "01002913", "cliente": "CASA DE CARNE ESTACAO LTDA", "lat": -7.179346, "lon": -48.201268}, {"seq": 16, "codigo": "01001068", "cliente": "JANIS BATISTA MONTEIRO", "lat": -7.17887, "lon": -48.201033}, {"seq": 17, "codigo": "", "cliente": "", "lat": -7.179361, "lon": -48.200445}, {"seq": 18, "codigo": "01001149", "cliente": "MARINHO E ROCHA LTDA", "lat": -7.17792, "lon": -48.20007}, {"seq": 19, "codigo": "01001400", "cliente": "JOAO BATISTA DE SA CARNEIRO", "lat": -7.183168, "lon": -48.201491}, {"seq": 20, "codigo": "01000800", "cliente": "MARIA APARECIDA DA S BEZERRA", "lat": -7.184618, "lon": -48.202575}, {"seq": 21, "codigo": "", "cliente": "", "lat": -7.175808, "lon": -48.209331}, {"seq": 22, "codigo": "01001608", "cliente": "ANTONIO MIGUEL DOS ANJOS", "lat": -7.173488, "lon": -48.209289}, {"seq": 23, "codigo": "01002295", "cliente": "JOAO PAULO DA ROCHA", "lat": -7.173491, "lon": -48.209245}, {"seq": 24, "codigo": "", "cliente": "", "lat": -7.173352, "lon": -48.20925}, {"seq": 25, "codigo": "01001607", "cliente": "NELIO DA SILVA LUIZ", "lat": -7.173676, "lon": -48.207576}, {"seq": 26, "codigo": "01001606", "cliente": "FRANCISCO SANCHES DE ALMEIDA", "lat": -7.173325, "lon": -48.207335}, {"seq": 27, "codigo": "01001114", "cliente": "MARIA FRANCISCA DA CRUZ DIAS", "lat": -7.167577, "lon": -48.210799}, {"seq": 28, "codigo": "", "cliente": "", "lat": -7.178137, "lon": -48.214104}, {"seq": 29, "codigo": "01002580", "cliente": "JAIR RIBEIRO NETO", "lat": -7.172693, "lon": -48.233016}]}];
 const ORIGEM_GERAL = {"lat": -7.22722092594843, "lon": -48.24978544427654};
-const adminMsgEl = document.getElementById('adminMsg');
 
 let db = null;
 try {
@@ -280,11 +265,6 @@ function gruposParaMapa(idFiltro) {
   return ROTAS_HOJE.filter(r => !paginasExcluidas.has(r.pagina) && (!idFiltro || r.id === idFiltro)).map(r => ({ rotulo: r.rotulo, paradas: r.paradas }));
 }
 popularFiltroMotorista(ROTAS_HOJE);
-
-function mensagem(texto, ehErro) {
-  adminMsgEl.textContent = texto;
-  adminMsgEl.style.color = ehErro ? '#c81e1e' : '#15803d';
-}
 
 
 // --- ajuste manual de rotas (motorista, veiculo, ordem, exclusao, mensagem) ---
@@ -525,41 +505,7 @@ function abrirAdministracao() {
   acompanharExclusoes(montarListaExclusao);
 }
 
-document.getElementById('btnSalvarAdmin').addEventListener('click', () => {
-  const valor = document.getElementById('novaSenhaAdmin').value.trim();
-  if (!valor) { mensagem('Digite a nova senha administrativa antes de salvar.', true); return; }
-  db.collection('motoristas').doc('admin').set({ senha: valor })
-    .then(() => { mensagem('Senha administrativa atualizada.', false); document.getElementById('novaSenhaAdmin').value = ''; })
-    .catch(err => { mensagem('Erro ao salvar a senha administrativa.', true); console.error(err); });
-});
-
-if (sessionStorage.getItem('painel_desbloqueado') === 'sim') {
-  document.body.classList.remove('bloqueado');
-  abrirAdministracao();
-} else {
-  document.getElementById('formSenhaAdmin').addEventListener('submit', ev => {
-    ev.preventDefault();
-    const erroEl = document.getElementById('bloqueioErroAdmin');
-    if (!db) {
-      erroEl.textContent = 'Sem conexão. Confira sua internet e tente de novo.';
-      return;
-    }
-    const senhaDigitada = document.getElementById('campoSenhaAdmin').value;
-    erroEl.textContent = 'Verificando...';
-    db.collection('motoristas').doc('admin').get().then(doc => {
-      if (doc.exists && doc.data().senha === senhaDigitada) {
-        sessionStorage.setItem('painel_desbloqueado', 'sim');
-        document.body.classList.remove('bloqueado');
-        abrirAdministracao();
-      } else {
-        erroEl.textContent = 'Senha incorreta.';
-      }
-    }).catch(err => {
-      erroEl.textContent = 'Erro ao verificar a senha.';
-      console.error(err);
-    });
-  });
-}
+Acesso.exigir('admin').then(abrirAdministracao);
 
 const NOMES_MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 fetch('../manifest.json').then(r => r.json()).then(dias => {

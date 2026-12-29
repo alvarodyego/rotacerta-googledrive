@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a6b41">
+<link rel="icon" type="image/png" href="assets/icone-192.png">
+<title>Senhas e acessos - Rota Certa</title>
+<style>
+:root { --verde: #0a6b41; --texto: #17211c; --texto-2: #55625b; --borda: #dfe5e2; --erro: #c81e1e; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--texto); background: #f3f5f4; }
+body.bloqueado > *:not(.bloqueio) { display: none !important; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #7cc4a0; outline-offset: 2px; }
+header { display: flex; align-items: center; gap: 14px; background: #fff; border-bottom: 1px solid var(--borda); padding: 10px 16px; }
+header img { width: 62px; height: auto; display: block; }
+h1 { margin: 0; font-size: 1.15rem; }
+header p { margin: 2px 0 0; font-size: .8rem; color: var(--texto-2); }
+main { max-width: 860px; margin: 0 auto; padding: 16px; }
+h2 { font-size: 1.05rem; margin: 26px 0 8px; }
+.ajuda { font-size: .85rem; color: var(--texto-2); margin: 0 0 12px; }
+.cartao { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; }
+.chave { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.chave b, .pessoa b { display: block; }
+.chave small, .pessoa small { color: var(--texto-2); font-size: .82rem; }
+.pessoa { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pessoa > div:first-child { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.botoes button, .chave button, dialog button { min-height: 44px; padding: 8px 14px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; font-size: .9rem; }
+button.principal { border-color: var(--verde); background: var(--verde); color: #fff; font-weight: 600; }
+button.perigo { border-color: var(--erro); color: var(--erro); }
+button:disabled { opacity: .5; cursor: default; }
+.selo { display: inline-block; font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; margin-left: 6px; color: #fff; background: #15803d; vertical-align: middle; }
+.selo.sem { background: #a16207; } .selo.bloqueado { background: var(--erro); }
+.aviso { padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-size: .9rem; background: #e8f3ed; }
+.aviso.erro { background: #fdecec; color: var(--erro); }
+.aviso:empty { display: none; }
+dialog { width: min(440px, calc(100vw - 32px)); border: 0; border-radius: 16px; padding: 22px; color: inherit; }
+dialog::backdrop { background: rgba(0, 0, 0, .5); }
+dialog h2 { margin: 0 0 6px; }
+dialog label { display: block; font-size: .85rem; font-weight: 600; margin-top: 12px; }
+dialog input, dialog select { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding: 8px 10px; border: 1px solid #c3ccc7; border-radius: 8px; background: #fff; font-weight: 400; }
+dialog .botoes { margin-top: 16px; }
+dialog .erro { color: var(--erro); font-size: .88rem; margin: 10px 0 0; }
+dialog .erro:empty { display: none; }
+table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+td, th { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--borda); font-size: .95rem; }
+td.senha { font: 600 1.1rem ui-monospace, Consolas, monospace; letter-spacing: .06em; user-select: all; }
+.registro { font-size: .85rem; color: var(--texto-2); padding-left: 18px; }
+footer { text-align: center; padding: 16px; font-size: .9rem; }
+footer a { color: var(--verde); }
+</style>
+</head>
+<body class="bloqueado">
+<header>
+  <img src="assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas">
+  <div><h1>Senhas e acessos</h1><p>Motoristas, supervisores, analistas e administração</p></div>
+</header>
+<main>
+  <div class="aviso" id="aviso" role="status"></div>
+  <h2>O que já pede a senha individual</h2>
+  <p class="ajuda">Primeiro crie e entregue as senhas; depois ligue. Se algo der errado, é só desligar.</p>
+  <div id="chaves"></div>
+  <div class="botoes" style="margin-top:20px">
+    <button type="button" class="principal" id="novo">Novo acesso</button>
+    <button type="button" id="gerar">Criar senha para os motoristas que não têm</button>
+  </div>
+  <div id="pessoas"></div>
+  <h2>Últimas mudanças</h2>
+  <ul class="registro" id="registro"></ul>
+</main>
+<footer><a href="admin.html">Administração</a> &middot; <a href="painel.html">Painel do supervisor</a> &middot; <a href="index.html">Rotas</a></footer>
+
+<dialog id="dlgPessoa" aria-labelledby="pessoaTitulo"><form>
+  <h2 id="pessoaTitulo"></h2>
+  <label>Código (é com ele que a pessoa entra)<input name="codigo" maxlength="20" autocomplete="off" autocapitalize="characters" required></label>
+  <label>Nome<input name="nome" maxlength="60" autocomplete="off"></label>
+  <label>Perfil<select name="perfil"></select></label>
+  <p class="ajuda" id="pessoaAjuda" style="margin-top:8px"></p>
+  <p class="erro" role="alert"></p>
+  <div class="botoes"><button class="principal">Salvar</button><button type="button" data-fechar>Cancelar</button></div>
+</form></dialog>
+
+<dialog id="dlgSenha" aria-labelledby="senhaTitulo"><form>
+  <h2 id="senhaTitulo"></h2>
+  <p class="ajuda">A senha atual deixa de valer e a pessoa precisa entrar de novo.</p>
+  <label>Senha nova (deixe vazio para o sistema criar uma)<input name="senha" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+  <p class="erro" role="alert"></p>
+  <div class="botoes"><button class="principal">Trocar senha</button><button type="button" data-fechar>Cancelar</button></div>
+</form></dialog>
+
+<dialog id="dlgPronto" aria-labelledby="prontoTitulo">
+  <h2 id="prontoTitulo">Anote antes de fechar</h2>
+  <p class="ajuda">Por segurança, a senha só aparece agora. Se perder, é só trocar por outra.</p>
+  <table><thead><tr><th>Código</th><th>Senha</th></tr></thead><tbody></tbody></table>
+  <div class="botoes"><button type="button" class="principal" id="copiar">Copiar</button><button type="button" data-fechar>Já anotei, fechar</button></div>
+</dialog>
+
+<script src="acesso.js"></script>
+<script>
+const PERFIS = { adm: 'Administração', supervisor: 'Supervisor', analista: 'Analista', motorista: 'Motorista' };
+const ABRE = { adm: 'Abre tudo: rotas, painel do supervisor, tela do analista e administração.',
+  supervisor: 'Abre as rotas e o painel do supervisor (trocar motorista e placa).',
+  analista: 'Abre as rotas e a tela do analista (ajustar rotas).',
+  motorista: 'Abre só as rotas.' };
+const $ = id => document.getElementById(id);
+function el(tag, props, ...filhos) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...filhos);
+  return e;
+}
+const quando = iso => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+let dados = null;
+
+function avisar(texto, erro) {
+  $('aviso').textContent = texto;
+  $('aviso').className = 'aviso' + (erro ? ' erro' : '');
+}
+
+async function fazer(corpo) {
+  let r;
+  try {
+    r = await Acesso.pedir(corpo);
+  } catch (err) {
+    if (err.status !== 401) throw err;
+    // Passou de 12 horas: pede a senha outra vez e continua de onde parou.
+    document.querySelectorAll('dialog[open]').forEach(d => d.close());
+    await Acesso.entrarDeNovo('senhas', err.message);
+    r = await Acesso.pedir(corpo);
+  }
+  dados = r;
+  desenhar();
+  if (r.senhas) mostrarSenhas(r.senhas);
+  return r;
+}
+
+async function acao(corpo, feito) {
+  try {
+    await fazer(corpo);
+    avisar(feito);
+  } catch (err) {
+    avisar(err.status ? err.message : 'Sem conexão com o serviço de senhas. Tente de novo.', true);
+  }
+  scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function botao(texto, classe, clique) {
+  const b = el('button', { type: 'button', textContent: texto, className: classe });
+  b.addEventListener('click', clique);
+  return b;
+}
+
+function desenhar() {
+  const semSenha = dados.usuarios.filter(u => u.perfil === 'motorista' && u.ativo && !u.tem_senha);
+  const grupos = [
+    ['motorista', 'App dos motoristas', 'Ligado: a rota só abre com código e senha.', 'Desligado: a rota abre sem senha, como sempre foi.'],
+    ['gestao', 'Painel, analista e administração', 'Ligado: cada um entra com o próprio acesso. A senha antiga não abre mais.', 'Desligado: ainda vale a senha antiga, a mesma para todos.'],
+  ];
+  $('chaves').replaceChildren(...grupos.map(([grupo, nome, ligado, desligado]) => {
+    const on = dados.config[grupo];
+    return el('div', { className: 'cartao chave' },
+      el('div', {}, el('b', { textContent: nome }), el('small', { textContent: on ? ligado : desligado })),
+      botao(on ? 'Desligar' : 'Ligar', on ? 'perigo' : 'principal', () => {
+        let pergunta = on ? 'Desligar a senha individual em "' + nome + '"?' : 'Ligar a senha individual em "' + nome + '"?';
+        const faltam = grupo === 'motorista' ? semSenha
+          : dados.usuarios.filter(u => u.perfil !== 'motorista' && u.ativo && !u.tem_senha);
+        if (!on && faltam.length) pergunta += '\n\nAtenção, ainda sem senha e ficarão sem entrar: ' + faltam.map(u => u.codigo).join(', ') + '.';
+        if (confirm(pergunta)) acao({ acao: 'exigir', grupo, ligar: !on }, nome + ': senha individual ' + (on ? 'desligada.' : 'ligada.'));
+      }));
+  }));
+  $('gerar').disabled = !semSenha.length;
+
+  $('pessoas').replaceChildren(...Object.keys(PERFIS).flatMap(perfil => {
+    const lista = dados.usuarios.filter(u => u.perfil === perfil);
+    if (!lista.length) return [];
+    return [el('h2', { textContent: PERFIS[perfil] + ' (' + lista.length + ')' }), el('p', { className: 'ajuda', textContent: ABRE[perfil] }),
+      ...lista.map(cartao)];
+  }));
+  $('registro').replaceChildren(...dados.registro.map(r =>
+    el('li', { textContent: quando(r.em) + ' · ' + r.quem + ' ' + r.acao + (r.alvo && r.alvo !== r.quem ? ': ' + r.alvo : '') })));
+}
+
+function cartao(u) {
+  const [classe, situacao] = !u.ativo ? ['bloqueado', 'Bloqueado'] : u.tem_senha ? ['', 'Com senha'] : ['sem', 'Sem senha'];
+  const linha = [];
+  if (u.gestor) linha.push('gestor das senhas');
+  linha.push(u.ultimo_acesso ? 'último acesso ' + quando(u.ultimo_acesso) : 'nunca entrou');
+  if (u.aparelhos) linha.push(u.aparelhos + (u.aparelhos === 1 ? ' aparelho' : ' aparelhos'));
+  const quem = u.nome ? u.nome + ' (' + u.codigo + ')' : u.codigo;
+  const botoes = el('div', { className: 'botoes' }, botao(u.tem_senha ? 'Trocar senha' : 'Criar senha', '', () => abrirSenha(u, quem)),
+    botao('Editar', '', () => abrirPessoa(u)));
+  if (!u.gestor) {
+    botoes.append(botao(u.ativo ? 'Bloquear' : 'Liberar', u.ativo ? 'perigo' : 'principal', () => {
+      if (u.ativo && !confirm('Bloquear ' + quem + '? A pessoa sai do sistema em até 5 minutos de uso com internet.')) return;
+      acao({ acao: 'bloquear', codigo: u.codigo, ativo: !u.ativo }, quem + (u.ativo ? ' bloqueado.' : ' liberado.'));
+    }), botao('Excluir', 'perigo', () => {
+      if (confirm('Excluir o acesso de ' + quem + '? Para só impedir a entrada, use Bloquear.')) acao({ acao: 'excluir', codigo: u.codigo }, 'Acesso excluído: ' + quem + '.');
+    }));
+  }
+  return el('div', { className: 'cartao pessoa' },
+    el('div', {}, el('b', {}, quem, el('span', { className: 'selo ' + classe, textContent: situacao })), el('small', { textContent: linha.join(' · ') })), botoes);
+}
+
+// Formularios nas janelas: o erro aparece dentro da propria janela.
+function ligarForm(dlg, montar) {
+  const form = dlg.querySelector('form');
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const btn = form.querySelector('.principal'), erro = form.querySelector('.erro');
+    btn.disabled = true;
+    erro.textContent = '';
+    try {
+      const { corpo, feito } = montar(form.elements);
+      await fazer(corpo);
+      dlg.close();
+      avisar(feito);
+    } catch (err) {
+      erro.textContent = err.status ? err.message : 'Sem conexão com o serviço de senhas. Tente de novo.';
+    }
+    btn.disabled = false;
+  });
+}
+document.querySelectorAll('[data-fechar]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+
+let emEdicao = null;
+$('dlgPessoa').querySelector('select').append(...Object.entries(PERFIS).reverse().map(([v, t]) => el('option', { value: v, textContent: t })));
+function ajudaDoPerfil() {
+  const p = $('dlgPessoa').querySelector('select').value;
+  $('pessoaAjuda').textContent = ABRE[p] + (emEdicao && emEdicao.perfil !== p ? ' Ao mudar o perfil, será preciso criar outra senha.' : '');
+}
+$('dlgPessoa').querySelector('select').addEventListener('change', ajudaDoPerfil);
+function abrirPessoa(u) {
+  emEdicao = u;
+  const c = $('dlgPessoa').querySelector('form').elements;
+  $('pessoaTitulo').textContent = u ? 'Editar ' + u.codigo : 'Novo acesso';
+  c.codigo.value = u ? u.codigo : '';
+  c.codigo.readOnly = !!u;
+  c.nome.value = u ? u.nome : '';
+  c.perfil.value = u ? u.perfil : 'motorista';
+  c.perfil.disabled = !!(u && u.gestor);
+  $('dlgPessoa').querySelector('.erro').textContent = '';
+  ajudaDoPerfil();
+  $('dlgPessoa').showModal();
+}
+ligarForm($('dlgPessoa'), c => ({
+  corpo: { acao: 'salvar', novo: !emEdicao, codigo: c.codigo.value, nome: c.nome.value, perfil: c.perfil.value },
+  feito: emEdicao ? 'Alterações salvas.' : 'Acesso criado. Agora crie a senha dele.',
+}));
+
+let senhaDe = null;
+function abrirSenha(u, quem) {
+  senhaDe = u;
+  $('senhaTitulo').textContent = 'Senha de ' + quem;
+  $('dlgSenha').querySelector('input').value = '';
+  $('dlgSenha').querySelector('.erro').textContent = '';
+  $('dlgSenha').showModal();
+}
+ligarForm($('dlgSenha'), c => ({ corpo: { acao: 'senha', codigo: senhaDe.codigo, senha: c.senha.value }, feito: 'Senha de ' + senhaDe.codigo + ' trocada.' }));
+
+function mostrarSenhas(senhas) {
+  $('dlgPronto').querySelector('tbody').replaceChildren(...senhas.map(s => el('tr', {},
+    el('td', { textContent: s.nome ? s.codigo + ' · ' + s.nome : s.codigo }), el('td', { className: 'senha', textContent: s.senha }))));
+  $('copiar').textContent = 'Copiar';
+  $('copiar').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(senhas.map(s => 'Rota Certa - código ' + s.codigo + ', senha ' + s.senha).join('\n'));
+      $('copiar').textContent = 'Copiado';
+    } catch (err) { $('copiar').textContent = 'Não deu para copiar. Anote.'; }
+  };
+  $('dlgPronto').showModal();
+}
+$('dlgPronto').addEventListener('close', () => $('dlgPronto').querySelector('tbody').replaceChildren());
+
+$('novo').addEventListener('click', () => abrirPessoa(null));
+$('gerar').addEventListener('click', () => {
+  if (confirm('Criar uma senha para cada motorista que ainda não tem?')) acao({ acao: 'gerar' }, 'Senhas criadas.');
+});
+
+async function abrir() {
+  await Acesso.exigir('senhas');
+  try { await fazer({ acao: 'lista' }); } catch (err) {
+    avisar(err.status ? err.message : 'Sem conexão com o serviço de senhas. Atualize a página.', true);
+  }
+}
+
+// Link de uso unico para o gestor criar a primeira senha.
+const convite = (location.hash.match(/^#ativar=([0-9a-f]{64})$/) || [])[1];
+if (convite) {
+  history.replaceState(null, '', location.pathname);
+  Acesso.mostrar({
+    titulo: 'Crie a sua senha', texto: 'Com ela você abre este painel. Use pelo menos 8 caracteres e não repita a senha antiga.',
+    campos: [{ nome: 'senha', rotulo: 'Senha nova', senha: true, auto: 'new-password' }, { nome: 'outra', rotulo: 'Repita a senha', senha: true, auto: 'new-password' }],
+    botao: 'Criar senha e entrar',
+    enviar: async v => {
+      if (v.senha !== v.outra) throw Acesso.recusa('As duas senhas estão diferentes.');
+      const r = await Acesso.pedir({ acao: 'ativar', convite, senha: v.senha });
+      Acesso.guardar(r);
+      Acesso.fechar();
+      abrir();
+    },
+  });
+} else abrir();
+</script>
+</body>
+</html>
