@@ -1,12 +1,13 @@
 """
-Grava no SharePoint a posicao dos caminhoes que estao em rota, lida do
-rastreador (API da Infleet):
+Grava no SharePoint a posicao de todos os veiculos, lida do rastreador (API da
+Infleet):
 
   <revenda>/GERAL/LOCALIZACAO/<mmaaaa>/POSICOES <aaaa-mm-dd>.csv
 
-Uma linha por caminhao a cada execucao do robo (perto de 10 minutos), ligada ao
-romaneio e ao motorista pela PLACA dos Pedidos. Caminhao sem rota no dia nao e'
-registrado, para acompanhar a entrega e nao o uso do veiculo fora dela.
+Uma linha por veiculo a cada execucao do robo (perto de 10 minutos). O caminhao
+em rota sai ligado ao romaneio e ao motorista pela PLACA dos Pedidos; o veiculo
+sem rota sai com DataRota, Romaneio e Motorista vazios (pedido da empresa em
+29/12/2026: a gestao acompanha a frota inteira).
 
 Posicao de caminhao e' dado sensivel: vai so' para a biblioteca restrita, nunca
 para docs/, para o Firestore ou para o log, que sao publicos.
@@ -99,12 +100,10 @@ def rota_em_andamento(textos: list[str], hoje: date,
     return None, {}
 
 
-def montar_linhas(dia: date, cargas: dict[str, list[Carga]], posicoes: dict[str, dict], hoje: date) -> list[dict]:
+def montar_linhas(dia: date | None, cargas: dict[str, list[Carga]], posicoes: dict[str, dict], hoje: date) -> list[dict]:
     linhas = []
-    for placa, lista in sorted(cargas.items()):
-        p = posicoes.get(placa)
-        if not p:
-            continue
+    for placa, p in sorted(posicoes.items()):
+        lista = cargas.get(placa, [])
         quando = datetime.fromisoformat(p["fixTime"].replace("Z", "+00:00"))
         if quando.tzinfo is None:
             quando = quando.replace(tzinfo=timezone.utc)
@@ -113,7 +112,7 @@ def montar_linhas(dia: date, cargas: dict[str, list[Carga]], posicoes: dict[str,
             continue  # rastreador sem sinal: a posicao e' de outro dia
         lat, lon = float(p["latitude"]), float(p["longitude"])
         linhas.append(dict(zip(COLUNAS, (
-            dia.isoformat(), REVENDA, " / ".join(c.romaneio for c in lista), placa,
+            dia.isoformat() if lista else "", REVENDA if lista else "", " / ".join(c.romaneio for c in lista), placa,
             " / ".join(dict.fromkeys(c.motorista for c in lista if c.motorista)),
             f"{quando:%Y-%m-%d %H:%M:%S}", f"{lat:.6f}", f"{lon:.6f}", str(round(float(p.get("speed") or 0))),
             {True: "Ligada", False: "Desligada"}.get(p.get("ignition"), ""),
@@ -154,9 +153,6 @@ def main() -> None:
             except ArquivoNaoEncontrado:
                 continue
         dia, cargas = rota_em_andamento(textos, hoje, ler_trocas(hoje - timedelta(days=DIAS_ROTA)))
-        if dia is None:
-            print("Nenhuma rota em andamento.")
-            return
         linhas = montar_linhas(dia, cargas, ler_posicoes(chave), hoje)
         novas = 0
         if linhas:
@@ -170,7 +166,7 @@ def main() -> None:
                 gravar_na_biblioteca(token, biblioteca, destino, conteudo)
     except (SharePointError, PedidosError, InfleetError) as exc:
         sys.exit(f"NAO DEU CERTO: {exc}")
-    print(f"Localizacao: {len(cargas)} caminhoes em rota, {len(linhas)} com posicao de hoje, {novas} nova(s)")
+    print(f"Localizacao: {len(cargas)} caminhoes em rota, {len(linhas)} veiculos com posicao de hoje, {novas} nova(s)")
 
 
 if __name__ == "__main__":
