@@ -161,6 +161,15 @@ posição". Essa posição fica **só na tela do aparelho**: nunca grave no
 Firestore nem no site, que são abertos. O registro único feito ao abrir a rota
 (`registrarLocalizacao`) já existia e não mudou.
 
+## Troca de motorista e placa no painel do supervisor
+
+O botão "Trocar motorista ou placa" de cada rota grava só esses dois campos no
+Firestore (`ajustes_rotas`). A lista e a rota do motorista mudam na hora. Na
+execução seguinte, o robô (`trocas_de_rota.py`) leva a troca para as colunas
+Motorista e Placa dos arquivos ENTREGAS e POSICOES no SharePoint. O arquivo de
+Pedidos não muda, porque vem do ERP. A regra das placas (`EmRota`) continua
+valendo pela placa original.
+
 ## Caminhão ao vivo para o supervisor
 
 O painel do supervisor e a rota aberta mostram o caminhão pelo rastreador, a

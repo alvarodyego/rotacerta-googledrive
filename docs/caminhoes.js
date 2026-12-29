@@ -110,6 +110,7 @@
       (desde ? ' há ' + (v.desdeMais ? 'mais de ' : '') + tempo(Math.max(0, Math.round((Date.now() - desde) / 60000))) : '') + (v.lig ? ', motor ligado' : '')];
   }
 
+  let pedidas = new Set();  // placas da ultima consulta
   let posicoes = null, falhou = false, camada = null, mapaDaCamada = null;
   const mapaAtual = () => noPainel ? mapaGeralInstancia : (window.mapaDaRota || {}).mapa;
 
@@ -133,7 +134,7 @@
       linha.append(criar('b', c.placa), ' · ' + c.motoristas.join(' / '));
       if (!v) {
         linha.disabled = true;
-        linha.append(criar('small', 'Este caminhão não tem posição no rastreador.'));
+        linha.append(criar('small', pedidas.has(k) ? 'Esta placa não tem posição no rastreador.' : 'Buscando a posição...'));
       } else {
         const [classe, texto] = situacao(v, c.paradas);
         linha.classList.add(classe);
@@ -160,6 +161,7 @@
       itens.push(linha);
     });
     caixa.replaceChildren(...itens);
+    if ([...caminhoes().keys()].some(k => !pedidas.has(k))) buscar();  // placa trocada no painel
   }
 
   let ocupado = false, relogio = null;
@@ -167,10 +169,11 @@
     if (ocupado || !chave || document.hidden) return;
     ocupado = true;
     try {
+      pedidas = new Set(caminhoes().keys());
       const r = await fetch(PONTE, {
         method: 'POST', credentials: 'omit', signal: AbortSignal.timeout(18000),
         headers: { 'Content-Type': 'application/json', 'x-chave': chave },
-        body: JSON.stringify({ placas: [...caminhoes().keys()] })
+        body: JSON.stringify({ placas: [...pedidas] })
       });
       if (r.status === 401) {
         chave = '';

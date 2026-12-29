@@ -17,6 +17,7 @@ empresa, por exemplo, alem do que ja constava no relatorio original).
 """
 from __future__ import annotations
 
+import html
 import json
 import os
 import re
@@ -184,6 +185,19 @@ main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(au
 .painel-linha.status-fechado .p-status { color: var(--fechado); }
 .painel-linha.status-pendente .p-status { color: var(--pendente); font-weight: 400; }
 .btn-aviso { min-height: 34px; padding: 4px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; font-size: 0.78rem; white-space: nowrap; }
+.btn-troca { min-height: 40px; margin: 0 0 10px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--verde); background: #fff; color: var(--verde); font-size: 0.85rem; font-weight: 600; }
+.troca { width: min(420px, calc(100vw - 32px)); border: 0; border-radius: 14px; padding: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.troca::backdrop { background: rgba(0,0,0,.45); }
+.troca h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.troca p { margin: 0 0 10px; font-size: 0.85rem; color: var(--texto-2); }
+.troca label { display: block; margin: 8px 0 4px; font-size: 0.85rem; font-weight: 600; }
+.troca input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 8px 12px; border: 1px solid #c3ccc7; border-radius: 10px; font-size: 1rem; }
+.troca .troca-erro { margin: 10px 0 0; color: #c81e1e; font-weight: 600; }
+.troca .troca-erro:empty { display: none; }
+.troca-botoes { display: grid; gap: 8px; margin-top: 14px; }
+.troca-botoes button { min-height: 46px; border-radius: 10px; border: 1px solid #c3ccc7; background: #fff; font-size: 0.95rem; }
+.troca-botoes .troca-salvar { border: 0; background: var(--verde); color: #fff; font-weight: 600; }
+.troca-botoes button:disabled { opacity: .6; }
 .btn-aviso:hover { border-color: var(--aviso); color: var(--aviso); }
 .painel-atualizado { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 8px; }
 
@@ -271,11 +285,11 @@ def _raiz_rel(hoje_rel: str) -> str:
     return hoje_rel[: hoje_rel.rfind("/") + 1]
 
 
-def _item_lista(slug: str, rotulo: str, paradas: int | str, km: str) -> str:
+def _item_lista(slug: str, rotulo: str, paradas: int | str, km: str, rota: str = "") -> str:
     placa, _, motorista = rotulo.partition(" - ")
     return (
-        f'<li data-pagina="{slug}"><a href="rotas/{slug}.html"><span class="placa">{placa}</span>'
-        f'<span class="nome">{motorista or placa}<small>{paradas} parada{"" if int(paradas) == 1 else "s"} &middot; {km} km</small></span></a></li>'
+        f'<li data-pagina="{slug}" data-rota="{html.escape(rota)}"><a href="rotas/{slug}.html"><span class="placa">{placa}</span>'
+        f'<span class="nome"><span class="quem">{motorista or placa}</span><small>{paradas} parada{"" if int(paradas) == 1 else "s"} &middot; {km} km</small></span></a></li>'
     )
 
 
@@ -327,6 +341,8 @@ const NUMERO_MOTORISTA = {numero_motorista_json};
 const ROTA_ID = {rota_id_json};
 const PAGINA = {pagina_json};
 const VEICULO_ORIGINAL = {veiculo_json};
+// Mudam com a troca feita no painel do supervisor (aplicarTroca).
+let rotuloAtual = ROTULO_ROTA, motoristaAtual = NUMERO_MOTORISTA, veiculoAtual = VEICULO_ORIGINAL;
 
 // Status de entrega marcado pelo motorista (Entregue / Devolucao / Voltar
 // depois-Fechado). Fica salvo em 2 lugares: localStorage (instantaneo,
@@ -393,7 +409,7 @@ function registrarLocalizacao() {{
   try {{
     navigator.geolocation.getCurrentPosition(function(pos) {{
       try {{
-        const chave = String(NUMERO_MOTORISTA || ROTA_ID);
+        const chave = String(motoristaAtual || ROTA_ID);
         const ref = db.collection('{firestore_colecao_localizacao}').doc(chave);
         const lat = pos.coords.latitude, lon = pos.coords.longitude, precisao = pos.coords.accuracy;
         const aparelho = String(navigator.userAgent || '').slice(0, 200);
@@ -405,9 +421,9 @@ function registrarLocalizacao() {{
             tx.set(ref, {{
               data: DATA_ISO,
               rota_id: ROTA_ID,
-              rotulo: ROTULO_ROTA,
-              numero_motorista: NUMERO_MOTORISTA,
-              veiculo: VEICULO_ORIGINAL,
+              rotulo: rotuloAtual,
+              numero_motorista: motoristaAtual,
+              veiculo: veiculoAtual,
               lat: lat,
               lon: lon,
               precisao_m: precisao,
@@ -439,7 +455,7 @@ function salvarStatusRemoto(p, status) {{
   if (status) {{
     ref.set({{
       data: DATA_ISO,
-      rotulo: ROTULO_ROTA,
+      rotulo: rotuloAtual,
       codigo: p.codigo,
       cliente: p.cliente,
       seq: p.seq,
@@ -520,7 +536,7 @@ function montarAvisoVendedor(li, p) {{
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\\n' +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\\n' : '') +
-        'Rota: ' + ROTULO_ROTA + ', ' + DATA_ISO.split('-').reverse().join('/');
+        'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);
       localStorage.setItem(chave, situacao);
       setTimeout(pintar, 500);
@@ -665,17 +681,25 @@ dispatchEvent(new Event('mapa-pronto'));
 // Antes de montar a pagina, busca se ha algum ajuste manual salvo pelo
 // administrador pra essa rota+dia (troca de motorista/veiculo, ordem ou
 // paradas removidas). Se houver, ele manda.
+function aplicarTroca(ajuste) {{
+  motoristaAtual = (ajuste && ajuste.motorista_numero) || NUMERO_MOTORISTA;
+  veiculoAtual = (ajuste && ajuste.veiculo) || VEICULO_ORIGINAL;
+  rotuloAtual = (veiculoAtual || 'Veiculo') + (motoristaAtual ? ' - Motorista ' + motoristaAtual : ' - Sem motorista definido');
+  document.title = rotuloAtual + ' - Rota de entrega';
+  const h1 = document.querySelector('header h1');
+  if (h1) h1.textContent = rotuloAtual;
+}}
+
+// Mudou algo que o motorista ve (nao conta um ajuste desfeito).
+function temAjuste(ajuste) {{
+  return !!ajuste && !!(ajuste.motorista_numero || ajuste.veiculo || (ajuste.removidos || []).length ||
+    (ajuste.ordem || []).length || Object.values(ajuste.mensagens || {{}}).some(Boolean));
+}}
+
 function iniciarComAjuste(ajuste) {{
   paradasEfetivas = aplicarAjustePartadas(PARADAS, ajuste);
-  const numeroEfetivo = (ajuste && ajuste.motorista_numero) || NUMERO_MOTORISTA;
-  const placaEfetiva = (ajuste && ajuste.veiculo) || VEICULO_ORIGINAL;
-  if (ajuste) {{
-    const rotuloEfetivo = numeroEfetivo
-      ? (placaEfetiva || 'Veiculo') + ' - Motorista ' + numeroEfetivo
-      : (placaEfetiva || 'Veiculo') + ' - Sem motorista definido';
-    document.title = rotuloEfetivo + ' - Rota de entrega';
-    const h1 = document.querySelector('header h1');
-    if (h1) h1.textContent = rotuloEfetivo;
+  if (temAjuste(ajuste)) {{
+    aplicarTroca(ajuste);
     const avisoEl = document.getElementById('avisoAjuste');
     if (avisoEl) {{
       avisoEl.className = 'aviso-ajuste';
@@ -714,7 +738,8 @@ if (db) {{
     excluida = !!(exclusao && exclusao.exists);
     if (excluida) mostrarRotaExcluida();
     else if (!aberta) iniciarComAjuste(dados);
-    else if (dados) {{
+    else if (temAjuste(dados)) {{
+      aplicarTroca(dados);
       const avisoEl = document.getElementById('avisoAjuste');
       avisoEl.className = 'aviso-ajuste';
       avisoEl.innerHTML = '<b>O administrativo ajustou esta rota.</b> <a href="">Toque aqui para ver a ordem certa.</a>';
@@ -728,6 +753,16 @@ if (db) {{
     refExclusao.onSnapshot(doc => {{
       if (!doc.metadata.fromCache && doc.exists !== excluida) window.location.reload();
     }}, err => console.error('Falha ao acompanhar exclusao:', err));
+    // Troca de motorista ou de placa com a pagina aberta: o titulo muda na hora.
+    db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + ROTA_ID).onSnapshot(doc => {{
+      if (excluida || doc.metadata.fromCache) return;
+      const antes = rotuloAtual;
+      aplicarTroca(doc.exists ? doc.data() : null);
+      if (rotuloAtual === antes) return;
+      const avisoEl = document.getElementById('avisoAjuste');
+      avisoEl.className = 'aviso-ajuste';
+      avisoEl.textContent = 'O supervisor mudou esta rota para ' + rotuloAtual + '.';
+    }}, err => console.error('Falha ao acompanhar a troca:', err));
   }});
 }} else {{
   iniciarComAjuste(null);
@@ -1062,9 +1097,23 @@ try {{
   firebase.firestore().collection('{firestore_colecao_ajustes}').where('data', '==', '{data_atual_iso}')
     .onSnapshot(snapshot => {{
       const excluidas = new Set();
-      snapshot.forEach(doc => {{ if (doc.data().excluida) excluidas.add(doc.data().pagina); }});
+      const trocas = new Map();
+      snapshot.forEach(doc => {{
+        const d = doc.data();
+        if (d.excluida) excluidas.add(d.pagina);
+        else trocas.set(d.rota_id, d);
+      }});
       let visiveis = 0;
       document.querySelectorAll('.lista-rotas li').forEach(li => {{
+        // Troca de motorista ou de placa feita no painel do supervisor.
+        const placaEl = li.querySelector('.placa'), quemEl = li.querySelector('.quem');
+        if (placaEl && quemEl) {{
+          const troca = trocas.get(li.dataset.rota) || {{}};
+          placaEl.dataset.original = placaEl.dataset.original || placaEl.textContent;
+          quemEl.dataset.original = quemEl.dataset.original || quemEl.textContent;
+          placaEl.textContent = troca.veiculo || placaEl.dataset.original;
+          quemEl.textContent = troca.motorista_numero ? 'Motorista ' + troca.motorista_numero : quemEl.dataset.original;
+        }}
         const fora = excluidas.has(li.dataset.pagina);
         li.style.display = fora ? 'none' : '';
         if (!fora) visiveis++;
@@ -1108,6 +1157,23 @@ _PAINEL_TEMPLATE = """<!doctype html>
   </div>
 </header>
 """ + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + """<main id="painel"></main>
+<dialog class="troca" id="dialogoTroca" aria-labelledby="trocaTitulo">
+  <form id="formTroca">
+    <h2 id="trocaTitulo">Trocar motorista ou placa</h2>
+    <p id="trocaOriginal"></p>
+    <label for="trocaMotorista">Motorista (número)</label>
+    <input id="trocaMotorista" inputmode="numeric" maxlength="4" autocomplete="off" list="listaMotoristas">
+    <label for="trocaPlaca">Placa</label>
+    <input id="trocaPlaca" maxlength="8" autocomplete="off" autocapitalize="characters" list="listaPlacas">
+    <datalist id="listaMotoristas"></datalist><datalist id="listaPlacas"></datalist>
+    <p class="troca-erro" id="trocaErro" role="alert"></p>
+    <div class="troca-botoes">
+      <button type="submit" class="troca-salvar">Salvar troca</button>
+      <button type="button" id="trocaDesfazer">Voltar ao original</button>
+      <button type="button" id="trocaCancelar">Cancelar</button>
+    </div>
+  </form>
+</dialog>
 <div class="painel-atualizado" id="statusConexao">Conectando ao painel em tempo real...</div>
 <footer><a href="admin.html">Administração (excluir e recolocar rotas)</a> &middot; <a href="index.html">Ver lista de rotas</a><div class="marca">{marca}</div></footer>
 
@@ -1221,6 +1287,7 @@ function renderizar() {{
     card.dataset.rotaId = rota.id;
     card.innerHTML =
       '<h2>' + escaparHtml(rotuloComAjuste(rota, ajuste)) + (ajuste ? ' <span class="tag-ajustada">ajustada</span>' : '') + '</h2>' +
+      '<button type="button" class="btn-troca" data-rota="' + escaparHtml(rota.id) + '">Trocar motorista ou placa</button>' +
       '<div class="painel-contagem">' +
         '<span class="c-entregue"><b>' + contagem.entregue + '</b>Entregues</span>' +
         '<span class="c-devolucao"><b>' + contagem.devolucao + '</b>Devoluções</span>' +
@@ -1231,6 +1298,11 @@ function renderizar() {{
     painelEl.appendChild(card);
   }});
   aplicarFiltroMotorista(motoristaFiltroAtual());
+  // O filtro mostra o motorista e a placa depois da troca.
+  document.querySelectorAll('#seletorMotorista option').forEach(opt => {{
+    const rota = ROTAS.find(r => r.id === opt.value);
+    if (rota) opt.textContent = rotuloComAjuste(rota, ultimosAjustes[rota.id] || null);
+  }});
 }}
 
 // Esconde/mostra os cards de rota que nao batem com o motorista escolhido
@@ -1277,6 +1349,71 @@ painelEl.addEventListener('click', ev => {{
   }});
 }});
 
+// Troca de motorista ou de placa. Grava so' esses dois campos (merge), para
+// nao apagar ordem, avisos ou paradas retiradas na administracao. O app do
+// motorista le daqui na hora; o robo leva para o SharePoint (trocas_de_rota.py).
+const dialogoTroca = document.getElementById('dialogoTroca');
+const trocaMotoristaEl = document.getElementById('trocaMotorista');
+const trocaPlacaEl = document.getElementById('trocaPlaca');
+const trocaErroEl = document.getElementById('trocaErro');
+let rotaEmTroca = null;
+
+function placaPadrao(texto) {{
+  const limpa = texto.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return /^[A-Z]{{3}}[0-9][A-Z0-9][0-9]{{2}}$/.test(limpa) ? limpa.slice(0, 3) + '-' + limpa.slice(3) : '';
+}}
+
+painelEl.addEventListener('click', ev => {{
+  const btn = ev.target.closest('.btn-troca');
+  if (!btn) return;
+  rotaEmTroca = ROTAS.find(r => r.id === btn.dataset.rota);
+  const ajuste = ultimosAjustes[rotaEmTroca.id] || {{}};
+  document.getElementById('trocaOriginal').textContent = 'Nos Pedidos: ' + rotaEmTroca.rotulo + '.';
+  trocaMotoristaEl.value = ajuste.motorista_numero || rotaEmTroca.motorista_numero || '';
+  trocaPlacaEl.value = ajuste.veiculo || rotaEmTroca.veiculo || '';
+  document.getElementById('trocaDesfazer').hidden = !(ajuste.motorista_numero || ajuste.veiculo);
+  trocaErroEl.textContent = '';
+  dialogoTroca.showModal();
+}});
+
+function gravarTroca(motorista, placa) {{
+  if (!db) {{ trocaErroEl.textContent = 'Sem conexão. Confira sua internet e tente de novo.'; return; }}
+  const botoes = dialogoTroca.querySelectorAll('button');
+  botoes.forEach(b => {{ b.disabled = true; }});
+  trocaErroEl.textContent = '';
+  // Sem internet o banco guarda e nao responde: avisa em vez de travar a tela.
+  const semResposta = new Promise((ok, falha) => setTimeout(() => falha(new Error('sem resposta')), 12000));
+  Promise.race([semResposta, db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + rotaEmTroca.id).set({{
+    data: DATA_ISO,
+    rota_id: rotaEmTroca.id,
+    motorista_numero: motorista,
+    veiculo: placa,
+    atualizado_em: firebase.firestore.FieldValue.serverTimestamp()
+  }}, {{ merge: true }})]).then(() => dialogoTroca.close()).catch(err => {{
+    trocaErroEl.textContent = 'Não foi possível confirmar a troca. Confira sua internet e veja no painel se ela aparece antes de tentar de novo.';
+    console.error(err);
+  }}).finally(() => botoes.forEach(b => {{ b.disabled = false; }}));
+}}
+
+document.getElementById('formTroca').addEventListener('submit', ev => {{
+  ev.preventDefault();
+  const motorista = trocaMotoristaEl.value.trim().replace(/^0+/, '');
+  const placa = placaPadrao(trocaPlacaEl.value);
+  if (!/^[0-9]{{1,4}}$/.test(motorista)) {{ trocaErroEl.textContent = 'Digite o número do motorista, por exemplo 723.'; trocaMotoristaEl.focus(); return; }}
+  if (!placa) {{ trocaErroEl.textContent = 'Confira a placa. Ela tem 3 letras e 4 caracteres, por exemplo RMB-6G37.'; trocaPlacaEl.focus(); return; }}
+  // Igual ao original nao e' troca: volta a valer o que vier dos Pedidos.
+  gravarTroca(motorista === rotaEmTroca.motorista_numero ? null : motorista, placa === rotaEmTroca.veiculo ? null : placa);
+}});
+document.getElementById('trocaDesfazer').addEventListener('click', () => gravarTroca(null, null));
+document.getElementById('trocaCancelar').addEventListener('click', () => dialogoTroca.close());
+
+function preencherOpcoes(id, valores) {{
+  document.getElementById(id).append(...[...new Set(valores)].sort().map(v => new Option(v, v)));
+}}
+preencherOpcoes('listaPlacas', ROTAS.map(r => r.veiculo).filter(Boolean));
+preencherOpcoes('listaMotoristas', ROTAS.map(r => r.motorista_numero).filter(Boolean)
+  .concat(Array.from({{ length: {numero_max} - {numero_min} + 1 }}, (_, i) => String({numero_min} + i))));
+
 popularFiltroMotorista(ROTAS);
 
 // Ja renderiza a lista completa (todos "pendente") antes mesmo do Firestore
@@ -1308,7 +1445,7 @@ if (db) {{
       snapshot.forEach(doc => {{
         const d = doc.data();
         if (d.excluida) paginasExcluidas.add(d.pagina);
-        else ultimosAjustes[d.rota_id] = d;
+        else if (d.motorista_numero || d.veiculo || d.ordem || d.removidos || Object.values(d.mensagens || {{}}).some(Boolean)) ultimosAjustes[d.rota_id] = d;
       }});
       renderizar();
       atualizarMapaGeral();
@@ -1494,7 +1631,12 @@ function carregarAjustes() {{
     db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + rota.id).get().then(doc => {{
       if (!doc.exists) return;
       const d = doc.data();
-      if (d.motorista_numero) document.getElementById('ajusteMotorista-' + rota.id).value = d.motorista_numero;
+      if (d.motorista_numero) {{
+        // O painel aceita numeros fora da lista (799, por exemplo).
+        const sel = document.getElementById('ajusteMotorista-' + rota.id);
+        if (![...sel.options].some(o => o.value === d.motorista_numero)) sel.add(new Option(d.motorista_numero, d.motorista_numero));
+        sel.value = d.motorista_numero;
+      }}
       if (d.veiculo) document.getElementById('ajusteVeiculo-' + rota.id).value = d.veiculo;
       const removidos = new Set(d.removidos || []);
       const posicao = new Map((d.ordem || []).map((c, i) => [c, i]));
@@ -1975,6 +2117,8 @@ def gerar_painel(
     caminho relativo que _gerar_paginas ja usa pro filtro de data."""
     html_painel = _PAINEL_TEMPLATE.format(
         estilo=_ESTILO,
+        numero_min=NUMERO_MOTORISTA_MIN,
+        numero_max=NUMERO_MOTORISTA_MAX,
         icones=_icones(_raiz_rel(hoje_rel), instalavel=False),
         raiz_rel=_raiz_rel(hoje_rel),
         marca=MARCA,
@@ -2146,7 +2290,7 @@ def _gerar_paginas(
         arquivos_gerados.append(os.path.join("rotas", f"{slug}.html"))
 
         itens_index.append(
-            _item_lista(slug, rotulo, len(paradas), f"{resultado.distancia_total_otimizada_km:.1f}")
+            _item_lista(slug, rotulo, len(paradas), f"{resultado.distancia_total_otimizada_km:.1f}", rota)
         )
 
     link_painel_index = (
