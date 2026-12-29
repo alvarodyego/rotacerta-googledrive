@@ -73,6 +73,20 @@ jobs:
           SP_LISTA_CONFIRMACOES: ${{ secrets.SP_LISTA_CONFIRMACOES }}
         run: python enviar_confirmacoes.py
 
+      # Desligado enquanto nao houver os Secrets do WhatsApp. Le o que a etapa
+      # anterior gravou.
+      - name: Avisar os vendedores pelo WhatsApp
+        if: always() && inputs.origem != 'google-drive'
+        env:
+          MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+          SP_SITE_ID: ${{ secrets.SP_SITE_ID }}
+          SP_LISTA_CONFIRMACOES: ${{ secrets.SP_LISTA_CONFIRMACOES }}
+          WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          WHATSAPP_NUMERO_ID: ${{ secrets.WHATSAPP_NUMERO_ID }}
+          WHATSAPP_SITUACOES: ${{ vars.WHATSAPP_SITUACOES }}
+        run: python avisar_vendedores.py
+
       # Reserva: so' roda se escolhida a' mao em "Run workflow".
       - name: Rodar o vigia do Google Drive (reserva)
         if: inputs.origem == 'google-drive'
