@@ -1,0 +1,81 @@
+import base64
+import json
+import os
+import tempfile
+import unittest
+from unittest import mock
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+import receber_fotos as rf
+from sharepoint_client import ArquivoNaoEncontrado, SharePointError
+
+JPEG = b"\xff\xd8\xff\xe0foto"
+DADOS = {"codigo": "00010001", "cliente": "BAR DO ZÉ / ../ME", "dia": "2026-12-29", "tirada_em": "2026-12-29T18:41:05.123Z"}
+
+
+def cifrar(publica, dados=DADOS, jpeg=JPEG):
+    segredo, iv = AESGCM.generate_key(256), os.urandom(12)
+    texto = json.dumps(dados).encode()
+    partes = {"segredo": publica.encrypt(segredo, rf.OAEP), "iv": iv,
+              "conteudo": AESGCM(segredo).encrypt(iv, len(texto).to_bytes(4, "big") + texto + jpeg, None)}
+    return {k: {"bytesValue": base64.b64encode(v).decode()} for k, v in partes.items()}
+
+
+class TestFotos(unittest.TestCase):
+    """SharePoint e Firestore de mentira, na memoria."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.chave = rf.rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        cls.publica = cls.chave.public_key()
+
+    def test_nome_e_conteudo(self):
+        caminho, jpeg = rf.abrir_foto(self.chave, cifrar(self.publica))
+        self.assertEqual(caminho, "3674/GERAL/FOTOS/122026/2026-12-29 15h41m05 00010001 BAR DO ZÉ ME.jpg")
+        self.assertEqual(jpeg, JPEG)
+
+    def test_recusa_o_que_nao_e_foto(self):
+        outra = rf.rsa.generate_private_key(public_exponent=65537, key_size=2048).public_key()
+        for campos in ({}, {"segredo": {"stringValue": "x"}}, cifrar(outra), cifrar(self.publica, jpeg=b"<html>"),
+                       cifrar(self.publica, {**DADOS, "codigo": "../1"}), cifrar(self.publica, {**DADOS, "dia": "x"}),
+                       cifrar(self.publica, []), cifrar(self.publica, {**DADOS, "tirada_em": 5})):
+            with self.assertRaises(ValueError):
+                rf.abrir_foto(self.chave, campos)
+
+    def test_execucao(self):
+        gravados, banco = {}, []
+        falhar = [False]
+
+        def ler(t, b, caminho):
+            if caminho not in gravados:
+                raise ArquivoNaoEncontrado()
+            return gravados[caminho]
+
+        def gravar(t, b, caminho, conteudo):
+            if falhar[0]:
+                raise SharePointError("fora do ar")
+            gravados[caminho] = conteudo
+
+        with tempfile.TemporaryDirectory() as d, mock.patch("builtins.print"), \
+                mock.patch.dict("os.environ", SP_LISTA_CONFIRMACOES="x"), mock.patch.multiple(
+                    rf, CHAVE_PUBLICA=os.path.join(d, "c.json"), obter_token=lambda: "t", ler_da_biblioteca=ler,
+                    gravar_na_biblioteca=gravar, buscar_fotos=lambda: banco[:rf.POR_VEZ], apagar=banco.remove):
+            rf.main()
+            with open(rf.CHAVE_PUBLICA) as f:
+                primeira = f.read()
+            publica = rf.serialization.load_der_public_key(base64.b64decode(json.loads(primeira)["chave"]))
+            banco += [{"name": "a", "fields": cifrar(publica)}, {"name": "b", "fields": {}}]
+            falhar[0] = True
+            with self.assertRaises(SystemExit):
+                rf.main()
+            self.assertEqual(len(banco), 2)  # nada se perde se o SharePoint falhar
+            falhar[0] = False
+            rf.main()
+            self.assertEqual((banco, len(gravados)), ([], 2))
+            with open(rf.CHAVE_PUBLICA) as f:
+                self.assertEqual(f.read(), primeira)  # a chave nao muda
+
+
+if __name__ == "__main__":
+    unittest.main()

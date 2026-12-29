@@ -47,3 +47,12 @@ html .pesquisa-achados span, html .pesquisa-achados small { display: block; marg
 html .pesquisa-achados small { color: #0a6b41; font-weight: 600; }
 html .parada { scroll-margin-top: 90px; }
 html .parada.destaque { border-color: #0a6b41; box-shadow: 0 0 0 3px #7cc4a0; }
+
+/* foto do local, so' com "Voltar depois / Fechado" marcado */
+html .foto-local { display: none; }
+html .parada.status-fechado .foto-local { display: block; margin-top: 8px; }
+html .btn-foto { width: 100%; min-height: 46px; padding: 8px 12px; border: 0; border-radius: 8px; background: #a16207; color: #fff; font-size: 0.95rem; font-weight: 600; }
+html .btn-foto:disabled { opacity: .6; }
+html .foto-aviso { margin: 6px 0 0; font-size: 0.85rem; color: #55625b; }
+html .foto-aviso:empty { display: none; }
+html .foto-aviso.erro { color: #c81e1e; font-weight: 600; }
