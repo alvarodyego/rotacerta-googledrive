@@ -296,7 +296,7 @@ _ROTA_TEMPLATE = """<!doctype html>
   <a class="topo-logo" href="{raiz_rel}index.html"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>{rotulo}</h1>
-    <div class="sub">Atualizado em {gerado_em}</div>
+    <div class="sub">Rota de {data_atual_br} &middot; Atualizado em {gerado_em}</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -337,6 +337,12 @@ const VEICULO_ORIGINAL = {veiculo_json};
 const CORES_STATUS = {{ '': '#334155', entregue: '#15803d', devolucao: '#c81e1e', fechado: '#a16207' }};
 
 let paradasEfetivas = PARADAS;
+
+// Nomes vem do cadastro e os avisos do Firestore, onde qualquer um pode
+// escrever: nunca colocar no HTML sem escapar.
+function escaparHtml(texto) {{
+  return String(texto).replace(/[&<>"']/g, c => ({{'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}})[c]);
+}}
 
 // Aplica um ajuste manual (feito pelo administrador) por cima da lista de
 // paradas original: oculta as removidas, reordena pela posicao escolhida
@@ -576,14 +582,14 @@ paradasEfetivas.forEach(p => {{
   const proximaTxt = (p.dist_proxima_km === null) ? 'última parada'
     : ('próxima: ' + p.dist_proxima_km.toFixed(2) + ' km');
   const mapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon;
-  const mensagemHtml = p.mensagem ? '<div class="mensagem-admin">Aviso: ' + p.mensagem + '</div>' : '';
+  const mensagemHtml = p.mensagem ? '<div class="mensagem-admin">Aviso: ' + escaparHtml(p.mensagem) + '</div>' : '';
   const vendedorHtml = Object.keys(p.vendedores || {{}})
     .map(v => '<span class="vendedor">Vend. ' + v + '</span> ').join('');
   li.innerHTML =
     '<div class="num">' + p.seq + '</div>' +
     '<div class="info">' +
-      '<div class="topo"><div class="cliente">' + vendedorHtml + p.cliente + '</div><div class="telefones"></div></div>' +
-      '<div class="endereco">' + p.endereco + '</div>' +
+      '<div class="topo"><div class="cliente">' + vendedorHtml + escaparHtml(p.cliente) + '</div><div class="telefones"></div></div>' +
+      '<div class="endereco">' + escaparHtml(p.endereco) + '</div>' +
       '<div class="codigo">Pedido ' + String(p.pedido).split(' / ').map(n => parseInt(n, 10)).join(' e ') + ' &middot; ' + p.codigo + '</div>' +
       '<div class="meta">' + chegadaTxt + ' &middot; ' + proximaTxt + '</div>' +
       mensagemHtml +
@@ -601,7 +607,7 @@ paradasEfetivas.forEach(p => {{
   pontos.push([p.lat, p.lon]);
   const statusInicial = lerStatus(p.codigo);
   const marker = L.marker([p.lat, p.lon], {{ icon: iconeNumerado(p.seq, CORES_STATUS[statusInicial]) }})
-    .bindPopup('<b>' + p.seq + '. ' + p.codigo + ' - ' + p.cliente + '</b><br>' + p.endereco)
+    .bindPopup('<b>' + p.seq + '. ' + p.codigo + ' - ' + escaparHtml(p.cliente) + '</b><br>' + escaparHtml(p.endereco))
     .addTo(mapa);
   aplicarStatus(li, statusInicial, marker, p.seq, !!p.mensagem);
   referencias[p.codigo] = {{ li, marker, mensagem: !!p.mensagem }};
@@ -918,13 +924,13 @@ function construirMapaGeral(grupos) {{
     const cor = corMotorista(i);
     const item = document.createElement('div');
     item.className = 'legenda-item';
-    item.innerHTML = '<span class="legenda-cor" style="background:' + cor + '"></span>' + grupo.rotulo;
+    item.innerHTML = '<span class="legenda-cor" style="background:' + cor + '"></span>' + escaparHtml(grupo.rotulo);
     legendaEl.appendChild(item);
     grupo.paradas.forEach(p => {{
       pontos.push([p.lat, p.lon]);
       L.circleMarker([p.lat, p.lon], {{
         radius: 7, color: '#fff', weight: 1.5, fillColor: cor, fillOpacity: 0.9
-      }}).bindPopup('<b>' + grupo.rotulo + '</b><br>' + p.seq + '. ' + p.cliente).addTo(mapa);
+      }}).bindPopup('<b>' + escaparHtml(grupo.rotulo) + '</b><br>' + p.seq + '. ' + escaparHtml(p.cliente)).addTo(mapa);
     }});
   }});
 
@@ -1200,7 +1206,7 @@ function renderizar() {{
       const status = ultimoStatus[p.codigo] || '';
       contagem[status || 'pendente']++;
       return '<div class="painel-linha status-' + (status || 'pendente') + '">' +
-        '<span class="p-seq">' + p.seq + '. ' + p.cliente + (p.mensagem ? ' <span class="tag-mensagem">aviso</span>' : '') + '</span>' +
+        '<span class="p-seq">' + p.seq + '. ' + escaparHtml(p.cliente) + (p.mensagem ? ' <span class="tag-mensagem">aviso</span>' : '') + '</span>' +
         '<span class="p-status">' + RESPOSTA_STATUS[status] + '</span>' +
         '<button class="btn-aviso" data-rota="' + rota.id + '" data-codigo="' + p.codigo + '">' + (p.mensagem ? 'Editar aviso' : 'Lançar aviso') + '</button>' +
         '</div>';
@@ -1209,7 +1215,7 @@ function renderizar() {{
     card.className = 'painel-rota';
     card.dataset.rotaId = rota.id;
     card.innerHTML =
-      '<h2>' + rotuloComAjuste(rota, ajuste) + (ajuste ? ' <span class="tag-ajustada">ajustada</span>' : '') + '</h2>' +
+      '<h2>' + escaparHtml(rotuloComAjuste(rota, ajuste)) + (ajuste ? ' <span class="tag-ajustada">ajustada</span>' : '') + '</h2>' +
       '<div class="painel-contagem">' +
         '<span class="c-entregue"><b>' + contagem.entregue + '</b>Entregues</span>' +
         '<span class="c-devolucao"><b>' + contagem.devolucao + '</b>Devoluções</span>' +
@@ -1374,7 +1380,7 @@ function montarCardAjuste(rota) {{
     linha.dataset.codigo = p.codigo;
     linha.innerHTML =
       '<input type="number" class="ap-pos" value="' + p.seq + '">' +
-      '<span class="ap-nome">' + p.seq + '. ' + p.cliente + ' <small>(' + p.codigo + ')</small></span>' +
+      '<span class="ap-nome">' + p.seq + '. ' + escaparHtml(p.cliente) + ' <small>(' + p.codigo + ')</small></span>' +
       '<label><input type="checkbox" class="ap-excluir"> excluir</label>' +
       '<input type="text" class="ap-mensagem" placeholder="Mensagem pro motorista sobre esse pedido (opcional)">';
     linha.querySelector('.ap-excluir').addEventListener('change', ev => {{
@@ -1430,7 +1436,7 @@ function limparAjuste(rota) {{
   const statusEl = document.getElementById('ajusteStatus-' + rota.id);
   db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + rota.id).delete()
     .then(() => {{
-      statusEl.textContent = 'Ajustes removidos, rota voltou ao original do PathFind.';
+      statusEl.textContent = 'Ajustes removidos, rota voltou ao original.';
       statusEl.style.color = '#15803d';
       document.getElementById('ajusteMotorista-' + rota.id).value = '';
       document.getElementById('ajusteVeiculo-' + rota.id).value = '';
@@ -1819,6 +1825,11 @@ if (sessionStorage.getItem('analista_desbloqueado') === 'sim') {{
 """
 
 
+def _json_script(dados) -> str:
+    """JSON para dentro de <script>: um "</script>" num nome fecharia a tag."""
+    return json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
+
+
 def paginas_por_rota(resultados: dict[str, ResultadoRota]) -> dict[str, str]:
     """Nome da pagina (sem .html) de cada rota, unico no dia: placa/motorista,
     com -2, -3... quando a mesma combinacao faz mais de uma rota. E' tambem a
@@ -1885,7 +1896,7 @@ def gerar_admin(
         numero_max=NUMERO_MOTORISTA_MAX,
         data_atual_iso=data_iso,
         data_atual_br=data_br,
-        rotas_hoje_json=json.dumps(_rotas_hoje_json(resultados), ensure_ascii=False),
+        rotas_hoje_json=_json_script(_rotas_hoje_json(resultados)),
         origem_json=json.dumps({"lat": origem_lat, "lon": origem_lon}),
         firebase_config_json=json.dumps(FIREBASE_CONFIG),
         firestore_colecao_motoristas=FIRESTORE_COLECAO_MOTORISTAS,
@@ -1924,7 +1935,7 @@ def gerar_analista(
         numero_max=NUMERO_MOTORISTA_MAX,
         data_atual_iso=data_iso,
         data_atual_br=data_br,
-        rotas_hoje_json=json.dumps(_rotas_hoje_json(resultados), ensure_ascii=False),
+        rotas_hoje_json=_json_script(_rotas_hoje_json(resultados)),
         origem_json=json.dumps({"lat": origem_lat, "lon": origem_lon}),
         firebase_config_json=json.dumps(FIREBASE_CONFIG),
         firestore_colecao_motoristas=FIRESTORE_COLECAO_MOTORISTAS,
@@ -1963,7 +1974,7 @@ def gerar_painel(
         marca=MARCA,
         data_atual_iso=data_iso,
         data_atual_br=data_br,
-        rotas_json=json.dumps(_rotas_hoje_json(resultados), ensure_ascii=False),
+        rotas_json=_json_script(_rotas_hoje_json(resultados)),
         origem_json=json.dumps({"lat": origem_lat, "lon": origem_lon}),
         firebase_config_json=json.dumps(FIREBASE_CONFIG),
         firestore_colecao=FIRESTORE_COLECAO_STATUS,
@@ -2105,7 +2116,7 @@ def _gerar_paginas(
             economia_pct=resultado.economia_percentual,
             dist_origem_primeira=resultado.distancia_origem_primeira_km,
             dist_retorno=resultado.distancia_retorno_km,
-            paradas_json=json.dumps(paradas, ensure_ascii=False),
+            paradas_json=_json_script(paradas),
             origem_json=origem_json,
             supervisor=SUPERVISOR,
             telefones_aviso_json=json.dumps({c: t for c, t in sorted((contatos or {}).items())
@@ -2113,6 +2124,7 @@ def _gerar_paginas(
             tracado_ida_json=json.dumps(resultado.tracado_ida),
             tracado_volta_json=json.dumps(resultado.tracado_volta),
             data_atual_iso=data_atual_iso,
+            data_atual_br=data_atual_br,
             firebase_config_json=json.dumps(FIREBASE_CONFIG),
             firestore_colecao=FIRESTORE_COLECAO_STATUS,
             firestore_colecao_ajustes=FIRESTORE_COLECAO_AJUSTES,

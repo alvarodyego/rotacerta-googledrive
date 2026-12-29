@@ -1,25 +1,21 @@
-# RotaCerta (versão nuvem, via Google Drive)
+# Rota Certa
 
-Versão paralela e independente do sistema que roda em `og-rotas-motoristas/`.
-A diferença: em vez de vigiar uma pasta local sincronizada (que exige o
-computador ligado), esta versão consulta a API do Google Drive diretamente
-de dentro do **GitHub Actions**, agendado por cron — funciona mesmo com
-nenhum computador seu ligado.
-
-**Este projeto não interfere em nada do sistema já publicado.** É um
-repositório e um site GitHub Pages totalmente separados.
+Rotas dos motoristas da OG, montadas pelos **Pedidos e Clientes do SharePoint**
+e publicadas no GitHub Pages. Roda inteiro na nuvem, sem computador ligado.
 
 ## Como funciona
 
 ```
-GitHub Actions (roda na nuvem, a cada 15 min, de graça)
-   -> autentica no Google Drive com a conta de servico
-   -> lista os arquivos da pasta do Google Drive configurada
-   -> se achar um arquivo novo (ou alterado), baixa o conteudo
-   -> roda parsing.py + route_optimizer.py + site_generator.py
-   -> comita e publica em docs/ (git commit + push, usando o token do Actions)
-   -> GitHub Pages atualiza o site sozinho
+Despertador (despertador.yml, a cada 10 min, das 5h a meia-noite)
+   -> aciona publicar.yml, que roda, nesta ordem:
+      1. publicar_pedidos.py      Pedidos + Clientes -> docs/ (rotas e paineis)
+      2. enviar_confirmacoes.py   marcacoes dos motoristas -> SharePoint
+      3. receber_fotos.py         fotos do local -> SharePoint
+      4. avisar_vendedores.py     WhatsApp automatico (desligado)
 ```
+
+As marcacoes ficam no Firestore (projeto `rotacertaog`). O Google Drive, origem
+antiga, ficou so' de reserva: as secoes abaixo sobre ele valem para esse caso.
 
 Quando o dia vem em mais de um arquivo (`rastro_rotas_...` e
 `rastro_rotas2_...`), as rotas são somadas. Se a mesma parte for enviada de
@@ -86,10 +82,8 @@ No repositório → **Settings** → **Secrets and variables** → **Actions**:
 
 ### 4. Pronto
 
-O workflow (`.github/workflows/publicar.yml`) já está configurado pra
-rodar a cada 15 minutos automaticamente, e também pode ser disparado na
-mão em **Actions** → **Publicar rotas a partir do Google Drive** → **Run
-workflow**.
+O workflow (`.github/workflows/publicar.yml`) roda sozinho e também pode ser
+disparado na mão em **Actions** → **Publicar rotas** → **Run workflow**.
 
 ## Arquivos
 
@@ -134,10 +128,9 @@ origem `google-drive` (vale só para aquela execução).
 
 ## Manutenção
 
-Se `site_generator.py`/`parsing.py`/`route_optimizer.py` forem
-atualizados no projeto original (`og-rotas-motoristas/`), copie as
-mesmas mudanças pra cá pra manter as duas versões em sincronia — os dois
-projetos não compartilham código automaticamente.
+O `og-rotas-motoristas` é o sistema antigo e não está em uso: não copie nada de
+lá para cá. Ao mudar o visual ou os botões da rota, aumente `VERSAO_PAGINAS` em
+`publicar_pedidos.py`, para o robô refazer as páginas já publicadas.
 
 ## Botões "Avisar o vendedor" e "Avisar o supervisor" (envio pelo motorista)
 
