@@ -2,34 +2,30 @@
  * Despertador do RotaCerta (Google Apps Script).
  *
  * O agendamento do GitHub ("schedule") perde ou atrasa em horas a maioria
- * das execucoes. Este script roda nos servidores do Google a cada 5 minutos,
- * olha a pasta "UP ROTAS ENTREGA" e, quando algum rastro_rotas*.txt foi
- * criado ou alterado, manda o GitHub rodar o workflow na hora
- * (workflow_dispatch). Sem arquivo novo, ele nao faz nada.
+ * das execucoes. Este script roda nos servidores do Google a cada 5 minutos
+ * e, de 10 em 10, manda o GitHub rodar o workflow (workflow_dispatch), que
+ * confere se ha' Pedidos novos no SharePoint e envia as confirmacoes de
+ * entrega. Sem novidade, o robo termina sem mudar nada.
  *
  * O token do GitHub NAO fica neste arquivo: ele vai em
  * Configuracoes do projeto > Propriedades do script > GITHUB_TOKEN.
  */
-const PASTA_ID = '1n7UT7SJrSxUCyaIIlcgQcngSkq6xGpzj';
 const REPO = 'alvarodyego/rotacerta-googledrive';
 const WORKFLOW = 'publicar.yml';
-const HORA_INICIO = 5;  // so confere das 5h...
+const HORA_INICIO = 5;  // so acorda das 5h...
 const HORA_FIM = 23;    // ...ate 23h59 (horario de Araguaina)
+const INTERVALO_MIN = 10;
 
+// O nome antigo foi mantido porque o gatilho ja' instalado chama esta funcao.
 function conferirPasta() {
-  const hora = Number(Utilities.formatDate(new Date(), 'America/Araguaina', 'H'));
+  const agora = Date.now();
+  const hora = Number(Utilities.formatDate(new Date(agora), 'America/Araguaina', 'H'));
   if (hora < HORA_INICIO || hora > HORA_FIM) return;
 
   const props = PropertiesService.getScriptProperties();
-  const ultima = Number(props.getProperty('ULTIMA_MODIFICACAO') || 0);
-  let maisNova = ultima;
-  const arquivos = DriveApp.getFolderById(PASTA_ID).getFiles();
-  while (arquivos.hasNext()) {
-    const arquivo = arquivos.next();
-    if (!/^rastro_rotas.*\.txt$/i.test(arquivo.getName())) continue;
-    maisNova = Math.max(maisNova, arquivo.getLastUpdated().getTime());
-  }
-  if (maisNova <= ultima) return;  // nada novo
+  // Folga de 1 minuto: o gatilho de 5 minutos nao e' pontual.
+  const passou = agora - Number(props.getProperty('ULTIMO_CHAMADO') || 0);
+  if (passou < (INTERVALO_MIN - 1) * 60 * 1000) return;
 
   const token = props.getProperty('GITHUB_TOKEN');
   if (!token) throw new Error('Falta a propriedade GITHUB_TOKEN nas configuracoes do projeto.');
@@ -43,8 +39,8 @@ function conferirPasta() {
       muteHttpExceptions: true,
     });
   if (resposta.getResponseCode() === 204) {
-    props.setProperty('ULTIMA_MODIFICACAO', String(maisNova));
-    console.log('Arquivo novo na pasta: GitHub acionado.');
+    props.setProperty('ULTIMO_CHAMADO', String(agora));
+    console.log('GitHub acionado.');
   } else {
     // Nao grava a marca: tenta de novo em 5 minutos.
     console.error('GitHub recusou: ' + resposta.getResponseCode() + ' ' + resposta.getContentText());
