@@ -96,7 +96,10 @@
 
   // ---- pesquisa de cliente ----
   if (lista) montarPesquisa();
-  else mostrarCliente();
+  else {
+    mostrarCliente();
+    montarFotos().catch(err => console.error('Foto do local indisponivel:', err));
+  }
 
   // Procura em todas as rotas da lista aberta, pelas proprias paginas das
   // rotas (que ja' ficam guardadas no celular, entao funciona sem internet).
@@ -194,6 +197,154 @@
       }
       if (el || ++tentativas > 100) clearInterval(relogio);
     }, 200);
+  }
+
+  // ---- foto do local quando o cliente esta' fechado ----
+  // O site e o banco de marcacoes sao abertos, entao a foto sai do celular ja'
+  // cifrada com a chave publica do robo (foto-chave.json). So' o robo abre, e
+  // grava na biblioteca restrita do SharePoint (receber_fotos.py).
+  // db, DATA_ISO, ROTULO_ROTA e paradasEfetivas vem da pagina da rota.
+  async function montarFotos() {
+    const ol = document.getElementById('listaParadas');
+    if (!ol || typeof db === 'undefined' || !db || !window.crypto || !crypto.subtle) return;
+    // Pagina antiga (ate' 28/12/2026) nao guarda o envio feito sem internet:
+    // a foto se perderia ao fechar a tela.
+    if (![...document.scripts].some(s => s.textContent.includes('enablePersistence'))) return;
+    const r = await fetch(RAIZ + 'foto-chave.json');
+    if (!r.ok) return;  // o robo ainda nao criou a chave
+    const publica = await crypto.subtle.importKey('spki', deBase64((await r.json()).chave),
+      { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+    const montar = () => [...ol.children].forEach((li, i) => {
+      if (!li.querySelector('.foto-local')) montarFoto(li, paradasEfetivas[i], publica);
+    });
+    new MutationObserver(montar).observe(ol, { childList: true });
+    montar();
+  }
+
+  function deBase64(texto) {
+    return Uint8Array.from(atob(texto), c => c.charCodeAt(0));
+  }
+
+  function montarFoto(li, p, publica) {
+    const chave = 'foto_' + DATA_ISO + '_' + p.codigo;
+    const caixa = criar('div', 'foto-local');
+    const campo = document.createElement('input');
+    campo.type = 'file';
+    campo.accept = 'image/*';
+    campo.setAttribute('capture', 'environment');  // abre direto a camera
+    campo.hidden = true;
+    const botao = criar('button', 'btn-foto');
+    botao.type = 'button';
+    const aviso = criar('p', 'foto-aviso');
+    aviso.setAttribute('role', 'status');
+    caixa.append(campo, botao, aviso);
+    li.querySelector('.status-botoes').after(caixa);
+
+    const pintar = (texto, erro) => {
+      const [situacao, hora] = (localStorage.getItem(chave) || '').split('|');
+      botao.textContent = situacao ? 'Bater outra foto' : 'Bater foto do local';
+      aviso.textContent = texto || (situacao === 'enviada' ? 'Foto das ' + hora + ' enviada.' :
+        situacao ? 'Foto das ' + hora + ' guardada no celular. Vai sozinha quando houver internet.' : '');
+      aviso.classList.toggle('erro', !!erro);
+    };
+    const enviada = marca => {
+      if (localStorage.getItem(chave) === marca) localStorage.setItem(chave, marca.replace('guardada', 'enviada'));
+      pintar();
+    };
+    pintar();
+    const antes = localStorage.getItem(chave) || '';
+    if (antes.startsWith('guardada')) db.waitForPendingWrites().then(() => enviada(antes));
+
+    botao.addEventListener('click', () => campo.click());
+    campo.addEventListener('change', async () => {
+      const arquivo = campo.files[0];
+      campo.value = '';
+      if (!arquivo) return;
+      botao.disabled = true;
+      pintar('Preparando a foto...');
+      try {
+        const agora = new Date();
+        const local = await ondeEstou();
+        const jpeg = await prepararImagem(arquivo, p, agora, local);
+        const dados = { codigo: p.codigo, cliente: p.cliente, rota: ROTULO_ROTA, dia: DATA_ISO,
+          tirada_em: agora.toISOString(), ...local };
+        const doc = await cifrar(publica, dados, jpeg);
+        const marca = 'guardada|' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const antiga = localStorage.getItem(chave);
+        // Sem o campo "data": as telas que leem as marcacoes nao baixam a foto.
+        const envio = db.collection('status_entregas')
+          .doc('foto_' + DATA_ISO + '_' + p.codigo + '_' + agora.getTime()).set(doc);
+        localStorage.setItem(chave, marca);
+        pintar();
+        envio.then(() => enviada(marca), err => {
+          console.error('Falha ao enviar a foto:', err);
+          if (localStorage.getItem(chave) === marca) {
+            if (antiga) localStorage.setItem(chave, antiga); else localStorage.removeItem(chave);
+          }
+          pintar('A foto não foi enviada. Bata de novo.', true);
+        });
+      } catch (err) {
+        console.error('Falha ao preparar a foto:', err);
+        pintar('Não deu para usar esta foto. Bata de novo.', true);
+      }
+      botao.disabled = false;
+    });
+  }
+
+  function ondeEstou() {
+    return new Promise(ok => {
+      if (!navigator.geolocation) { ok({}); return; }
+      setTimeout(() => ok({}), 9000);  // ha' celular que nunca responde
+      navigator.geolocation.getCurrentPosition(
+        pos => ok({ lat: pos.coords.latitude, lon: pos.coords.longitude, precisao_m: Math.round(pos.coords.accuracy) }),
+        () => ok({}), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+    });
+  }
+
+  // Reduz a foto e escreve nela cliente, data, hora e localizacao.
+  async function prepararImagem(arquivo, p, agora, local) {
+    const img = new Image();
+    img.src = URL.createObjectURL(arquivo);
+    try { await img.decode(); } finally { URL.revokeObjectURL(img.src); }
+    const linhas = [p.codigo + ' - ' + p.cliente,
+      agora.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + ROTULO_ROTA,
+      local.lat === undefined ? 'Localização não informada pelo celular'
+        : 'Local: ' + local.lat.toFixed(5) + ', ' + local.lon.toFixed(5) + ' (margem de ' + local.precisao_m + ' m)'];
+    for (const [lado, qualidade] of [[1280, 0.75], [1280, 0.55], [960, 0.5], [640, 0.5]]) {
+      const escala = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
+      const tela = document.createElement('canvas');
+      tela.width = Math.round(img.naturalWidth * escala);
+      tela.height = Math.round(img.naturalHeight * escala);
+      const c = tela.getContext('2d');
+      c.drawImage(img, 0, 0, tela.width, tela.height);
+      const letra = Math.max(12, Math.round(tela.width / 38));
+      const faixa = letra * 1.4 * linhas.length + letra * 0.8;
+      c.fillStyle = 'rgba(0,0,0,.65)';
+      c.fillRect(0, tela.height - faixa, tela.width, faixa);
+      c.fillStyle = '#fff';
+      c.font = '600 ' + letra + 'px system-ui, sans-serif';
+      c.textBaseline = 'top';
+      linhas.forEach((t, i) => c.fillText(t, letra * 0.7,
+        tela.height - faixa + letra * (0.6 + 1.4 * i), tela.width - letra * 1.4));
+      const blob = await new Promise(ok => tela.toBlob(ok, 'image/jpeg', qualidade));
+      if (blob && blob.size <= 700000) return new Uint8Array(await blob.arrayBuffer());  // o banco aceita ate' 1 MB
+    }
+    throw new Error('foto grande demais');
+  }
+
+  // Conteudo: 4 bytes com o tamanho dos dados, os dados em JSON e o JPEG.
+  async function cifrar(publica, dados, jpeg) {
+    const json = new TextEncoder().encode(JSON.stringify(dados));
+    const claro = new Uint8Array(4 + json.length + jpeg.length);
+    new DataView(claro.buffer).setUint32(0, json.length);
+    claro.set(json, 4);
+    claro.set(jpeg, 4 + json.length);
+    const aes = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const conteudo = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, claro);
+    const segredo = await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, publica, await crypto.subtle.exportKey('raw', aes));
+    const bytes = b => firebase.firestore.Blob.fromUint8Array(new Uint8Array(b));
+    return { tipo: 'foto', segredo: bytes(segredo), iv: bytes(iv), conteudo: bytes(conteudo) };
   }
 
   // ---- instalar ----
