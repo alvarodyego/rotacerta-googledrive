@@ -117,7 +117,7 @@ disparado na mão em **Actions** → **Publicar rotas** → **Run workflow**.
   (data e resultado, calculado pelo retorno dos itens). Só roda com o Secret `SP_LISTA_CONFIRMACOES`
   (identificador da biblioteca).
 - `receber_fotos.py` — leva para a mesma biblioteca, em
-  `3674/GERAL/FOTOS/<dd-mm-aaaa>/` (código, cliente e motorista no nome), as fotos que o motorista bate em Devolução e
+  `3674/GERAL/FOTOS/<Mês aaaa>/<dd-mm-aaaa>/` (código, cliente e motorista no nome), as fotos que o motorista bate em Devolução e
   em "Voltar depois / Fechado", e apaga do Firestore as que já gravou. A foto sai do celular cifrada
   (`docs/app.js`): a chave pública é `docs/foto-chave.json` e a privada fica só
   na biblioteca (`chave-das-fotos.pem`), criada pelo próprio robô. **Não apague
