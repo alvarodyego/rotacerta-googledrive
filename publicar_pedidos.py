@@ -17,6 +17,7 @@ import hashlib
 import html
 import json
 import os
+import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 
@@ -25,17 +26,21 @@ from pedidos_parser import (
     separar_ignoradas,
 )
 from route_optimizer import otimizar_todas
-from sharepoint_client import ArquivoNaoEncontrado, SharePointError, baixar, consultar, obter_token
-from site_generator import _ler_manifest, gerar_site
+from sharepoint_client import (
+    ArquivoNaoEncontrado, SharePointError, baixar, consultar, ler_lista, obter_token,
+)
+from site_generator import SUPERVISOR, _ler_manifest, gerar_site
 
 BASE = "00 - Base de Dados - OG"
 REVENDA = "3674"  # Araguaina
+LISTA_CONTATOS = "Contatos WhatsApp"
+REVENDA_CONTATOS = ("Araguaína", "Todas")  # coluna Revenda dessa lista
 BRASILIA = timezone(timedelta(hours=-3))
 INICIO = date(2026, 12, 27)  # primeiro dia montado pelos Pedidos
 HORA_VIRADA = 17
 # Aumente ao mudar o visual ou os botoes da rota, para o robo refazer as
 # paginas ja' publicadas mesmo sem arquivo novo.
-VERSAO_PAGINAS = 12
+VERSAO_PAGINAS = 13
 # Na virada do mes o ultimo dia do mes anterior ainda pode mudar.
 DIAS_MES_ANTERIOR = 5
 ARQUIVO_ESTADO = ".pedidos_state.json"
@@ -67,7 +72,24 @@ def montar_avisos(validas: dict[str, Carga], suspeitas: list[Carga]) -> tuple[di
     return por_rota, lista
 
 
-def _marca(validas: dict[str, Carga], suspeitas: list[Carga]) -> str:
+def montar_contatos(itens: list[dict]) -> dict[str, str]:
+    """Codigo -> telefone, so' dos vendedores e do supervisor que recebe os
+    avisos. O resto da lista (diretoria, credito...) nao pode ir para o site."""
+    contatos = {}
+    for item in itens:
+        m = re.fullmatch(r"(Vendedor|Supervisor)\s+0*(\d+)", str(item.get("Title") or "").strip(), re.I)
+        if not m or str(item.get("Revenda") or "").strip() not in REVENDA_CONTATOS:
+            continue
+        cargo, codigo = m[1].lower(), m[2]
+        telefone = re.sub(r"\D", "", str(item.get("Telefone") or "")).lstrip("0")
+        if len(telefone) in (10, 11):
+            telefone = "55" + telefone
+        if (cargo == "supervisor") == (codigo == SUPERVISOR) and re.fullmatch(r"55[1-9]{2}\d{8,9}", telefone):
+            contatos[codigo] = telefone
+    return contatos
+
+
+def _marca(validas: dict[str, Carga], suspeitas: list[Carga], contatos: dict[str, str]) -> str:
     """Muda quando muda algo que aparece na tela."""
     dados = [
         [c.romaneio, c.placa, c.motorista]
@@ -76,7 +98,7 @@ def _marca(validas: dict[str, Carga], suspeitas: list[Carga]) -> str:
            for e in c.entregas + c.sem_coordenada]
         for c in list(validas.values()) + suspeitas
     ]
-    return hashlib.sha256(json.dumps([VERSAO_PAGINAS, sorted(dados, key=lambda d: d[0])]).encode()).hexdigest()[:16]
+    return hashlib.sha256(json.dumps([VERSAO_PAGINAS, sorted(contatos.items()), sorted(dados, key=lambda d: d[0])]).encode()).hexdigest()[:16]
 
 
 def liberado(dia: date, agora: datetime) -> bool:
@@ -89,6 +111,7 @@ def atualizar(textos: list[str], texto_clientes: str, docs_dir: str, estado: dic
     """Refaz em docs_dir os dias que mudaram e devolve o resumo de cada um."""
     clientes = ler_clientes(texto_clientes)
     marcas = estado.setdefault("dias", {})
+    contatos = estado.get("contatos", {})
     publicados = {d["data"] for d in _ler_manifest(os.path.join(docs_dir, "historico"))}
 
     dias = {}
@@ -107,14 +130,14 @@ def atualizar(textos: list[str], texto_clientes: str, docs_dir: str, estado: dic
 
     resumo = []
     for dia, (validas, suspeitas) in sorted(dias.items()):
-        iso, marca = dia.isoformat(), _marca(validas, suspeitas)
+        iso, marca = dia.isoformat(), _marca(validas, suspeitas, contatos)
         vira_inicial = dia == inicial and estado.get("inicial") != iso
         if marcas.get(iso) == marca and not vira_inicial:
             continue
         resultados = otimizar_todas(rotas_das_cargas(validas), origem_lat, origem_lon)
         por_rota, lista = montar_avisos(validas, suspeitas)
         gerar_site(resultados, docs_dir, origem_lat, origem_lon, data_referencia=dia,
-                   tela_inicial=dia == inicial, avisos_rotas=por_rota, aviso_lista=lista)
+                   tela_inicial=dia == inicial, avisos_rotas=por_rota, aviso_lista=lista, contatos=contatos)
         marcas[iso] = marca
         if dia == inicial:
             estado["inicial"] = iso
@@ -158,11 +181,18 @@ def main() -> None:
             raise SharePointError("Nenhum arquivo de Pedidos encontrado na pasta.")
         base = f"{BASE}/Base Clientes/CLIENTES {REVENDA}.CSV"
         versoes[base] = consultar(token, base)
+        contatos = estado.get("contatos", {})
+        try:
+            contatos = montar_contatos(ler_lista(token, LISTA_CONTATOS, ("Title", "Telefone", "Revenda"))) or contatos
+        except SharePointError as exc:
+            print(f"Contatos do WhatsApp nao lidos; valem os ultimos ({exc}).")
         # Sem arquivo novo, so' ha' o que fazer quando passa a hora da virada.
         momento = f"{agora:%Y-%m-%d} {agora.hour >= HORA_VIRADA} v{VERSAO_PAGINAS}"
-        if estado.get("versoes") == versoes and estado.get("momento") == momento:
+        if (estado.get("versoes") == versoes and estado.get("momento") == momento
+                and estado.get("contatos", {}) == contatos):
             print("Nenhum arquivo novo no SharePoint.")
             return
+        estado["contatos"] = contatos
         textos = [baixar(token, c)[0].decode("latin-1") for c in caminhos]
         resumo = atualizar(textos, baixar(token, base)[0].decode("latin-1"), os.path.join(repo, "docs"),
                            estado, agora, float(os.environ["ORIGEM_LAT"]), float(os.environ["ORIGEM_LON"]))

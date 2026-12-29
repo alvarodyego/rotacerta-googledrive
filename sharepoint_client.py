@@ -99,6 +99,19 @@ def baixar(token: str, caminho: str) -> tuple[bytes, str]:
     return _abrir(urllib.request.Request(link), f"Baixar {nome}"), item["lastModifiedDateTime"]
 
 
+def ler_lista(token: str, lista: str, colunas: tuple[str, ...]) -> list[dict]:
+    """Itens de uma lista do site (pelo titulo), so' com as colunas pedidas."""
+    url = (f"{GRAPH}/sites/{_env('SP_SITE_ID')}/lists/{urllib.parse.quote(lista)}/items"
+           f"?$expand=fields($select={','.join(colunas)})&$top=500")
+    itens = []
+    while url:
+        req = urllib.request.Request(url, headers={"Authorization": "Bearer " + token})
+        pagina = json.loads(_abrir(req, f"Ler a lista {lista}"))
+        itens += [i.get("fields", {}) for i in pagina["value"]]
+        url = pagina.get("@odata.nextLink")
+    return itens
+
+
 def _na_biblioteca(biblioteca: str, caminho: str) -> str:
     return (f"{GRAPH}/sites/{_env('SP_SITE_ID')}/lists/{biblioteca}/drive/root:/"
             f"{urllib.parse.quote(caminho)}:/content")

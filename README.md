@@ -146,10 +146,11 @@ botões, um para o vendedor do pedido e outro para o supervisor (`SUPERVISOR` em
 `site_generator.py`, hoje o 400 para todas as rotas). Cada um abre o
 WhatsApp dele com a mensagem pronta; ele só toca em enviar. Não tem custo.
 
-Os telefones **não ficam no site**. Em `admin.html`, seção "Telefones dos
-vendedores e do supervisor", o administrativo gera um link; cada motorista abre esse link uma
-vez e os números ficam guardados no celular. Sem isso, o botão pede para colar
-o link na hora (ou seguir e escolher o contato à mão).
+Os números vêm da lista "Contatos WhatsApp" do SharePoint, pelo código no nome
+do contato ("Vendedor 101", "Supervisor 400"). O robô confere a lista a cada
+execução; para trocar um número, basta mudar lá. Só esses contatos de Araguaína
+vão para o site, onde ficam **abertos**, por decisão da empresa em 29/12/2026.
+Código sem número na lista: o botão mostra "(escolher contato)".
 
 ## Telefone do cliente na rota
 
@@ -158,8 +159,7 @@ colunas `Fone(1)` (CB) e `Fone(2)` (CC) da base de clientes. Número incompleto
 ou sem DDD não aparece.
 
 Os telefones dos clientes ficam **abertos** no site, que é público, por decisão
-da empresa em 29/12/2026. Os dos vendedores e do supervisor continuam só no
-celular, pelo link da administração.
+da empresa em 29/12/2026.
 
 ## Aviso automático ao vendedor pelo WhatsApp (desligado até ter a conta da Meta)
 
