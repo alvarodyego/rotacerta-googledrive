@@ -142,8 +142,8 @@ WhatsApp dele com a mensagem pronta; ele só toca em enviar. Não tem custo.
 
 Os telefones **não ficam no site**. Em `admin.html`, seção "Telefones dos
 vendedores e do supervisor", o administrativo gera um link; cada motorista abre esse link uma
-vez e os números ficam guardados no celular. Sem isso, o botão funciona, mas o
-WhatsApp pede para escolher o contato.
+vez e os números ficam guardados no celular. Sem isso, o botão pede para colar
+o link na hora (ou seguir e escolher o contato à mão).
 
 ## Telefone do cliente na rota
 
