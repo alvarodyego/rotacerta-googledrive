@@ -133,7 +133,17 @@ atualizados no projeto original (`og-rotas-motoristas/`), copie as
 mesmas mudanças pra cá pra manter as duas versões em sincronia — os dois
 projetos não compartilham código automaticamente.
 
-## Aviso ao vendedor pelo WhatsApp (desligado até ter a conta da Meta)
+## Botão "Avisar o vendedor" (envio pelo motorista)
+
+Depois de marcar Entregue ou Devolução, o motorista vê um botão que abre o
+WhatsApp dele com a mensagem pronta; ele só toca em enviar. Não tem custo.
+
+Os telefones **não ficam no site**. Em `admin.html`, seção "Telefones dos
+vendedores", o administrativo gera um link; cada motorista abre esse link uma
+vez e os números ficam guardados no celular. Sem isso, o botão funciona, mas o
+WhatsApp pede para escolher o contato.
+
+## Aviso automático ao vendedor pelo WhatsApp (desligado até ter a conta da Meta)
 
 `avisar_vendedores.py` avisa o vendedor quando o motorista marca **Entregue**
 ou **Devolução**: uma mensagem por cliente, e outra se a marcação for trocada.

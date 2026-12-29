@@ -43,6 +43,11 @@ class TestPedidos(unittest.TestCase):
         self.assertEqual([e.pedido_num for e in carga.entregas], ["0001 / 0002"])
         self.assertEqual(carga.notas, {"202612180001": ["10"], "202612180002": ["11"]})
 
+    def test_vendedor_de_cada_pedido_na_parada(self):
+        carga = montar(pedido("0001", "0001-0001"), pedido("0001", "0001-0001"),
+                       pedido("0002", "0001-0001").replace(";101;", ";0102;"))["20261218001"]
+        self.assertEqual(carga.entregas[0].vendedores, {"101": ["0001"], "102": ["0002"]})
+
     def test_sem_carga_ou_de_outro_dia_fica_fora(self):
         self.assertEqual(montar(pedido("0001", "0001-0001", placa=""), pedido("0002", "0001-0001", rom=""),
                                 pedido("0003", "0001-0001", dia="17/12/2026")), {})
