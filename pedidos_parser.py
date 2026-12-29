@@ -23,6 +23,7 @@ from parsing import Entrega
 COLUNAS_PEDIDOS = (
     "Pedido", "Romaneio", "Cliente", "Vendedor", "Placa", "Mot", "Ajud1", "Dt.Pedido", "NF",
 )
+COLUNAS_ACERTO = ("Pedido", "Dt.Acerto", "Quant CX", "Quant UN", "Retorno CX", "Retorno UN")
 COLUNAS_CLIENTES = ("Regiao", "Numero", "Sigla", "Razao Social", "Coorden-X", "Coorden-Y")
 
 # Placas usadas so' para fechar carga no sistema, sem caminhao na rua (definido
@@ -139,6 +140,44 @@ def dias_com_pedido(texto_pedidos: str) -> set[date]:
         except ValueError:
             continue
     return dias
+
+
+def _quantidade(texto: str) -> float:
+    try:
+        return float(texto.strip().replace(".", "").replace(",", ".") or 0)
+    except ValueError:
+        raise PedidosError("Quantidade fora do formato esperado no arquivo de pedidos.") from None
+
+
+def ler_acertos(texto_pedidos: str) -> dict[str, tuple[str, str]]:
+    """Pedido -> (data do acerto em AAAA-MM-DD, resultado), so' dos acertados.
+
+    O acerto e' a confirmacao do financeiro. O arquivo so' traz a data; o
+    resultado sai do retorno de cada item: nenhum = Entregue, todos por
+    inteiro = Devolucao, o resto = Devolucao parcial."""
+    cab, linhas = _ler_csv(texto_pedidos, COLUNAS_ACERTO, "Arquivo de pedidos (acerto)")
+    ix = [cab.index(nome) for nome in COLUNAS_ACERTO]
+    datas: dict[str, str] = {}
+    itens: dict[str, list[tuple[bool, bool]]] = {}
+    for l in linhas:
+        pedido, acerto, *quantidades = (l[i].strip() for i in ix)
+        try:
+            datas[pedido] = datetime.strptime(acerto, "%d/%m/%Y").date().isoformat()
+        except ValueError:
+            continue  # 00/00/0000: ainda sem acerto
+        q_cx, q_un, r_cx, r_un = map(_quantidade, quantidades)
+        voltou = r_cx > 0 or r_un > 0
+        itens.setdefault(pedido, []).append((voltou, voltou and r_cx >= q_cx and r_un >= q_un))
+    resultado = {}
+    for pedido, data in datas.items():
+        if not any(voltou for voltou, _ in itens[pedido]):
+            texto = "Entregue"
+        elif all(inteiro for _, inteiro in itens[pedido]):
+            texto = "Devolução"
+        else:
+            texto = "Devolução parcial"
+        resultado[pedido] = (data, texto)
+    return resultado
 
 
 def montar_cargas(

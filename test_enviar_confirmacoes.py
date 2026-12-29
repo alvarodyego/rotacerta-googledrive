@@ -56,13 +56,13 @@ class TestExecucao(unittest.TestCase):
         with mock.patch.dict("os.environ", SP_LISTA_CONFIRMACOES="x"), mock.patch.multiple(
                 ec, obter_token=lambda: "t", ler_da_biblioteca=ler, ultima_marcacao=lambda: ultima[0],
                 gravar_na_biblioteca=lambda t, b, c, d: gravados.__setitem__(c, d),
-                consultar=lambda t, c: "v1", arquivos_de_pedidos=lambda h: ["PED"],
+                consultar=lambda t, c: "v1", arquivos_de_pedidos=lambda h, d: ["PED"],
                 baixar=lambda t, c: (textos["PED" if c == "PED" else "CLI"].encode("latin-1"), ""),
                 ler_marcacoes=lambda d: dict(marcas), DIAS_RECENTES=36500, DIAS_CONFERENCIA=36500):
-            self.assertIn("0 marcados, 2 arquivo(s)", rodar())
+            self.assertIn("0 marcados, 0 com acerto, 2 arquivo(s)", rodar())
             self.assertEqual(rodar(), "Nenhuma confirmacao nova.")
             marcas["00010001"], ultima[0] = ["Devolução", "2026-12-19T12:00:00Z"], "b"
-            self.assertIn("1 marcados, 2 arquivo(s)", rodar())
+            self.assertIn("1 marcados, 0 com acerto, 2 arquivo(s)", rodar())
             self.assertIn("Devolução", gravados["3674/101/ENTREGAS 122026.csv"].decode("utf-8-sig"))
             self.assertEqual(json.loads(gravados[ec.CONTROLE])["ultima"], "b")
 
