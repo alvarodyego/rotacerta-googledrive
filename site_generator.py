@@ -128,9 +128,10 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .status-btn.devolucao.ativo { background: var(--devolucao); border-color: var(--devolucao); color: #fff; }
 .status-btn.fechado.ativo { background: var(--fechado); border-color: var(--fechado); color: #fff; }
 .avisar-vendedor { display: none; }
-.parada.status-devolucao .avisar-vendedor { display: block; }
+.parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor { display: block; }
 .btn-whats { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 46px; margin-top: 8px; padding: 6px 12px; border: 1px solid #0b7a55; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: 0.92rem; font-weight: 600; }
 .btn-whats.aberto { background: #fff; color: #0b7a55; }
+.parada.status-entregue .btn-whats { justify-content: flex-start; margin-top: 2px; padding: 6px 0; border-color: transparent; background: none; color: #0b7a55; font-weight: 400; text-decoration: underline; }
 .parada.status-entregue .num { background: var(--entregue); }
 .parada.status-devolucao .num { background: var(--devolucao); }
 .parada.status-fechado .num { background: var(--fechado); }
@@ -450,38 +451,47 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {{
   }}
 }}
 
-// Aviso ao vendedor, so' em caso de devolucao: abre o WhatsApp do motorista com a mensagem pronta, e ele
+// Aviso ao vendedor e ao supervisor (botao em destaque na devolucao, link discreto na entrega):
+// abre o WhatsApp do motorista com a mensagem pronta, e ele
 // toca em enviar. Os telefones nao estao nesta pagina, que e' publica: ficam
 // guardados no celular por um link feito na administracao. Sem o telefone, o
 // WhatsApp abre pedindo para escolher o contato.
-function telefoneVendedor(vendedor) {{
+function telefoneContato(codigo) {{
   try {{
-    return (JSON.parse(localStorage.getItem('telefones_vendedores')) || {{}})[vendedor] || '';
+    return (JSON.parse(localStorage.getItem('telefones_vendedores')) || {{}})[codigo] || '';
   }} catch (e) {{
     return '';
   }}
 }}
+const SUPERVISOR = '400';  // por enquanto, o mesmo para todas as rotas
 function montarAvisoVendedor(li, p) {{
   const caixa = li.querySelector('.avisar-vendedor');
-  Object.entries(p.vendedores || {{}}).forEach(([vendedor, pedidos]) => {{
+  const vendedores = Object.keys(p.vendedores || {{}});
+  if (!vendedores.length) return;
+  const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
+  avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
+  avisos.forEach(([cargo, codigo, pedidos]) => {{
     const a = document.createElement('a');
-    const chave = 'aviso_' + DATA_ISO + '_' + p.codigo + '_' + vendedor;
+    const chave = 'aviso_' + DATA_ISO + '_' + p.codigo + '_' + codigo;
     const pintar = () => {{
       const aberto = !!lerStatus(p.codigo) && localStorage.getItem(chave) === lerStatus(p.codigo);
       a.className = 'btn-whats' + (aberto ? ' aberto' : '');
-      a.textContent = (aberto ? 'Avisar de novo o vendedor ' : 'Avisar o vendedor ') + vendedor + ' no WhatsApp';
+      a.textContent = (aberto ? 'Avisar de novo o ' : 'Avisar o ') + cargo + ' ' + codigo + ' no WhatsApp';
     }};
     a.target = '_blank';
     a.rel = 'noopener';
     a.href = 'https://wa.me/';
     a.addEventListener('click', () => {{
-      const texto = 'Olá! Aviso de devolução para o vendedor ' + vendedor + ':\\n' +
-        '*DEVOLUÇÃO*\\n' +
+      const situacao = lerStatus(p.codigo);
+      const texto = 'Olá! Aviso de ' + (situacao === 'devolucao' ? 'devolução' : 'entrega') +
+        ' para o ' + cargo + ' ' + codigo + ':\\n' +
+        (situacao === 'devolucao' ? '*DEVOLUÇÃO*' : '*ENTREGUE*') + '\\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\\n' +
+        (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\\n' : '') +
         'Rota: ' + ROTULO_ROTA + ', ' + DATA_ISO.split('-').reverse().join('/');
-      a.href = 'https://wa.me/' + telefoneVendedor(vendedor) + '?text=' + encodeURIComponent(texto);
-      localStorage.setItem(chave, 'devolucao');
+      a.href = 'https://wa.me/' + telefoneContato(codigo) + '?text=' + encodeURIComponent(texto);
+      localStorage.setItem(chave, situacao);
       setTimeout(pintar, 500);
     }});
     li.querySelectorAll('.status-btn').forEach(b => b.addEventListener('click', () => setTimeout(pintar)));
@@ -986,7 +996,7 @@ _INDEX_TEMPLATE = """<!doctype html>
   if (!total) {{ el.textContent = 'O link dos telefones veio incompleto. Peça outro ao administrativo.'; return; }}
   try {{
     localStorage.setItem('telefones_vendedores', JSON.stringify(telefones));
-    el.textContent = 'Pronto! Telefones de ' + total + ' vendedor(es) guardados neste celular.';
+    el.textContent = 'Pronto! Telefones de ' + total + ' contato(s) guardados neste celular.';
   }} catch (e) {{
     el.textContent = 'Não foi possível guardar os telefones neste celular.';
   }}
@@ -1507,10 +1517,10 @@ _ADMIN_TEMPLATE = """<!doctype html>
   </p>
   <div id="listaAjustes"></div>
 
-  <h2 class="secao-titulo">Telefones dos vendedores</h2>
+  <h2 class="secao-titulo">Telefones dos vendedores e do supervisor</h2>
   <p class="secao-ajuda">
-    Para o botão "Avisar o vendedor" abrir direto na conversa certa. Escreva um
-    por linha: código do vendedor e celular com DDD. Depois mande o link aos
+    Para os botões "Avisar o vendedor" e "Avisar o supervisor" abrirem direto na
+    conversa certa. Escreva um por linha: código (o supervisor é o 400) e celular com DDD. Depois mande o link aos
     motoristas; cada um abre uma vez no celular da rota. Os telefones não vão
     para o site: ficam neste computador e no celular de quem abrir o link.
   </p>
@@ -1646,13 +1656,13 @@ document.getElementById('btnLinkTelefones').addEventListener('click', () => {{
   }});
   linkEl.style.display = 'none';
   msgEl.style.color = '#c81e1e';
-  if (ruins.length) {{ msgEl.textContent = 'Confira esta linha (número incompleto ou vendedor repetido): ' + ruins[0]; return; }}
+  if (ruins.length) {{ msgEl.textContent = 'Confira esta linha (número incompleto ou código repetido): ' + ruins[0]; return; }}
   if (!partes.length) {{ msgEl.textContent = 'Escreva pelo menos um vendedor.'; return; }}
   localStorage.setItem('telefones_admin', telefonesEl.value);
   linkEl.value = new URL('{raiz_rel}index.html', location.href).href.split('#')[0] + '#tel=' + partes.join('.');
   linkEl.style.display = '';
   linkEl.select();
-  const pronto = texto => {{ msgEl.style.color = '#15803d'; msgEl.textContent = 'Link com ' + partes.length + ' vendedor(es) ' + texto; }};
+  const pronto = texto => {{ msgEl.style.color = '#15803d'; msgEl.textContent = 'Link com ' + partes.length + ' contato(s) ' + texto; }};
   (navigator.clipboard ? navigator.clipboard.writeText(linkEl.value) : Promise.reject())
     .then(() => pronto('copiado. Cole no grupo dos motoristas.'))
     .catch(() => pronto('pronto. Copie o endereço abaixo.'));
