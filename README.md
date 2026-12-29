@@ -115,6 +115,10 @@ workflow**.
 - `pedidos_parser.py` — monta as cargas a partir dos Pedidos.
 - `sharepoint_client.py` — leitura do SharePoint, sem senha guardada. Usa os
   Secrets `MS_TENANT_ID`, `MS_CLIENT_ID` e `SP_SITE_ID` (identificadores).
+- `enviar_confirmacoes.py` — grava na biblioteca **Confirmações de Entrega** do
+  SharePoint o que os motoristas marcam, uma linha por pedido, em um arquivo por
+  vendedor e mês e em um geral. Só roda com o Secret `SP_LISTA_CONFIRMACOES`
+  (identificador da biblioteca).
 - `testar_sharepoint.py` — teste manual de leitura; não publica nada.
 - Testes: `python -m unittest`.
 
