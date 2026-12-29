@@ -33,7 +33,7 @@ class TestFotos(unittest.TestCase):
 
     def test_nome_e_conteudo(self):
         caminho, jpeg = rf.abrir_foto(self.chave, cifrar(self.publica))
-        self.assertEqual(caminho, "3674/GERAL/FOTOS/122026/29-12-2026/00010001 BAR DO ZÉ ME - Motorista 723 - 15h41m05 - Fechado.jpg")
+        self.assertEqual(caminho, "3674/GERAL/FOTOS/29-12-2026/00010001 BAR DO ZÉ ME - Motorista 723 - 15h41m05 - Fechado.jpg")
         caminho, _ = rf.abrir_foto(self.chave, cifrar(self.publica, {**DADOS, "situacao": "devolucao", "rota": "ABC-1234 - ../x"}))
         self.assertTrue(caminho.endswith("/00010001 BAR DO ZÉ ME - Sem motorista - 15h41m05 - Devolução.jpg"))
         self.assertEqual(jpeg, JPEG)
