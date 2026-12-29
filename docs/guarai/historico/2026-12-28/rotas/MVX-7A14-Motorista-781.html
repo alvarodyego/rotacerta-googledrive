@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#0a6b41">
+<link rel="icon" type="image/png" href="../../../../assets/icone-192.png">
+<link rel="apple-touch-icon" href="../../../../assets/icone-180.png">
+<link rel="manifest" href="../../../manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Rota Certa">
+<link rel="stylesheet" href="../../../../app.css">
+<script src="../../../../app.js" defer></script>
+<title>MVX-7A14 - Motorista 781 - Rota de entrega</title>
+<link rel="preconnect" href="https://unpkg.com">
+<link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+:root {
+  --verde: #0a6b41; --verde-escuro: #07502f; --verde-claro: #e8f3ed;
+  --texto: #17211c; --texto-2: #55625b; --fundo: #f3f5f4; --cartao: #fff; --borda: #dfe5e2;
+  --entregue: #15803d; --devolucao: #c81e1e; --fechado: #a16207; --aviso: #c2410c; --pendente: #64748b;
+  --raio: 12px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 16px; line-height: 1.4; color: var(--texto); background: var(--fundo); -webkit-tap-highlight-color: transparent; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--verde); }
+:focus-visible { outline: 3px solid #7cc4a0; outline-offset: 2px; }
+
+/* topo */
+header { display: flex; align-items: center; gap: 14px; background: #fff; border-bottom: 1px solid var(--borda); padding: 10px 16px; }
+header .topo-logo { flex: none; display: block; line-height: 0; }
+header .topo-logo img { width: 62px; height: auto; }
+header h1 { margin: 0; font-size: 1.15rem; line-height: 1.25; font-weight: 700; }
+header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
+.voltar { display: inline-block; padding: 12px 16px; font-size: 0.9rem; font-weight: 600; text-decoration: none; }
+
+/* filtros */
+.filtro-data, .filtro-motorista { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 16px; background: #fff; }
+.filtro-motorista { padding-top: 0; }
+.filtro-data label, .filtro-motorista label { font-size: 0.85rem; color: var(--texto-2); min-width: 72px; }
+.filtro-data select, .filtro-motorista select { font-size: 1rem; min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; flex: 1 1 200px; min-width: 0; max-width: 420px; }
+.filtro-data select.compacta { flex: 1 1 100px; }
+.filtro-data a { font-size: 0.85rem; font-weight: 600; text-decoration: none; white-space: nowrap; padding: 10px 4px; }
+.atalhos { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: #fff; border-bottom: 1px solid var(--borda); }
+.atalhos a { display: flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid #c3ccc7; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; }
+.link-painel { display: block; max-width: 720px; margin: 0 auto; padding: 12px 16px; font-size: 0.9rem; font-weight: 600; text-align: center; }
+
+@media (max-width: 560px) {
+  .filtro-data label, .filtro-motorista label { flex: 1 1 100%; }
+  .filtro-motorista select { max-width: none; }
+}
+
+/* mapas */
+#mapa { width: 100%; height: 48vh; min-height: 320px; background: #e6ebe8; }
+.mapa-geral-details { background: #fff; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); }
+.mapa-geral-details summary { padding: 13px 16px; font-size: 0.9rem; font-weight: 600; color: var(--verde); cursor: pointer; }
+.mapa-geral { width: 100%; height: 60vh; min-height: 400px; }
+.legenda-motoristas { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; font-size: 0.8rem; }
+.legenda-item { display: flex; align-items: center; gap: 6px; }
+.legenda-cor { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+
+/* avisos */
+.aviso-linha-reta { background: #fef6dc; color: #6b4e05; font-size: 0.85rem; padding: 10px 16px; }
+.aviso-ajuste { background: var(--verde-claro); color: var(--verde-escuro); font-size: 0.85rem; padding: 10px 16px; }
+.rota-excluida { margin: 16px 0; padding: 14px 16px; background: #fef6dc; color: #6b4e05; border-radius: var(--raio); font-size: 0.95rem; text-align: center; }
+
+main { max-width: 720px; margin: 0 auto; padding: 12px; }
+
+/* rota do motorista */
+ol.paradas { list-style: none; margin: 0; padding: 0; }
+.parada { display: flex; gap: 12px; background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px; margin-bottom: 10px; }
+.parada .num { background: #334155; color: #fff; border-radius: 50%; width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: 700; }
+.parada .info { flex: 1; min-width: 0; }
+.parada .cliente { font-weight: 700; font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.parada .topo { display: flex; align-items: flex-start; gap: 10px; }
+.parada .topo .cliente { flex: 1; min-width: 0; }
+.vendedor { display: inline-block; padding: 1px 7px; border-radius: 6px; background: #e8f3ed; border: 1px solid #b9d8c7; color: #07502f; font-size: 0.75rem; font-weight: 700; vertical-align: 2px; white-space: nowrap; }
+.telefones { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.telefones:empty { display: none; }
+.btn-telefone { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 4px 9px; border-radius: 8px; border: 1px solid var(--verde); background: var(--verde-claro); color: var(--verde-escuro); text-decoration: none; font-size: 0.78rem; line-height: 1.15; font-weight: 700; white-space: pre-line; font-variant-numeric: tabular-nums; }
+.btn-telefone svg { flex: none; width: 17px; height: 17px; }
+.parada .endereco { font-size: 0.9rem; margin-top: 3px; }
+.parada .codigo, .parada .meta { font-size: 0.8rem; color: var(--texto-2); margin-top: 4px; }
+.parada .btn-maps { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 12px; padding: 8px 12px; background: var(--verde); color: #fff; border-radius: 8px; text-decoration: none; font-size: 0.95rem; font-weight: 600; }
+.status-botoes { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 8px; margin-top: 8px; }
+.status-btn { min-height: 46px; padding: 6px 4px; border-radius: 8px; font-size: 0.82rem; line-height: 1.2; font-weight: 600; background: #fff; border: 1px solid currentColor; }
+.status-btn.entregue { color: var(--entregue); }
+.status-btn.devolucao { color: var(--devolucao); }
+.status-btn.fechado { color: var(--fechado); }
+.status-btn.entregue.ativo { background: var(--entregue); border-color: var(--entregue); color: #fff; }
+.status-btn.devolucao.ativo { background: var(--devolucao); border-color: var(--devolucao); color: #fff; }
+.status-btn.fechado.ativo { background: var(--fechado); border-color: var(--fechado); color: #fff; }
+.avisar-vendedor { display: none; }
+.parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor, .parada.status-fechado .avisar-vendedor { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.btn-whats { flex: 1 1 90px; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 38px; padding: 4px; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: clamp(0.68rem, 3.5vw, 0.8rem); font-weight: 600; white-space: nowrap; }
+.btn-whats svg { flex: none; width: 14px; height: 14px; }
+.parada.status-entregue .num { background: var(--entregue); }
+.parada.status-devolucao .num { background: var(--devolucao); }
+.parada.status-fechado .num { background: var(--fechado); }
+.parada.status-entregue { background: #f4faf6; }
+.parada.status-devolucao { background: #fdf5f5; }
+.parada.status-fechado { background: #fdf9ee; }
+.parada.tem-mensagem { border-color: var(--aviso); }
+.mensagem-admin { background: var(--aviso); color: #fff; border-radius: 8px; padding: 10px 12px; font-size: 0.9rem; font-weight: 600; margin-top: 10px; }
+.resumo { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 6px 14px; font-size: 0.85rem; }
+.resumo > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.resumo > div + div { border-top: 1px solid #edf1ef; }
+.resumo span { color: var(--texto-2); }
+.resumo b { font-variant-numeric: tabular-nums; }
+
+/* lista de rotas */
+ul.lista-rotas { list-style: none; margin: 0; padding: 0; }
+ul.lista-rotas li { margin-bottom: 10px; }
+ul.lista-rotas a { display: flex; align-items: center; gap: 14px; min-height: 68px; background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 12px 16px; text-decoration: none; color: var(--texto); }
+ul.lista-rotas a:hover { border-color: var(--verde); }
+ul.lista-rotas a::after { content: ''; flex: none; width: 9px; height: 9px; border: solid #8a9791; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+ul.lista-rotas .nome { flex: 1; min-width: 0; font-size: 1.05rem; font-weight: 700; }
+ul.lista-rotas .nome small { display: block; font-size: 0.85rem; font-weight: 400; color: var(--texto-2); margin-top: 2px; }
+ul.lista-rotas .placa { flex: none; min-width: 92px; padding: 6px 8px; border: 1.5px solid #334155; border-radius: 6px; font-size: 0.9rem; font-weight: 700; text-align: center; white-space: nowrap; }
+
+footer { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 20px 16px 28px; }
+footer .marca { margin-top: 8px; }
+
+/* paineis de acompanhamento */
+main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 12px; align-items: start; }
+#painel > .rota-excluida { grid-column: 1 / -1; margin: 0; }
+.painel-rota { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px; min-width: 0; }
+.painel-rota h2 { margin: 0 0 10px; font-size: 1.05rem; }
+.painel-contagem { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 10px; font-size: 0.75rem; color: var(--texto-2); }
+.painel-contagem b { display: block; font-size: 1.4rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.painel-contagem .c-entregue b { color: var(--entregue); }
+.painel-contagem .c-devolucao b { color: var(--devolucao); }
+.painel-contagem .c-fechado b { color: var(--fechado); }
+.painel-contagem .c-pendente b { color: var(--pendente); }
+.painel-linha { display: flex; align-items: center; gap: 10px; font-size: 0.82rem; padding: 6px 0; border-top: 1px solid #edf1ef; }
+.painel-linha .p-seq { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.painel-linha .p-status { font-weight: 600; white-space: nowrap; }
+.painel-linha.status-entregue .p-status { color: var(--entregue); }
+.painel-linha.status-devolucao .p-status { color: var(--devolucao); }
+.painel-linha.status-fechado .p-status { color: var(--fechado); }
+.painel-linha.status-pendente .p-status { color: var(--pendente); font-weight: 400; }
+.btn-aviso { min-height: 34px; padding: 4px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; font-size: 0.78rem; white-space: nowrap; }
+.btn-troca { min-height: 40px; margin: 0 0 10px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--verde); background: #fff; color: var(--verde); font-size: 0.85rem; font-weight: 600; }
+.troca { width: min(420px, calc(100vw - 32px)); border: 0; border-radius: 14px; padding: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.troca::backdrop { background: rgba(0,0,0,.45); }
+.troca h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.troca p { margin: 0 0 10px; font-size: 0.85rem; color: var(--texto-2); }
+.troca label { display: block; margin: 8px 0 4px; font-size: 0.85rem; font-weight: 600; }
+.troca input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 8px 12px; border: 1px solid #c3ccc7; border-radius: 10px; font-size: 1rem; }
+.troca .troca-erro { margin: 10px 0 0; color: #c81e1e; font-weight: 600; }
+.troca .troca-erro:empty { display: none; }
+.troca-botoes { display: grid; gap: 8px; margin-top: 14px; }
+.troca-botoes button { min-height: 46px; border-radius: 10px; border: 1px solid #c3ccc7; background: #fff; font-size: 0.95rem; }
+.troca-botoes .troca-salvar { border: 0; background: var(--verde); color: #fff; font-weight: 600; }
+.troca-botoes button:disabled { opacity: .6; }
+.btn-aviso:hover { border-color: var(--aviso); color: var(--aviso); }
+.painel-atualizado { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 8px; }
+
+/* tela de senha */
+.bloqueio { display: none; position: fixed; inset: 0; background: var(--fundo); align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+body.bloqueado .bloqueio { display: flex; }
+body.bloqueado > *:not(.bloqueio) { display: none !important; }
+.bloqueio-caixa { max-width: 360px; width: 100%; text-align: center; background: #fff; border: 1px solid var(--borda); border-radius: 16px; padding: 28px 24px; }
+.bloqueio-caixa img { width: 128px; height: auto; margin-bottom: 14px; }
+.bloqueio-caixa h2 { margin: 0 0 4px; font-size: 1.2rem; }
+.bloqueio-caixa p { font-size: 0.9rem; color: var(--texto-2); margin: 0 0 18px; }
+.bloqueio-caixa input { width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 8px; border: 1px solid #c3ccc7; margin-bottom: 10px; }
+.bloqueio-caixa button { width: 100%; min-height: 48px; border-radius: 8px; border: none; background: var(--verde); color: #fff; font-weight: 600; }
+.bloqueio-erro { color: var(--devolucao); font-size: 0.85rem; margin-top: 10px; min-height: 1.4em; }
+
+/* administracao */
+.secao-titulo { font-size: 1.1rem; margin: 28px 0 4px; }
+main > .secao-titulo:first-child { margin-top: 8px; }
+.secao-ajuda { font-size: 0.85rem; color: var(--texto-2); margin: 0 0 12px; }
+.admin-msg { text-align: center; font-size: 0.85rem; }
+.admin-msg:not(:empty) { padding: 8px; }
+.admin-linha, .exclusao-linha, .ajuste-rota { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 12px 14px; margin-bottom: 8px; }
+.admin-linha { display: flex; align-items: center; gap: 10px; }
+.admin-linha input { flex: 1; min-width: 0; }
+.admin-linha input, .ajuste-campo select, .ajuste-campo input[type=text] { min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; }
+.admin-linha button, .admin-topo button, .exclusao-linha button, .ajuste-botoes button { min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--verde); background: var(--verde); color: #fff; font-size: 0.9rem; font-weight: 600; }
+.exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir, .ajuste-botoes button.btn-limpar { background: #fff; border-color: var(--devolucao); color: var(--devolucao); }
+.admin-topo { display: flex; gap: 8px; padding: 4px 0; flex-wrap: wrap; }
+.admin-topo button:disabled { opacity: 0.4; cursor: default; }
+.exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.exclusao-linha b { display: block; font-size: 0.95rem; }
+.exclusao-linha small { color: var(--texto-2); font-size: 0.82rem; }
+.exclusao-linha button { min-width: 108px; }
+.exclusao-linha.excluida { background: #eef1ef; }
+.exclusao-linha.excluida b { text-decoration: line-through; color: var(--texto-2); }
+.exclusao-linha.excluida small { color: var(--devolucao); font-weight: 600; }
+.ajuste-rota summary { font-weight: 700; font-size: 0.95rem; cursor: pointer; padding: 4px 0; }
+.ajuste-rota summary small { font-weight: 400; color: var(--texto-2); }
+.ajuste-campos { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+.ajuste-campo { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; flex: 1; min-width: 160px; }
+.ajuste-paradas { max-height: 360px; overflow-y: auto; border: 1px solid var(--borda); border-radius: 8px; margin-bottom: 12px; }
+.ajuste-parada { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; font-size: 0.85rem; border-bottom: 1px solid #edf1ef; }
+.ajuste-parada:last-child { border-bottom: none; }
+.ajuste-parada .ap-nome { flex: 1; min-width: 140px; }
+.ajuste-parada .ap-pos { width: 56px; min-height: 38px; padding: 5px; border-radius: 8px; border: 1px solid #c3ccc7; text-align: center; }
+.ajuste-parada .ap-mensagem { flex: 1 1 100%; min-height: 38px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--borda); }
+.ajuste-parada input[type=checkbox] { width: 18px; height: 18px; vertical-align: middle; accent-color: var(--devolucao); }
+.ajuste-parada.ap-excluida { opacity: 0.55; text-decoration: line-through; }
+.ajuste-botoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.ajuste-status { font-size: 0.85rem; margin-top: 6px; min-height: 1.4em; }
+.ajuste-rota.excluida { opacity: 0.6; }
+.tag-ajustada, .tag-mensagem, .ajuste-rota.excluida summary::after { display: inline-block; color: #fff; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; margin-left: 6px; vertical-align: middle; }
+.tag-ajustada { background: var(--verde); }
+.tag-mensagem { background: var(--aviso); }
+.ajuste-rota.excluida summary::after { content: 'excluída'; background: var(--devolucao); }
+</style>
+</head>
+<body>
+<header>
+  <a class="topo-logo" href="../../../index.html"><img src="../../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
+  <div>
+    <h1>MVX-7A14 - Motorista 781</h1>
+    <div class="sub">Guaraí &middot; Rota de 28/12/2026 &middot; Atualizado em 29/12/2026 20:03</div>
+  </div>
+</header>
+<a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
+<div id="avisoAjuste"></div><div id="mapa"></div>
+<main>
+  <ol class="paradas" id="listaParadas"></ol>
+  <div class="resumo">
+    <div><span>Original (ida/volta)</span><b>67.75 km</b></div>
+    <div><span>Otimizada (ida/volta)</span><b>25.47 km</b></div>
+    <div><span>Economia</span><b>42.28 km (62.4%)</b></div>
+    <div><span>Saída &rarr; 1ª parada</span><b>0.18 km</b></div>
+    <div><span>Última parada &rarr; volta</span><b>3.45 km</b></div>
+  </div>
+</main>
+<footer><div class="marca">Distribuidora OG de Bebidas &middot; Revendedor Autorizado Heineken</div></footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const PARADAS = [{"seq": 1, "codigo": "02000543", "pedido": "0048", "cliente": "SUPERMERCADO LEMOS01", "endereco": "AV BERNARDO SAYAO 1956 - CENTRO - GUARAI/TO - CEP 77700000", "lat": -8.837065, "lon": -48.512396, "dist_anterior_km": 0.1812, "dist_proxima_km": 0.2485, "vendedores": {"201": ["0048"]}, "telefones": ["5563992135564", "5563984307653"]}, {"seq": 2, "codigo": "02000765", "pedido": "0050", "cliente": "RESENHA BEER", "endereco": "AV JK 2688 - CENTRO - GUARAI/TO - CEP 77700000", "lat": -8.838506, "lon": -48.513231, "dist_anterior_km": 0.2485, "dist_proxima_km": 0.3891, "vendedores": {"201": ["0050"]}, "telefones": ["5563992716439"]}, {"seq": 3, "codigo": "02000307", "pedido": "0019 / 0067", "cliente": "BAR IDEAL FRIOS", "endereco": "AV TIRADENTES 2512 - CENTRO - GUARAI/TO - CEP 77700000", "lat": -8.841285, "lon": -48.51364, "dist_anterior_km": 0.3891, "dist_proxima_km": 0.49069999999999997, "vendedores": {"201": ["0019", "0067"]}, "telefones": ["5563999635931"]}, {"seq": 4, "codigo": "02000254", "pedido": "0057", "cliente": "COM NAILLY", "endereco": "AV GOIAS ESQ C RUA 13 2944 - CENTRO - GUARAI/TO - CEP 77700000", "lat": -8.844828, "lon": -48.512696, "dist_anterior_km": 0.49069999999999997, "dist_proxima_km": 0.21180000000000002, "vendedores": {"201": ["0057"]}, "telefones": ["5563999875866"]}, {"seq": 5, "codigo": "02000722", "pedido": "0063", "cliente": "SUPERMERCAD CAMPEIRO", "endereco": "AV BERNARDO SAYAO 2912 - CENTRO - GUARAI/TO - CEP 77700000", "lat": -8.845056, "lon": -48.511126, "dist_anterior_km": 0.21180000000000002, "dist_proxima_km": 0.21669999999999998, "vendedores": {"201": ["0063"]}, "telefones": ["556334644673"]}, {"seq": 6, "codigo": "02000098", "pedido": "0068", "cliente": "COMERCIAL COELHO", "endereco": "AV BERNARDO SAYAO 3108 - SUL - GUARAI/TO - CEP 77700000", "lat": -8.846964, "lon": -48.510682, "dist_anterior_km": 0.21669999999999998, "dist_proxima_km": 0.026199999999999998, "vendedores": {"201": ["0068"]}, "telefones": ["556334644400"]}, {"seq": 7, "codigo": "02000313", "pedido": "0054", "cliente": "TOCANTINS CONVENIENC", "endereco": "AV BERNARDO SAYAO 31 - CENTRO - GUARAI/TO - CEP 77700000", "lat": -8.847039, "lon": -48.510778, "dist_anterior_km": 0.026199999999999998, "dist_proxima_km": 0.2021, "vendedores": {"201": ["0054"]}, "telefones": ["556334644015"]}, {"seq": 8, "codigo": "02000837", "pedido": "0053", "cliente": "PRONTO CONVENIENCIA", "endereco": "AV BERNARDO SAYAO 3165 - AEROPORTO - GUARAI/TO - CEP 77700000", "lat": -8.846911, "lon": -48.510011, "dist_anterior_km": 0.2021, "dist_proxima_km": 0.15430000000000002, "vendedores": {"201": ["0053"]}, "telefones": ["556334641015"]}, {"seq": 9, "codigo": "02000400", "pedido": "0049", "cliente": "BAR PLANALTO 02", "endereco": "AV BERNARDO SAYAO QD 02 LT 03 1255 - CENTRO - GUARAI/TO - CEP 77700000", "lat": -8.846226, "lon": -48.509271, "dist_anterior_km": 0.15430000000000002, "dist_proxima_km": 0.161, "vendedores": {"201": ["0049"]}, "telefones": ["5563999775590"]}, {"seq": 10, "codigo": "02000183", "pedido": "0064", "cliente": "BAR COELHO 01", "endereco": "RUA DR VALDIR 1356 - PLANALTO - GUARAI/TO - CEP 77700000", "lat": -8.845163, "lon": -48.509193, "dist_anterior_km": 0.161, "dist_proxima_km": 0.3688, "vendedores": {"201": ["0064"]}, "telefones": ["5563999884129"]}, {"seq": 11, "codigo": "02000433", "pedido": "0062", "cliente": "FORNO A LENHA", "endereco": "AV FORTALEZA 1225 - PLANALTO - GUARAI/TO - CEP 77700000", "lat": -8.847452, "lon": -48.508049, "dist_anterior_km": 0.3688, "dist_proxima_km": 0.2724, "vendedores": {"201": ["0062"]}, "telefones": ["5563999825049", "556334644147"]}, {"seq": 12, "codigo": "02000763", "pedido": "0075", "cliente": "BAR DO IVAN       01", "endereco": "AV FORTALEZA 1188 - PLANALTO - GUARAI/TO - CEP 77700000", "lat": -8.847969, "lon": -48.507191, "dist_anterior_km": 0.2724, "dist_proxima_km": 0.3954, "vendedores": {"201": ["0075"]}, "telefones": ["5563999992022"]}, {"seq": 13, "codigo": "02000023", "pedido": "0065", "cliente": "SUPER SANTA LUZIA", "endereco": "AV FORTALEZA 4660 - AEROPORTO - GUARAI/TO - CEP 77700000", "lat": -8.85003, "lon": -48.504654, "dist_anterior_km": 0.3954, "dist_proxima_km": 0.7461, "vendedores": {"201": ["0065"]}, "telefones": ["556334644360"]}, {"seq": 14, "codigo": "02000122", "pedido": "0072", "cliente": "MAXIM POWER LAN HOUS", "endereco": "AV TOCANTINS SALA 02 3072 - SETOR PLANALTO - GUARAI/TO - CEP 77700000", "lat": -8.844851, "lon": -48.506293, "dist_anterior_km": 0.7461, "dist_proxima_km": 0.49069999999999997, "vendedores": {"201": ["0072"]}, "telefones": ["556334642981"]}, {"seq": 15, "codigo": "02000762", "pedido": "0052", "cliente": "DISTR RESENHA", "endereco": "AV JK II 2688 - CENTRO - GUARAI/TO - CEP 77700000", "lat": -8.841107, "lon": -48.506068, "dist_anterior_km": 0.49069999999999997, "dist_proxima_km": 0.0937, "vendedores": {"201": ["0052"]}, "telefones": ["5563992716439"]}, {"seq": 16, "codigo": "02000051", "pedido": "0080", "cliente": "BAR DO CHICAO", "endereco": "AV JK 2564 - SETOR LESTE - GUARAI/TO - CEP 77700000", "lat": -8.840329, "lon": -48.506046, "dist_anterior_km": 0.0937, "dist_proxima_km": 0.312, "vendedores": {"201": ["0080"]}, "telefones": ["5563999548509"]}, {"seq": 17, "codigo": "02000807", "pedido": "0066", "cliente": "COMERCIAL MIGUEL", "endereco": "AV PERNAMBUCO 2588 - CENTRO - GUARAI/TO - CEP 77700000", "lat": -8.839915, "lon": -48.503241, "dist_anterior_km": 0.312, "dist_proxima_km": 0.9666, "vendedores": {"201": ["0066"]}, "telefones": ["5563999188797"]}, {"seq": 18, "codigo": "02000848", "pedido": "0069", "cliente": "BAR DO NONATO     02", "endereco": "RU1 DAS FLORES - JARDIM ALTO ALEGRE - GUARAI/TO - CEP 77700000", "lat": -8.832986, "lon": -48.503571, "dist_anterior_km": 0.9666, "dist_proxima_km": 1.4082999999999999, "vendedores": {"201": ["0069"]}, "telefones": ["5563984392449"]}, {"seq": 19, "codigo": "02000061", "pedido": "0078", "cliente": "PANIF AMAZONAS", "endereco": "AV ALAGOAS ESQ COM A - PESTANA - GUARAI/TO - CEP 77700000", "lat": -8.82422, "lon": -48.508029, "dist_anterior_km": 1.4082999999999999, "dist_proxima_km": 0.1093, "vendedores": {"201": ["0078"]}, "telefones": ["5563999614031"]}, {"seq": 20, "codigo": "02000324", "pedido": "0079", "cliente": "PEREIRA BAR", "endereco": "RUA ALAGOAS 756 - PESTANA - GUARAI/TO - CEP 77700000", "lat": -8.823299, "lon": -48.508392, "dist_anterior_km": 0.1093, "dist_proxima_km": 1.1355, "vendedores": {"201": ["0079"]}, "telefones": ["5563999557452"]}, {"seq": 21, "codigo": "02000002", "pedido": "0056", "cliente": "LANCH DA LINDALVA 01", "endereco": "RUA TEXACO 1429 1290 - CENTRO - GUARAI/TO - CEP 77700000", "lat": -8.829688, "lon": -48.512993, "dist_anterior_km": 1.1355, "dist_proxima_km": 0.3495, "vendedores": {"201": ["0056"]}, "telefones": ["5563999616028"]}, {"seq": 22, "codigo": "02000425", "pedido": "0061", "cliente": "VILLA MIX", "endereco": "RUA 2 1349 - CENTRO - GUARAI/TO - CEP 77700000", "lat": -8.831703, "lon": -48.51299, "dist_anterior_km": 0.3495, "dist_proxima_km": 0.36069999999999997, "vendedores": {"201": ["0061"]}, "telefones": ["556334643326"]}, {"seq": 23, "codigo": "02000013", "pedido": "0076", "cliente": "BACANA LANCHES", "endereco": "AV BERNARDO SAYAO - CENTRO - GUARAI/TO - CEP 77700000", "lat": -8.834402, "lon": -48.512443, "dist_anterior_km": 0.36069999999999997, "dist_proxima_km": 0.31880000000000003, "vendedores": {"201": ["0076"]}, "telefones": ["556334643114"]}, {"seq": 24, "codigo": "02000811", "pedido": "0074", "cliente": "COMERCIAL SKINAO", "endereco": "AV ARAGUAIA 1536 - CENTRO - GUARAI/TO - CEP 77700000", "lat": -8.833923, "lon": -48.514315, "dist_anterior_km": 0.31880000000000003, "dist_proxima_km": 0.0495, "vendedores": {"201": ["0074"]}, "telefones": ["5563991151456"]}, {"seq": 25, "codigo": "02000827", "pedido": "0071", "cliente": "REST ARAGUAIA", "endereco": "AV ARAGUAIA 1610 - CENTRO - GUARAI/TO - CEP 77700000", "lat": -8.833983, "lon": -48.514761, "dist_anterior_km": 0.0495, "dist_proxima_km": 0.2067, "vendedores": {"201": ["0071"]}, "telefones": ["5563999116398"]}, {"seq": 26, "codigo": "02000815", "pedido": "0060", "cliente": "REST PRATO DO DIA", "endereco": "AV ARAGUAIA 00 - CENTRO - GUARAI/TO - CEP 77700000", "lat": -8.834239, "lon": -48.516622, "dist_anterior_km": 0.2067, "dist_proxima_km": 0.6708, "vendedores": {"201": ["0060"]}, "telefones": ["5563991218266"]}, {"seq": 27, "codigo": "02000154", "pedido": "0058", "cliente": "CLUB DANCANTE ALMIR", "endereco": "RUA DUQUE CAXIAS 42 - DANTAS - GUARAI/TO - CEP 77700000", "lat": -8.839467, "lon": -48.517077, "dist_anterior_km": 0.6708, "dist_proxima_km": 0.9193, "vendedores": {"201": ["0058"]}, "telefones": ["5563999766248"]}, {"seq": 28, "codigo": "02000809", "pedido": "0051", "cliente": "BAR DO PAULINHO   01", "endereco": "AV 15 DE NOVEMBRO AABB - SUL - GUARAI/TO - CEP 77700000", "lat": -8.846381, "lon": -48.515221, "dist_anterior_km": 0.9193, "dist_proxima_km": 1.2854, "vendedores": {"201": ["0051"]}, "telefones": ["5563999628162"]}, {"seq": 29, "codigo": "02000017", "pedido": "0055", "cliente": "ESPETAO DE OURO", "endereco": "AV GOIAS 3705 - SUL - GUARAI/TO - CEP 77700000", "lat": -8.850323, "lon": -48.510762, "dist_anterior_km": 1.2854, "dist_proxima_km": 1.5286, "vendedores": {"201": ["0055"]}, "telefones": ["5563999742616"]}, {"seq": 30, "codigo": "02000080", "pedido": "0077", "cliente": "BAR DO PELINHA", "endereco": "AV BERNARDO SAYAO SEM NUMERO - AEROPORTO - GUARAI/TO - CEP 77700000", "lat": -8.857984, "lon": -48.507857, "dist_anterior_km": 1.5286, "dist_proxima_km": 1.3008, "vendedores": {"201": ["0077"]}, "telefones": ["5563999754204"]}, {"seq": 31, "codigo": "02000100", "pedido": "0073", "cliente": "MANGUEIRAS BAR 02", "endereco": "AV B14 ESQ COM W7 - AEROPORTO - GUARAI/TO - CEP 77700000", "lat": -8.853841, "lon": -48.499138, "dist_anterior_km": 1.3008, "dist_proxima_km": 5.4205, "vendedores": {"201": ["0073"]}, "telefones": ["5563984963832"]}, {"seq": 32, "codigo": "02000839", "pedido": "0047", "cliente": "LABAREDAS BAR", "endereco": "RUA DOS IPES 1060 - PORTAL DA SERRA - GUARAI/TO - CEP 77700000", "lat": -8.824855, "lon": -48.530288, "dist_anterior_km": 5.4205, "dist_proxima_km": 0.4904, "vendedores": {"201": ["0047"]}, "telefones": ["5563999610587"]}, {"seq": 33, "codigo": "02000631", "pedido": "0059", "cliente": "DISTRIB DISK + UMA", "endereco": "RUA MANACA - PORTAL DA SERRA - GUARAI/TO - CEP 77700000", "lat": -8.82558, "lon": -48.527324, "dist_anterior_km": 0.4904, "dist_proxima_km": 0.5393, "vendedores": {"201": ["0059"]}, "telefones": ["5563999643049"]}, {"seq": 34, "codigo": "02000485", "pedido": "0070", "cliente": "DIST DO CARLINHOS", "endereco": "RUA MAGNOLIA QD 16 LT 10 - PORTAL DA SERRA - GUARAI/TO - CEP 77700000", "lat": -8.821348, "lon": -48.528186, "dist_anterior_km": 0.5393, "dist_proxima_km": null, "vendedores": {"201": ["0070"]}, "telefones": ["5563992057460"]}];
+const ORIGEM = {"lat": -8.836716, "lon": -48.513202};
+const TRACADO_IDA = [[-8.836722, -48.513281], [-8.836519, -48.512382], [-8.837065, -48.512377], [-8.838072, -48.51235], [-8.83808, -48.513173], [-8.8385, -48.513142], [-8.841268, -48.512897], [-8.841331, -48.513637], [-8.841364, -48.514228], [-8.844987, -48.513955], [-8.844891, -48.512691], [-8.844749, -48.511062], [-8.845032, -48.511004], [-8.846957, -48.510639], [-8.847067, -48.510773], [-8.847181, -48.511456], [-8.846179, -48.511693], [-8.845889, -48.510828], [-8.847554, -48.510495], [-8.847492, -48.509979], [-8.846919, -48.510056], [-8.846427, -48.510151], [-8.846093, -48.509318], [-8.845916, -48.508803], [-8.845103, -48.508979], [-8.845178, -48.509187], [-8.845338, -48.509628], [-8.846952, -48.509351], [-8.847564, -48.508118], [-8.847313, -48.508536], [-8.847637, -48.508148], [-8.847416, -48.507275], [-8.847952, -48.507129], [-8.848223, -48.507168], [-8.849723, -48.504662], [-8.850056, -48.504649], [-8.850176, -48.505256], [-8.849175, -48.505413], [-8.848973, -48.505736], [-8.84615, -48.506523], [-8.845935, -48.505898], [-8.844825, -48.506199], [-8.844193, -48.506375], [-8.843838, -48.505454], [-8.84109, -48.505984], [-8.840339, -48.506045], [-8.839917, -48.503241], [-8.839443, -48.501588], [-8.83296, -48.503488], [-8.830801, -48.504203], [-8.831345, -48.506068], [-8.83089, -48.507607], [-8.82732, -48.506955], [-8.824215, -48.508016], [-8.82329, -48.508365], [-8.823379, -48.511905], [-8.825425, -48.511893], [-8.82552, -48.512443], [-8.82971, -48.512418], [-8.829715, -48.512993], [-8.829722, -48.513774], [-8.830471, -48.513778], [-8.831669, -48.513696], [-8.831696, -48.51299], [-8.831719, -48.512409], [-8.834401, -48.512379], [-8.834643, -48.512377], [-8.834731, -48.514113], [-8.833967, -48.51431], [-8.834016, -48.514757], [-8.834204, -48.516626], [-8.834312, -48.517516], [-8.839467, -48.51708], [-8.839891, -48.517041], [-8.839828, -48.515722], [-8.846379, -48.515202], [-8.847394, -48.515103], [-8.845889, -48.510828], [-8.849369, -48.510057], [-8.849564, -48.510961], [-8.850331, -48.510799], [-8.85074, -48.510707], [-8.85055, -48.509821], [-8.856311, -48.508635], [-8.860325, -48.50835], [-8.857979, -48.50797], [-8.855706, -48.508227], [-8.853818, -48.499023], [-8.852884, -48.499216], [-8.846304, -48.510182], [-8.837366, -48.511837], [-8.837321, -48.512374], [-8.838072, -48.51235], [-8.838069, -48.518626], [-8.8376, -48.519942], [-8.827394, -48.530246], [-8.824783, -48.530323], [-8.824717, -48.529833], [-8.826287, -48.529666], [-8.826833, -48.527562], [-8.825593, -48.5272], [-8.824506, -48.527098], [-8.824443, -48.52776], [-8.821339, -48.528102]];
+const TRACADO_VOLTA = [[-8.821339, -48.528102], [-8.824443, -48.52776], [-8.82549, -48.527887], [-8.827238, -48.528466], [-8.827346, -48.528178], [-8.827809, -48.52806], [-8.828674, -48.525656], [-8.828874, -48.524517], [-8.828491, -48.52001], [-8.829061, -48.516541], [-8.829026, -48.512445], [-8.836519, -48.512382], [-8.83654, -48.513296], [-8.836722, -48.513281]];
+const DATA_ISO = '2026-12-28';
+const DIA_BANCO = '2026-12-28_3675';  // o dia no Firestore, por revenda (ver revendas.py)
+const ROTULO_ROTA = "MVX-7A14 - Motorista 781";
+const NUMERO_MOTORISTA = "781";
+const ROTA_ID = "20261228009";
+const PAGINA = "MVX-7A14-Motorista-781";
+const VEICULO_ORIGINAL = "MVX-7A14";
+// Mudam com a troca feita no painel do controlador (aplicarTroca).
+let rotuloAtual = ROTULO_ROTA, motoristaAtual = NUMERO_MOTORISTA, veiculoAtual = VEICULO_ORIGINAL;
+
+// Status de entrega marcado pelo motorista (Entregue / Devolucao / Voltar
+// depois-Fechado). Fica salvo em 2 lugares: localStorage (instantaneo,
+// funciona ate' sem internet no momento do clique) e no Firestore (nuvem,
+// pra sincronizar entre o celular do motorista e o painel do supervisor).
+// Escopado por dia (chave inclui DATA_ISO) para que a marcacao de hoje nao
+// apareca, por engano, numa rota de um dia futuro com o mesmo cliente.
+const CORES_STATUS = { '': '#334155', entregue: '#15803d', devolucao: '#c81e1e', fechado: '#a16207' };
+
+let paradasEfetivas = PARADAS;
+
+// Nomes vem do cadastro e os avisos do Firestore, onde qualquer um pode
+// escrever: nunca colocar no HTML sem escapar.
+function escaparHtml(texto) {
+  return String(texto).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+}
+
+// Aplica um ajuste manual (feito pelo administrador) por cima da lista de
+// paradas original: oculta as removidas, reordena pela posicao escolhida
+// (codigo nao listado mantem a ordem relativa original, vai pro fim) e
+// renumera a sequencia de 1..N -- a numeracao mostrada ao motorista e' sempre
+// a "efetiva", nunca a original do PathFind quando ha ajuste.
+function aplicarAjustePartadas(paradas, ajuste) {
+  let lista = paradas.slice();
+  if (ajuste && ajuste.removidos && ajuste.removidos.length) {
+    const removidos = new Set(ajuste.removidos);
+    lista = lista.filter(p => !removidos.has(p.codigo));
+  }
+  if (ajuste && ajuste.ordem && ajuste.ordem.length) {
+    const posicao = new Map(ajuste.ordem.map((c, i) => [c, i]));
+    lista.sort((a, b) => {
+      const pa = posicao.has(a.codigo) ? posicao.get(a.codigo) : Infinity;
+      const pb = posicao.has(b.codigo) ? posicao.get(b.codigo) : Infinity;
+      if (pa !== pb) return pa - pb;
+      return a.seq - b.seq;
+    });
+  }
+  const mensagens = (ajuste && ajuste.mensagens) || {};
+  return lista.map((p, i) => Object.assign({}, p, { seq: i + 1, mensagem: mensagens[p.codigo] || null }));
+}
+
+let db = null;
+try {
+  firebase.initializeApp({"apiKey": "AIzaSyDZpcc1GgdbknHdkuI4dOx1myDR6PsLPic", "authDomain": "rotacertaog.firebaseapp.com", "projectId": "rotacertaog", "storageBucket": "rotacertaog.firebasestorage.app", "messagingSenderId": "1048075742585", "appId": "1:1048075742585:web:424f99f9a29fa0f23593a8"});
+  db = firebase.firestore();
+  // Guarda no celular o que for marcado sem internet e envia quando ela
+  // voltar, mesmo que o aplicativo tenha sido fechado nesse meio tempo.
+  // Sem synchronizeTabs: com ele, uma aba parada em segundo plano prendia as
+  // consultas das outras e a rota ficava sem a lista. Numa segunda aba a fila
+  // e' so' da memoria.
+  db.enablePersistence().catch(err => console.warn('Sem fila offline:', err.code));
+} catch (e) {
+  console.error('Firebase nao inicializou (marcacao vai funcionar so neste aparelho):', e);
+}
+
+// Registra a localizacao do aparelho quando a rota e' aberta (chamada no
+// inicio de iniciarPagina). Como a rota nao tem senha, qualquer aparelho que
+// abrir o link e autorizar a localizacao gera ponto no mapa. Guarda tambem os ultimos acessos (data,
+// precisao e aparelho) no mesmo documento, para dar para investigar um
+// ponto estranho depois. Falha em silencio: nunca atrapalha a rota.
+const LIMITE_ACESSOS_GUARDADOS = 30;
+function registrarLocalizacao() {
+  if (!db || !navigator.geolocation) return;
+  try {
+    navigator.geolocation.getCurrentPosition(function(pos) {
+      try {
+        const chave = String(motoristaAtual || ROTA_ID);
+        const ref = db.collection('localizacao_motoristas').doc(chave);
+        const lat = pos.coords.latitude, lon = pos.coords.longitude, precisao = pos.coords.accuracy;
+        const aparelho = String(navigator.userAgent || '').slice(0, 200);
+        const acesso = { em: new Date().toISOString(), data: DATA_ISO, rota_id: ROTA_ID,
+                          lat: lat, lon: lon, precisao_m: precisao, aparelho: aparelho };
+        db.runTransaction(function(tx) {
+          return tx.get(ref).then(function(doc) {
+            const anteriores = (doc.exists && Array.isArray(doc.data().acessos)) ? doc.data().acessos : [];
+            tx.set(ref, {
+              data: DIA_BANCO,
+              rota_id: ROTA_ID,
+              rotulo: rotuloAtual,
+              numero_motorista: motoristaAtual,
+              veiculo: veiculoAtual,
+              lat: lat,
+              lon: lon,
+              precisao_m: precisao,
+              aparelho: aparelho,
+              maps_url: 'https://www.google.com/maps?q=' + lat + ',' + lon,
+              atualizado_em: firebase.firestore.FieldValue.serverTimestamp(),
+              acessos: anteriores.concat([acesso]).slice(-LIMITE_ACESSOS_GUARDADOS)
+            });
+          });
+        }).catch(function(err) { console.error('Falha ao registrar localizacao:', err); });
+      } catch (e) { console.error('Falha ao registrar localizacao:', e); }
+    }, function(err) {
+      console.warn('Localizacao indisponivel ou nao autorizada:', err.message);
+    }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 120000 });
+  } catch (e) {
+    console.error('Geolocalizacao indisponivel neste navegador:', e);
+  }
+}
+
+function chaveStatus(codigo) {
+  return 'status_' + DIA_BANCO + '_' + codigo;
+}
+function lerStatus(codigo) {
+  return localStorage.getItem(chaveStatus(codigo)) || '';
+}
+function salvarStatusRemoto(p, status) {
+  if (!db) return;
+  const ref = db.collection('status_entregas').doc(DIA_BANCO + '_' + p.codigo);
+  if (status) {
+    ref.set({
+      data: DIA_BANCO,
+      rotulo: rotuloAtual,
+      codigo: p.codigo,
+      cliente: p.cliente,
+      seq: p.seq,
+      status: status,
+      atualizado_em: firebase.firestore.FieldValue.serverTimestamp()
+    }).catch(err => console.error('Falha ao sincronizar status:', err));
+  } else {
+    ref.delete().catch(err => console.error('Falha ao limpar status remoto:', err));
+  }
+}
+function iconeNumerado(numero, cor) {
+  cor = cor || '#334155';
+  return L.divIcon({
+    className: 'icone-parada',
+    html: '<div style="background:' + cor + ';color:#fff;border-radius:50%;width:26px;height:26px;' +
+          'display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;' +
+          'border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);">' + numero + '</div>',
+    iconSize: [26, 26],
+    iconAnchor: [13, 13]
+  });
+}
+
+function aplicarStatus(li, status, marker, numero, temMensagem) {
+  li.classList.remove('status-entregue', 'status-devolucao', 'status-fechado');
+  li.querySelectorAll('.status-btn').forEach(b => b.classList.remove('ativo'));
+  if (status) {
+    li.classList.add('status-' + status);
+    const btn = li.querySelector('.status-btn.' + status);
+    if (btn) btn.classList.add('ativo');
+  }
+  if (marker) {
+    const cor = status ? CORES_STATUS[status] : (temMensagem ? '#c2410c' : CORES_STATUS['']);
+    marker.setIcon(iconeNumerado(numero, cor));
+  }
+}
+
+// Aviso ao vendedor e ao supervisor (mesmo botao nas tres situacoes): abre o
+// WhatsApp do motorista na conversa certa, com a mensagem pronta, e ele toca em
+// enviar. Os numeros vem da lista "Contatos WhatsApp" do SharePoint. Codigo sem
+// numero na lista: o WhatsApp abre pedindo para escolher o contato.
+const TELEFONES_AVISO = {};
+const ICONE_WHATS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M3 21l1.6-4.8A9 9 0 1 1 8 19.6z"/><path fill="currentColor" stroke="none" d="M9 7.2c-.9.3-1.4 1.2-1.1 2.3.7 2.9 3 5.3 6 6.1 1.1.3 2.1-.2 2.4-1.1l.1-.7-2.3-1.2-1 1.1c-1.3-.5-2.3-1.5-2.9-2.8l1-1.1-1.1-2.5z"/></svg>';
+const ICONE_FEITO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>';
+const TEXTOS_AVISO = {
+  entregue: ['entrega', 'ENTREGUE'],
+  devolucao: ['devolução', 'DEVOLUÇÃO'],
+  fechado: ['entrega não feita', 'VOLTAR DEPOIS / FECHADO']
+};
+const SUPERVISOR = '200';
+function montarAvisoVendedor(li, p) {
+  const caixa = li.querySelector('.avisar-vendedor');
+  const vendedores = Object.keys(p.vendedores || {});
+  if (!vendedores.length) return;
+  const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
+  avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
+  avisos.forEach(([cargo, codigo, pedidos]) => {
+    const telefone = TELEFONES_AVISO[codigo] || '';
+    const a = document.createElement('a');
+    const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
+    const pintar = () => {
+      const aberto = !!lerStatus(p.codigo) && localStorage.getItem(chave) === lerStatus(p.codigo);
+      const nome = cargo + ' ' + codigo;
+      a.innerHTML = (aberto ? ICONE_FEITO : ICONE_WHATS) + '<span></span>';
+      a.lastChild.textContent = nome[0].toUpperCase() + nome.slice(1) + (telefone ? '' : ' (escolher contato)');
+      a.setAttribute('aria-label', (aberto ? 'Avisar de novo o ' : 'Avisar o ') + nome + ' no WhatsApp');
+    };
+    a.className = 'btn-whats';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.href = 'https://wa.me/';
+    a.addEventListener('click', () => {
+      const situacao = lerStatus(p.codigo);
+      const [assunto, titulo] = TEXTOS_AVISO[situacao];
+      const texto = 'Olá! Aviso de ' + assunto +
+        ' para o ' + cargo + ' ' + codigo + ':\n' +
+        '*' + titulo + '*\n' +
+        'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
+        (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
+        'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
+      a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);
+      localStorage.setItem(chave, situacao);
+      setTimeout(pintar, 500);
+    });
+    li.querySelectorAll('.status-btn').forEach(b => b.addEventListener('click', () => setTimeout(pintar)));
+    pintar();
+    caixa.appendChild(a);
+  });
+}
+
+// Botao de ligar. Os telefones dos clientes ficam abertos nesta pagina, que e'
+// publica, por decisao da empresa em 29/12/2026.
+const ICONE_FONE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>';
+function mostrarTelefones(li, p) {
+  (p.telefones || []).forEach(numero => {
+    const [, ddd, inicio, fim] = numero.match(/^55(\d\d)(\d+)(\d{4})$/);
+    const a = document.createElement('a');
+    a.className = 'btn-telefone';
+    a.href = 'tel:+' + numero;
+    a.innerHTML = ICONE_FONE + '<span></span>';
+    a.lastChild.textContent = '(' + ddd + ')\n' + inicio + '-' + fim;
+    a.setAttribute('aria-label', 'Ligar para ' + p.cliente + ', ' + ddd + ' ' + inicio + '-' + fim);
+    li.querySelector('.telefones').appendChild(a);
+  });
+}
+
+function iniciarPagina() {
+registrarLocalizacao();
+const listaEl = document.getElementById('listaParadas');
+const mapa = L.map('mapa', { preferCanvas: true });
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  updateWhenZooming: false,
+  keepBuffer: 3,
+  attribution: '&copy; OpenStreetMap contributors'
+}).addTo(mapa);
+
+const iconeOrigem = L.divIcon({
+  className: 'icone-origem',
+  html: '<div style="background:#0a6b41;color:#fff;border-radius:50%;width:26px;height:26px;' +
+        'display:flex;align-items:center;justify-content:center;font-size:14px;' +
+        'border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);">&#128666;</div>',
+  iconSize: [26, 26],
+  iconAnchor: [13, 13]
+});
+
+const pontos = [[ORIGEM.lat, ORIGEM.lon]];
+L.marker([ORIGEM.lat, ORIGEM.lon], { icon: iconeOrigem })
+  .bindPopup('<b>Saída do caminhão</b>')
+  .addTo(mapa);
+
+const referencias = {};  // codigo -> { li, marker }, usado pra aplicar o status vindo do Firestore
+
+paradasEfetivas.forEach(p => {
+  const li = document.createElement('li');
+  li.className = 'parada' + (p.mensagem ? ' tem-mensagem' : '');
+  const origemTxt = (p.seq === 1) ? 'saída' : 'parada anterior';
+  const chegadaTxt = 'de ' + origemTxt + ': ' + p.dist_anterior_km.toFixed(2) + ' km';
+  const proximaTxt = (p.dist_proxima_km === null) ? 'última parada'
+    : ('próxima: ' + p.dist_proxima_km.toFixed(2) + ' km');
+  const mapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon;
+  const mensagemHtml = p.mensagem ? '<div class="mensagem-admin">Aviso: ' + escaparHtml(p.mensagem) + '</div>' : '';
+  const vendedorHtml = Object.keys(p.vendedores || {})
+    .map(v => '<span class="vendedor">Vend. ' + v + '</span> ').join('');
+  li.innerHTML =
+    '<div class="num">' + p.seq + '</div>' +
+    '<div class="info">' +
+      '<div class="topo"><div class="cliente">' + vendedorHtml + escaparHtml(p.cliente) + '</div><div class="telefones"></div></div>' +
+      '<div class="endereco">' + escaparHtml(p.endereco) + '</div>' +
+      '<div class="codigo">Pedido ' + String(p.pedido).split(' / ').map(n => parseInt(n, 10)).join(' e ') + ' &middot; ' + p.codigo + '</div>' +
+      '<div class="meta">' + chegadaTxt + ' &middot; ' + proximaTxt + '</div>' +
+      mensagemHtml +
+      '<a class="btn-maps" href="' + mapsUrl + '" target="_blank" rel="noopener">Abrir no Google Maps</a>' +
+      '<div class="status-botoes">' +
+        '<button type="button" class="status-btn entregue" data-status="entregue">Entregue</button>' +
+        '<button type="button" class="status-btn devolucao" data-status="devolucao">Devolução</button>' +
+        '<button type="button" class="status-btn fechado" data-status="fechado">Voltar depois / Fechado</button>' +
+      '</div>' +
+      '<div class="avisar-vendedor"></div>' +
+    '</div>';
+  listaEl.appendChild(li);
+  montarAvisoVendedor(li, p);
+  mostrarTelefones(li, p);
+  pontos.push([p.lat, p.lon]);
+  const statusInicial = lerStatus(p.codigo);
+  const marker = L.marker([p.lat, p.lon], { icon: iconeNumerado(p.seq, CORES_STATUS[statusInicial]) })
+    .bindPopup('<b>' + p.seq + '. ' + p.codigo + ' - ' + escaparHtml(p.cliente) + '</b><br>' + escaparHtml(p.endereco))
+    .addTo(mapa);
+  aplicarStatus(li, statusInicial, marker, p.seq, !!p.mensagem);
+  referencias[p.codigo] = { li, marker, mensagem: !!p.mensagem };
+  li.querySelectorAll('.status-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const status = btn.dataset.status;
+      const novo = btn.classList.contains('ativo') ? '' : status;
+      if (novo) {
+        localStorage.setItem(chaveStatus(p.codigo), novo);
+      } else {
+        localStorage.removeItem(chaveStatus(p.codigo));
+      }
+      aplicarStatus(li, novo, marker, p.seq, !!p.mensagem);
+      salvarStatusRemoto(p, novo);
+    });
+  });
+});
+
+// Ao abrir a pagina, busca no Firestore o status mais recente de cada
+// parada (pode ter sido marcado de outro aparelho) e sobrescreve o que
+// veio do localStorage, que e' so' um cache instantaneo local.
+if (db) {
+  db.collection('status_entregas').where('data', '==', DIA_BANCO).get().then(snapshot => {
+    snapshot.forEach(doc => {
+      const dados = doc.data();
+      const ref = referencias[dados.codigo];
+      if (ref && dados.status && dados.status !== lerStatus(dados.codigo)) {
+        localStorage.setItem(chaveStatus(dados.codigo), dados.status);
+        const seqNum = parseInt(ref.li.querySelector('.num').textContent, 10);
+        aplicarStatus(ref.li, dados.status, ref.marker, seqNum, ref.mensagem);
+      }
+    });
+  }).catch(err => console.error('Falha ao buscar status remoto:', err));
+}
+
+if (pontos.length > 1) {
+  // TRACADO_IDA/TRACADO_VOLTA vem do OSRM (segue as ruas de verdade). Se o
+  // servico falhou na hora de gerar a pagina, caimos para uma linha reta
+  // entre os pontos, so pra sempre ter algo desenhado no mapa.
+  const linhaIda = (TRACADO_IDA && TRACADO_IDA.length > 1) ? TRACADO_IDA : pontos;
+  const linhaVolta = (TRACADO_VOLTA && TRACADO_VOLTA.length > 1)
+    ? TRACADO_VOLTA
+    : [pontos[pontos.length - 1], [ORIGEM.lat, ORIGEM.lon]];
+  L.polyline(linhaIda, { color: '#1d4ed8', weight: 5, opacity: 0.75 }).addTo(mapa);
+  L.polyline(linhaVolta, { color: '#64748b', weight: 4, opacity: 0.8, dashArray: '6 8' }).addTo(mapa);
+}
+if (pontos.length) {
+  mapa.fitBounds(pontos, { padding: [30, 30] });
+}
+// O app.js mostra neste mapa a posicao do motorista andando.
+window.mapaDaRota = { mapa, pontos };
+dispatchEvent(new Event('mapa-pronto'));
+}  // fim de iniciarPagina()
+
+// Antes de montar a pagina, busca se ha algum ajuste manual salvo pelo
+// administrador pra essa rota+dia (troca de motorista/veiculo, ordem ou
+// paradas removidas). Se houver, ele manda.
+function aplicarTroca(ajuste) {
+  motoristaAtual = (ajuste && ajuste.motorista_numero) || NUMERO_MOTORISTA;
+  veiculoAtual = (ajuste && ajuste.veiculo) || VEICULO_ORIGINAL;
+  rotuloAtual = (veiculoAtual || 'Veiculo') + (motoristaAtual ? ' - Motorista ' + motoristaAtual : ' - Sem motorista definido');
+  document.title = rotuloAtual + ' - Rota de entrega';
+  const h1 = document.querySelector('header h1');
+  if (h1) h1.textContent = rotuloAtual;
+}
+
+// Mudou algo que o motorista ve (nao conta um ajuste desfeito).
+function temAjuste(ajuste) {
+  return !!ajuste && !!(ajuste.motorista_numero || ajuste.veiculo || (ajuste.removidos || []).length ||
+    (ajuste.ordem || []).length || Object.values(ajuste.mensagens || {}).some(Boolean));
+}
+
+function iniciarComAjuste(ajuste) {
+  paradasEfetivas = aplicarAjustePartadas(PARADAS, ajuste);
+  if (temAjuste(ajuste)) {
+    aplicarTroca(ajuste);
+    const avisoEl = document.getElementById('avisoAjuste');
+    if (avisoEl) {
+      avisoEl.className = 'aviso-ajuste';
+      avisoEl.textContent = 'Esta rota foi ajustada manualmente pelo administrador.';
+    }
+  }
+
+  iniciarPagina();
+}
+
+function mostrarRotaExcluida() {
+  document.getElementById('mapa').style.display = 'none';
+  document.querySelector('main').innerHTML =
+    '<p class="rota-excluida">Esta rota foi retirada pelo administrativo. Fale com o supervisor antes de sair.</p>';
+}
+
+// Rota excluida no painel administrativo: o registro e' por dia + pagina
+// (placa/motorista), nao pelo codigo RTxxxxxx, porque o PathFind troca esses
+// codigos entre caminhoes quando exporta o mesmo dia de novo. Se a consulta
+// falhar (sem internet), a rota abre normalmente.
+if (db) {
+  const refExclusao = db.collection('ajustes_rotas').doc(DIA_BANCO + '_excluida_' + PAGINA);
+  // Sem internet, usa a ultima resposta guardada em vez de esperar a rede.
+  const fonte = { source: navigator.onLine ? 'default' : 'cache' };
+  const consulta = Promise.all([
+    refExclusao.get(fonte).catch(err => { console.error('Falha ao verificar exclusao:', err); return null; }),
+    db.collection('ajustes_rotas').doc(DIA_BANCO + '_' + ROTA_ID).get(fonte)
+      .catch(err => { console.error('Falha ao buscar ajuste manual:', err); return null; })
+  ]);
+  // O motorista nunca pode ficar sem a lista: se o banco demorar, a rota abre
+  // como foi publicada, e o que chegar depois aparece por cima.
+  let aberta = false;
+  let excluida = false;
+  const abrir = ([exclusao, ajuste]) => {
+    const dados = ajuste && ajuste.exists ? ajuste.data() : null;
+    excluida = !!(exclusao && exclusao.exists);
+    if (excluida) mostrarRotaExcluida();
+    else if (!aberta) iniciarComAjuste(dados);
+    else if (temAjuste(dados)) {
+      aplicarTroca(dados);
+      const avisoEl = document.getElementById('avisoAjuste');
+      avisoEl.className = 'aviso-ajuste';
+      avisoEl.innerHTML = '<b>O administrativo ajustou esta rota.</b> <a href="">Toque aqui para ver a ordem certa.</a>';
+    }
+    aberta = true;
+  };
+  setTimeout(() => { if (!aberta) abrir([null, null]); }, 5000);
+  consulta.then(respostas => {
+    abrir(respostas);
+    // Se o administrativo excluir ou recolocar com a pagina aberta, recarrega.
+    refExclusao.onSnapshot(doc => {
+      if (!doc.metadata.fromCache && doc.exists !== excluida) window.location.reload();
+    }, err => console.error('Falha ao acompanhar exclusao:', err));
+    // Troca de motorista ou de placa com a pagina aberta: o titulo muda na hora.
+    db.collection('ajustes_rotas').doc(DIA_BANCO + '_' + ROTA_ID).onSnapshot(doc => {
+      if (excluida || doc.metadata.fromCache) return;
+      const antes = rotuloAtual;
+      aplicarTroca(doc.exists ? doc.data() : null);
+      if (rotuloAtual === antes) return;
+      const avisoEl = document.getElementById('avisoAjuste');
+      avisoEl.className = 'aviso-ajuste';
+      avisoEl.textContent = 'O controlador mudou esta rota para ' + rotuloAtual + '.';
+    }, err => console.error('Falha ao acompanhar a troca:', err));
+  });
+} else {
+  iniciarComAjuste(null);
+}
+</script>
+</body>
+</html>

@@ -29,10 +29,12 @@ COLUNAS_TELEFONE = ("Fone(1)", "Fone(2)")  # CB e CC; sem elas a rota sai sem te
 
 # Placas usadas so' para fechar carga no sistema, sem caminhao na rua (definido
 # em 29/12/2026). O motorista 799 NAO entra aqui: as vezes ele faz rota.
-PLACAS_IGNORADAS = frozenset({"CEV-1234", "XXX-4444"})
+PLACAS_IGNORADAS = frozenset({"CEV-1234", "XXX-4444", "QKA-BALC"})  # a ultima e' o balcao de Araguatins
 # Placa que faz rota so' quando e' venda: comodato, remessa e outras operacoes
-# lancadas nela nao saem para entrega (definido em 29/12/2026).
-PLACAS_SO_VENDA = frozenset({"OLL-3030"})
+# lancadas nela nao saem para entrega (definido em 29/12/2026). A RAS-6161, de
+# Guarai, e a QKA-2010, de Araguatins, seguem a mesma regra porque tem o mesmo
+# uso nos Pedidos de dezembro de 2026: dezenas de cargas de uma parada so'.
+PLACAS_SO_VENDA = frozenset({"OLL-3030", "RAS-6161", "QKA-2010"})
 OCORRENCIA_VENDA = "001"
 # Carga ignorada com tantas paradas parece rota de verdade lancada na placa
 # errada (aconteceu em 15/12/2026, com 42 pedidos); quem chama deve avisar.

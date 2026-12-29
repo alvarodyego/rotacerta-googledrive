@@ -22,6 +22,7 @@ import os
 import re
 from datetime import date, datetime
 
+from revendas import ARAGUAINA, Revenda
 from route_optimizer import ResultadoRota
 
 # Nota interna (nao exibida na pagina): o algoritmo de otimizacao usa apenas
@@ -48,13 +49,6 @@ FIREBASE_CONFIG = {
 FIRESTORE_COLECAO_STATUS = "status_entregas"
 FIRESTORE_COLECAO_AJUSTES = "ajustes_rotas"
 FIRESTORE_COLECAO_LOCALIZACAO = "localizacao_motoristas"
-
-# Faixa de numeros de motorista da empresa (720 a 731), usada na lista de
-# escolha de motorista do ajuste manual. NAO e' derivado dos dados do dia --
-# e' o quadro fixo de motoristas, independente de quem estiver escalado numa
-# rota especifica hoje.
-NUMERO_MOTORISTA_MIN = 720
-NUMERO_MOTORISTA_MAX = 731
 
 _ESTILO = """
 :root {
@@ -257,32 +251,37 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 
 # Quem recebe o aviso do botao "Supervisor"; por enquanto, o mesmo em todas as
 # rotas (definido em 29/12/2026).
-SUPERVISOR = "400"
+SUPERVISOR = ARAGUAINA.supervisor
 
 
-def _icones(raiz_rel: str, instalavel: bool) -> str:
+def _icones(raiz_rel: str, site_rel: str, instalavel: bool) -> str:
     """Icones e cor do aplicativo. `instalavel` liga o manifesto, que faz o
     aplicativo abrir sempre na lista de rotas do dia, e o app.js (instalar,
     abrir sem internet, avisar de rota nova). So' vao nas telas do motorista,
     para o atalho do painel continuar abrindo o painel."""
     linhas = [
         '<meta name="theme-color" content="#0a6b41">',
-        f'<link rel="icon" type="image/png" href="{raiz_rel}assets/icone-192.png">',
-        f'<link rel="apple-touch-icon" href="{raiz_rel}assets/icone-180.png">',
+        f'<link rel="icon" type="image/png" href="{site_rel}assets/icone-192.png">',
+        f'<link rel="apple-touch-icon" href="{site_rel}assets/icone-180.png">',
     ]
     if instalavel:
         linhas += [
             f'<link rel="manifest" href="{raiz_rel}manifest.webmanifest">',
             '<meta name="apple-mobile-web-app-title" content="Rota Certa">',
-            f'<link rel="stylesheet" href="{raiz_rel}app.css">',
-            f'<script src="{raiz_rel}app.js" defer></script>',
+            f'<link rel="stylesheet" href="{site_rel}app.css">',
+            f'<script src="{site_rel}app.js" defer></script>',
         ]
     return "\n".join(linhas)
 
 
 def _raiz_rel(hoje_rel: str) -> str:
-    """Caminho relativo ate' docs/, onde ficam assets/ e o manifesto."""
+    """Caminho relativo ate' a pasta da revenda (docs/, em Araguaina)."""
     return hoje_rel[: hoje_rel.rfind("/") + 1]
+
+
+def _site_rel(raiz_rel: str, revenda: Revenda) -> str:
+    """Caminho relativo ate' docs/, onde ficam os arquivos comuns a todas."""
+    return raiz_rel + ("../" if revenda.pasta else "")
 
 
 def _item_lista(slug: str, rotulo: str, paradas: int | str, km: str, rota: str = "") -> str:
@@ -307,10 +306,10 @@ _ROTA_TEMPLATE = """<!doctype html>
 </head>
 <body>
 <header>
-  <a class="topo-logo" href="{raiz_rel}index.html"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
+  <a class="topo-logo" href="{raiz_rel}index.html"><img src="{site_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>{rotulo}</h1>
-    <div class="sub">Rota de {data_atual_br} &middot; Atualizado em {gerado_em}</div>
+    <div class="sub">{revenda_sub}Rota de {data_atual_br} &middot; Atualizado em {gerado_em}</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -336,6 +335,7 @@ const ORIGEM = {origem_json};
 const TRACADO_IDA = {tracado_ida_json};
 const TRACADO_VOLTA = {tracado_volta_json};
 const DATA_ISO = '{data_atual_iso}';
+const DIA_BANCO = '{dia_banco}';  // o dia no Firestore, por revenda (ver revendas.py)
 const ROTULO_ROTA = {rotulo_json};
 const NUMERO_MOTORISTA = {numero_motorista_json};
 const ROTA_ID = {rota_id_json};
@@ -419,7 +419,7 @@ function registrarLocalizacao() {{
           return tx.get(ref).then(function(doc) {{
             const anteriores = (doc.exists && Array.isArray(doc.data().acessos)) ? doc.data().acessos : [];
             tx.set(ref, {{
-              data: DATA_ISO,
+              data: DIA_BANCO,
               rota_id: ROTA_ID,
               rotulo: rotuloAtual,
               numero_motorista: motoristaAtual,
@@ -444,17 +444,17 @@ function registrarLocalizacao() {{
 }}
 
 function chaveStatus(codigo) {{
-  return 'status_' + DATA_ISO + '_' + codigo;
+  return 'status_' + DIA_BANCO + '_' + codigo;
 }}
 function lerStatus(codigo) {{
   return localStorage.getItem(chaveStatus(codigo)) || '';
 }}
 function salvarStatusRemoto(p, status) {{
   if (!db) return;
-  const ref = db.collection('{firestore_colecao}').doc(DATA_ISO + '_' + p.codigo);
+  const ref = db.collection('{firestore_colecao}').doc(DIA_BANCO + '_' + p.codigo);
   if (status) {{
     ref.set({{
-      data: DATA_ISO,
+      data: DIA_BANCO,
       rotulo: rotuloAtual,
       codigo: p.codigo,
       cliente: p.cliente,
@@ -515,7 +515,7 @@ function montarAvisoVendedor(li, p) {{
   avisos.forEach(([cargo, codigo, pedidos]) => {{
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
-    const chave = 'aviso_' + DATA_ISO + '_' + p.codigo + '_' + codigo;
+    const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
     const pintar = () => {{
       const aberto = !!lerStatus(p.codigo) && localStorage.getItem(chave) === lerStatus(p.codigo);
       const nome = cargo + ' ' + codigo;
@@ -646,7 +646,7 @@ paradasEfetivas.forEach(p => {{
 // parada (pode ter sido marcado de outro aparelho) e sobrescreve o que
 // veio do localStorage, que e' so' um cache instantaneo local.
 if (db) {{
-  db.collection('{firestore_colecao}').where('data', '==', DATA_ISO).get().then(snapshot => {{
+  db.collection('{firestore_colecao}').where('data', '==', DIA_BANCO).get().then(snapshot => {{
     snapshot.forEach(doc => {{
       const dados = doc.data();
       const ref = referencias[dados.codigo];
@@ -721,12 +721,12 @@ function mostrarRotaExcluida() {{
 // codigos entre caminhoes quando exporta o mesmo dia de novo. Se a consulta
 // falhar (sem internet), a rota abre normalmente.
 if (db) {{
-  const refExclusao = db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_excluida_' + PAGINA);
+  const refExclusao = db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_excluida_' + PAGINA);
   // Sem internet, usa a ultima resposta guardada em vez de esperar a rede.
   const fonte = {{ source: navigator.onLine ? 'default' : 'cache' }};
   const consulta = Promise.all([
     refExclusao.get(fonte).catch(err => {{ console.error('Falha ao verificar exclusao:', err); return null; }}),
-    db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + ROTA_ID).get(fonte)
+    db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_' + ROTA_ID).get(fonte)
       .catch(err => {{ console.error('Falha ao buscar ajuste manual:', err); return null; }})
   ]);
   // O motorista nunca pode ficar sem a lista: se o banco demorar, a rota abre
@@ -754,7 +754,7 @@ if (db) {{
       if (!doc.metadata.fromCache && doc.exists !== excluida) window.location.reload();
     }}, err => console.error('Falha ao acompanhar exclusao:', err));
     // Troca de motorista ou de placa com a pagina aberta: o titulo muda na hora.
-    db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + ROTA_ID).onSnapshot(doc => {{
+    db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_' + ROTA_ID).onSnapshot(doc => {{
       if (excluida || doc.metadata.fromCache) return;
       const antes = rotuloAtual;
       aplicarTroca(doc.exists ? doc.data() : null);
@@ -1073,7 +1073,7 @@ _INDEX_TEMPLATE = """<!doctype html>
 </head>
 <body>
 <header>
-  <a class="topo-logo" href="{raiz_rel}index.html"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
+  <a class="topo-logo" href="{raiz_rel}index.html"><img src="{site_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>{titulo_pagina}</h1>
     <div class="sub">Atualizado em {gerado_em}</div>
@@ -1094,7 +1094,7 @@ _INDEX_TEMPLATE = """<!doctype html>
 // Esconde da lista as rotas excluidas no painel administrativo.
 try {{
   firebase.initializeApp({firebase_config_json});
-  firebase.firestore().collection('{firestore_colecao_ajustes}').where('data', '==', '{data_atual_iso}')
+  firebase.firestore().collection('{firestore_colecao_ajustes}').where('data', '==', '{dia_banco}')
     .onSnapshot(snapshot => {{
       const excluidas = new Set();
       const trocas = new Map();
@@ -1140,7 +1140,7 @@ _PAINEL_BASE = """<!doctype html>
 </head>
 <body class="bloqueado">
 <header>
-  <a class="topo-logo" href="{raiz_rel}[edicao]index.html[/edicao][vendas]vendas.html[/vendas]"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
+  <a class="topo-logo" href="{raiz_rel}[edicao]index.html[/edicao][vendas]vendas.html[/vendas]"><img src="{site_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>{titulo_painel}</h1>
     <div class="sub">Rotas de {data_atual_br}[vendas] &middot; somente acompanhamento[/vendas]</div>
@@ -1170,10 +1170,11 @@ _PAINEL_BASE = """<!doctype html>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="{raiz_rel}acesso.js"></script>
+<script src="{site_rel}acesso.js"></script>
 <script>
 const ROTAS = {rotas_json};
 const DATA_ISO = '{data_atual_iso}';
+const DIA_BANCO = '{dia_banco}';  // o dia no Firestore, por revenda (ver revendas.py)
 const ORIGEM_GERAL = {origem_json};
 const painelEl = document.getElementById('painel');
 const statusConexaoEl = document.getElementById('statusConexao');
@@ -1302,8 +1303,8 @@ painelEl.addEventListener('click', ev => {{
   const mensagemAtual = (ajusteAtual && ajusteAtual.mensagens && ajusteAtual.mensagens[codigo]) || '';
   const novaMensagem = window.prompt('Aviso para o motorista sobre esse pedido:', mensagemAtual);
   if (novaMensagem === null) return;
-  db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + rotaId).set({{
-    data: DATA_ISO,
+  db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_' + rotaId).set({{
+    data: DIA_BANCO,
     rota_id: rotaId,
     mensagens: {{ [codigo]: novaMensagem.trim() }}
   }}, {{ merge: true }}).catch(err => {{
@@ -1346,8 +1347,8 @@ function gravarTroca(motorista, placa) {{
   trocaErroEl.textContent = '';
   // Sem internet o banco guarda e nao responde: avisa em vez de travar a tela.
   const semResposta = new Promise((ok, falha) => setTimeout(() => falha(new Error('sem resposta')), 12000));
-  Promise.race([semResposta, db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + rotaEmTroca.id).set({{
-    data: DATA_ISO,
+  Promise.race([semResposta, db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_' + rotaEmTroca.id).set({{
+    data: DIA_BANCO,
     rota_id: rotaEmTroca.id,
     motorista_numero: motorista,
     veiculo: placa,
@@ -1386,7 +1387,7 @@ preencherOpcoes('listaMotoristas', ROTAS.map(r => r.motorista_numero).filter(Boo
 renderizar();
 
 if (db) {{
-  db.collection('{firestore_colecao}').where('data', '==', DATA_ISO)
+  db.collection('{firestore_colecao}').where('data', '==', DIA_BANCO)
     .onSnapshot(snapshot => {{
       ultimoStatus = {{}};
       snapshot.forEach(doc => {{
@@ -1401,7 +1402,7 @@ if (db) {{
       console.error(err);
     }});
 
-  db.collection('{firestore_colecao_ajustes}').where('data', '==', DATA_ISO)
+  db.collection('{firestore_colecao_ajustes}').where('data', '==', DIA_BANCO)
     .onSnapshot(snapshot => {{
       ultimosAjustes = {{}};
       paginasExcluidas = new Set();
@@ -1419,7 +1420,7 @@ if (db) {{
   // considera localizacoes do dia sendo visto (DATA_ISO): abrir um painel
   // de um dia antigo nao deve mostrar a posicao de agora como se fosse
   // daquele dia.
-  db.collection('{firestore_colecao_localizacao}').where('data', '==', DATA_ISO)
+  db.collection('{firestore_colecao_localizacao}').where('data', '==', DIA_BANCO)
     .onSnapshot(snapshot => {{
       ultimasLocalizacoes = {{}};
       snapshot.forEach(doc => {{
@@ -1430,7 +1431,7 @@ if (db) {{
 }}
 """ + _JS_FILTRO_DATA + _JS_FILTRO_MOTORISTA + _JS_MAPA_GERAL + """
 </script>
-<script src="{raiz_rel}caminhoes.js"></script>
+<script src="{site_rel}caminhoes.js"></script>
 </body>
 </html>
 """
@@ -1534,7 +1535,7 @@ function salvarAjuste(rota) {{
   const ordem = comPosicao.map(x => x.codigo);
 
   const doc = {{
-    data: DATA_ISO,
+    data: DIA_BANCO,
     rota_id: rota.id,
     motorista_numero: motoristaEl.value || null,
     veiculo: veiculoEl.value.trim() || null,
@@ -1545,14 +1546,14 @@ function salvarAjuste(rota) {{
   }};
   statusEl.textContent = 'Salvando...';
   statusEl.style.color = '';
-  db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + rota.id).set(doc)
+  db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_' + rota.id).set(doc)
     .then(() => {{ statusEl.textContent = 'Ajustes salvos.'; statusEl.style.color = '#15803d'; }})
     .catch(err => {{ statusEl.textContent = 'Erro ao salvar os ajustes.'; statusEl.style.color = '#c81e1e'; console.error(err); }});
 }}
 
 function limparAjuste(rota) {{
   const statusEl = document.getElementById('ajusteStatus-' + rota.id);
-  db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + rota.id).delete()
+  db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_' + rota.id).delete()
     .then(() => {{
       statusEl.textContent = 'Ajustes removidos, rota voltou ao original.';
       statusEl.style.color = '#15803d';
@@ -1576,12 +1577,12 @@ function limparAjuste(rota) {{
 let paginasExcluidas = new Set();
 
 function refExclusao(rota) {{
-  return db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_excluida_' + rota.pagina);
+  return db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_excluida_' + rota.pagina);
 }}
 
 function acompanharExclusoes(aoMudar) {{
   if (!db) return;
-  db.collection('{firestore_colecao_ajustes}').where('data', '==', DATA_ISO).onSnapshot(snapshot => {{
+  db.collection('{firestore_colecao_ajustes}').where('data', '==', DIA_BANCO).onSnapshot(snapshot => {{
     paginasExcluidas = new Set();
     snapshot.forEach(doc => {{ if (doc.data().excluida) paginasExcluidas.add(doc.data().pagina); }});
     ROTAS_HOJE.forEach(rota => {{
@@ -1603,7 +1604,7 @@ function carregarAjustes() {{
   ROTAS_HOJE.forEach(rota => {{
     const card = montarCardAjuste(rota);
     listaEl.appendChild(card);
-    db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + rota.id).get().then(doc => {{
+    db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_' + rota.id).get().then(doc => {{
       if (!doc.exists) return;
       const d = doc.data();
       if (d.motorista_numero) {{
@@ -1650,14 +1651,14 @@ _ADMIN_TEMPLATE = """<!doctype html>
 </head>
 <body class="bloqueado">
 <header>
-  <a class="topo-logo" href="{raiz_rel}index.html"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
+  <a class="topo-logo" href="{raiz_rel}index.html"><img src="{site_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>Painel ADM Geral</h1>
     <div class="sub">Rotas de {data_atual_br}</div>
   </div>
 </header>
 <nav class="atalhos" aria-label="Outros painéis">
-  <a href="{raiz_rel}senhas.html">Senhas e acessos</a>
+  <a href="{site_rel}senhas.html">Senhas e acessos</a>
   <a href="painel.html">Painel do controlador</a>
   <a href="vendas.html">Painel do supervisor de vendas</a>
   <a href="analista.html">Painel do analista</a>
@@ -1691,11 +1692,12 @@ _ADMIN_TEMPLATE = """<!doctype html>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="{raiz_rel}acesso.js"></script>
+<script src="{site_rel}acesso.js"></script>
 <script>
 const NUMERO_MIN = {numero_min};
 const NUMERO_MAX = {numero_max};
 const DATA_ISO = '{data_atual_iso}';
+const DIA_BANCO = '{dia_banco}';  // o dia no Firestore, por revenda (ver revendas.py)
 const ROTAS_HOJE = {rotas_hoje_json};
 const ORIGEM_GERAL = {origem_json};
 
@@ -1752,7 +1754,7 @@ function mudarExclusao(rotas, excluir) {{
   rotas.forEach(rota => {{
     if (excluir) {{
       lote.set(refExclusao(rota), {{
-        data: DATA_ISO,
+        data: DIA_BANCO,
         rota_id: 'excluida_' + rota.pagina,  // nunca igual a um codigo RTxxxxxx de ajuste
         pagina: rota.pagina,
         rotulo: rota.rotulo,
@@ -1804,7 +1806,7 @@ _ANALISTA_TEMPLATE = """<!doctype html>
 </head>
 <body class="bloqueado">
 <header>
-  <a class="topo-logo" href="{raiz_rel}index.html"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
+  <a class="topo-logo" href="{raiz_rel}index.html"><img src="{site_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>Painel do analista</h1>
     <div class="sub">Rotas de {data_atual_br}</div>
@@ -1825,11 +1827,12 @@ _ANALISTA_TEMPLATE = """<!doctype html>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="{raiz_rel}acesso.js"></script>
+<script src="{site_rel}acesso.js"></script>
 <script>
 const NUMERO_MIN = {numero_min};
 const NUMERO_MAX = {numero_max};
 const DATA_ISO = '{data_atual_iso}';
+const DIA_BANCO = '{dia_banco}';  // o dia no Firestore, por revenda (ver revendas.py)
 const ROTAS_HOJE = {rotas_hoje_json};
 const ORIGEM_GERAL = {origem_json};
 
@@ -1920,6 +1923,7 @@ def gerar_admin(
     manifest_rel: str,
     historico_base_rel: str,
     hoje_rel: str,
+    revenda: Revenda = ARAGUAINA,
 ) -> None:
     """Gera admin.html: pagina so' para o perfil adm, onde da
     pra excluir e recolocar rotas e ajustar
@@ -1928,12 +1932,14 @@ def gerar_admin(
     de caminho relativo que _gerar_paginas ja usa pro filtro de data."""
     html_admin = _ADMIN_TEMPLATE.format(
         estilo=_ESTILO,
-        icones=_icones(_raiz_rel(hoje_rel), instalavel=False),
+        icones=_icones(_raiz_rel(hoje_rel), _site_rel(_raiz_rel(hoje_rel), revenda), instalavel=False),
         raiz_rel=_raiz_rel(hoje_rel),
+        site_rel=_site_rel(_raiz_rel(hoje_rel), revenda),
         marca=MARCA,
-        numero_min=NUMERO_MOTORISTA_MIN,
-        numero_max=NUMERO_MOTORISTA_MAX,
+        numero_min=revenda.motorista_min,
+        numero_max=revenda.motorista_max,
         data_atual_iso=data_iso,
+        dia_banco=revenda.dia_banco(data_iso),
         data_atual_br=data_br,
         rotas_hoje_json=_json_script(_rotas_hoje_json(resultados)),
         origem_json=json.dumps({"lat": origem_lat, "lon": origem_lon}),
@@ -1958,6 +1964,7 @@ def gerar_analista(
     manifest_rel: str,
     historico_base_rel: str,
     hoje_rel: str,
+    revenda: Revenda = ARAGUAINA,
 ) -> None:
     """Gera analista.html: mesma tela de ajuste de rotas do admin.html
     (motorista, veiculo, ordem, exclusao, mensagem), para os perfis analista
@@ -1965,12 +1972,14 @@ def gerar_analista(
     mesmo padrao de _gerar_paginas."""
     html_analista = _ANALISTA_TEMPLATE.format(
         estilo=_ESTILO,
-        icones=_icones(_raiz_rel(hoje_rel), instalavel=False),
+        icones=_icones(_raiz_rel(hoje_rel), _site_rel(_raiz_rel(hoje_rel), revenda), instalavel=False),
         raiz_rel=_raiz_rel(hoje_rel),
+        site_rel=_site_rel(_raiz_rel(hoje_rel), revenda),
         marca=MARCA,
-        numero_min=NUMERO_MOTORISTA_MIN,
-        numero_max=NUMERO_MOTORISTA_MAX,
+        numero_min=revenda.motorista_min,
+        numero_max=revenda.motorista_max,
         data_atual_iso=data_iso,
+        dia_banco=revenda.dia_banco(data_iso),
         data_atual_br=data_br,
         rotas_hoje_json=_json_script(_rotas_hoje_json(resultados)),
         origem_json=json.dumps({"lat": origem_lat, "lon": origem_lon}),
@@ -1996,6 +2005,7 @@ def gerar_painel(
     manifest_rel: str,
     historico_base_rel: str,
     hoje_rel: str,
+    revenda: Revenda = ARAGUAINA,
 ) -> None:
     """Gera painel.html (controlador) e vendas.html (supervisor de vendas), com o status de
     entrega de TODAS as rotas do dia, atualizando sozinha em tempo real
@@ -2012,12 +2022,14 @@ def gerar_painel(
         pagina = template.format(
             titulo_painel=titulo,
             estilo=_ESTILO,
-            numero_min=NUMERO_MOTORISTA_MIN,
-            numero_max=NUMERO_MOTORISTA_MAX,
-            icones=_icones(_raiz_rel(hoje_rel), instalavel=False),
+            numero_min=revenda.motorista_min,
+            numero_max=revenda.motorista_max,
+            icones=_icones(_raiz_rel(hoje_rel), _site_rel(_raiz_rel(hoje_rel), revenda), instalavel=False),
             raiz_rel=_raiz_rel(hoje_rel),
+            site_rel=_site_rel(_raiz_rel(hoje_rel), revenda),
             marca=MARCA,
             data_atual_iso=data_iso,
+            dia_banco=revenda.dia_banco(data_iso),
             data_atual_br=data_br,
             rotas_json=_json_script(_rotas_hoje_json(resultados)),
             origem_json=json.dumps({"lat": origem_lat, "lon": origem_lon}),
@@ -2109,6 +2121,7 @@ def _gerar_paginas(
     avisos_rotas: dict[str, str] | None = None,
     aviso_lista: str = "",
     contatos: dict[str, str] | None = None,
+    revenda: Revenda = ARAGUAINA,
 ) -> list[str]:
     """Escreve <base_dir>/index.html e <base_dir>/rotas/*.html. Usada tanto
     para a pagina 'de hoje' (docs/) quanto para a copia arquivada
@@ -2128,6 +2141,7 @@ def _gerar_paginas(
     origem_json = json.dumps({"lat": origem_lat, "lon": origem_lon})
 
     raiz_rel = _raiz_rel(hoje_rel)
+    site_rel = _site_rel(raiz_rel, revenda)
     itens_index = []
     paginas = paginas_por_rota(resultados)
     for rota in sorted(resultados):
@@ -2147,8 +2161,9 @@ def _gerar_paginas(
         veiculo_orig = veiculo_atual(resultado)
         html_rota = _ROTA_TEMPLATE.format(
             rotulo=rotulo,
-            icones=_icones("../" + raiz_rel, instalavel=True),
+            icones=_icones("../" + raiz_rel, "../" + site_rel, instalavel=True),
             raiz_rel="../" + raiz_rel,
+            site_rel="../" + site_rel,
             rotulo_json=json.dumps(rotulo, ensure_ascii=False),
             estilo=_ESTILO,
             marca=MARCA,
@@ -2162,12 +2177,14 @@ def _gerar_paginas(
             dist_retorno=resultado.distancia_retorno_km,
             paradas_json=_json_script(paradas),
             origem_json=origem_json,
-            supervisor=SUPERVISOR,
+            supervisor=revenda.supervisor,
+            revenda_sub=f"{revenda.nome} &middot; " if revenda.pasta else "",
             telefones_aviso_json=json.dumps({c: t for c, t in sorted((contatos or {}).items())
-                                             if c == SUPERVISOR or any(c in p["vendedores"] for p in paradas)}),
+                                             if c == revenda.supervisor or any(c in p["vendedores"] for p in paradas)}),
             tracado_ida_json=json.dumps(resultado.tracado_ida),
             tracado_volta_json=json.dumps(resultado.tracado_volta),
             data_atual_iso=data_atual_iso,
+            dia_banco=revenda.dia_banco(data_atual_iso),
             data_atual_br=data_atual_br,
             firebase_config_json=json.dumps(FIREBASE_CONFIG),
             firestore_colecao=FIRESTORE_COLECAO_STATUS,
@@ -2194,8 +2211,9 @@ def _gerar_paginas(
     )
     html_index = _INDEX_TEMPLATE.format(
         estilo=_ESTILO,
-        icones=_icones(_raiz_rel(hoje_rel), instalavel=True),
+        icones=_icones(_raiz_rel(hoje_rel), _site_rel(_raiz_rel(hoje_rel), revenda), instalavel=True),
         raiz_rel=_raiz_rel(hoje_rel),
+        site_rel=_site_rel(_raiz_rel(hoje_rel), revenda),
         marca=MARCA,
         gerado_em=gerado_em,
         titulo_pagina=titulo_pagina,
@@ -2204,6 +2222,7 @@ def _gerar_paginas(
         historico_base_rel=historico_base_rel,
         hoje_rel=hoje_rel,
         data_atual_iso=data_atual_iso,
+        dia_banco=revenda.dia_banco(data_atual_iso),
         data_atual_br=data_atual_br,
         link_painel_index=aviso_lista + link_painel_index,
         firebase_config_json=json.dumps(FIREBASE_CONFIG),
@@ -2249,6 +2268,7 @@ def gerar_site(
     avisos_rotas: dict[str, str] | None = None,
     aviso_lista: str = "",
     contatos: dict[str, str] | None = None,
+    revenda: Revenda = ARAGUAINA,
 ) -> list[str]:
     """Gera a pagina 'de hoje' (docs/index.html e docs/rotas/*.html -- o link
     fixo que os motoristas devem usar todo dia) e uma copia arquivada em
@@ -2306,6 +2326,7 @@ def gerar_site(
             avisos_rotas=avisos_rotas,
             aviso_lista=aviso_lista,
             contatos=contatos,
+            revenda=revenda,
         )
         arquivos_gerados.extend(arquivos_hoje)
 
@@ -2314,6 +2335,7 @@ def gerar_site(
             manifest_rel="historico/manifest.json",
             historico_base_rel="historico/",
             hoje_rel="painel.html",
+            revenda=revenda,
         )
         arquivos_gerados += ["painel.html", "vendas.html"]
 
@@ -2322,6 +2344,7 @@ def gerar_site(
             manifest_rel="historico/manifest.json",
             historico_base_rel="historico/",
             hoje_rel="admin.html",
+            revenda=revenda,
         )
         arquivos_gerados.append("admin.html")
 
@@ -2330,6 +2353,7 @@ def gerar_site(
             manifest_rel="historico/manifest.json",
             historico_base_rel="historico/",
             hoje_rel="analista.html",
+            revenda=revenda,
         )
         arquivos_gerados.append("analista.html")
 
@@ -2347,6 +2371,7 @@ def gerar_site(
         avisos_rotas=avisos_rotas,
         aviso_lista=aviso_lista,
         contatos=contatos,
+        revenda=revenda,
     )
     arquivos_gerados.extend(os.path.join("historico", data_iso, a) for a in arquivos_dia)
 
@@ -2355,6 +2380,7 @@ def gerar_site(
         manifest_rel="../manifest.json",
         historico_base_rel="../",
         hoje_rel="../../painel.html",
+        revenda=revenda,
     )
     arquivos_gerados += [os.path.join("historico", data_iso, a) for a in ("painel.html", "vendas.html")]
 
@@ -2363,6 +2389,7 @@ def gerar_site(
         manifest_rel="../manifest.json",
         historico_base_rel="../",
         hoje_rel="../../admin.html",
+        revenda=revenda,
     )
     arquivos_gerados.append(os.path.join("historico", data_iso, "admin.html"))
 
@@ -2371,6 +2398,7 @@ def gerar_site(
         manifest_rel="../manifest.json",
         historico_base_rel="../",
         hoje_rel="../../analista.html",
+        revenda=revenda,
     )
     arquivos_gerados.append(os.path.join("historico", data_iso, "analista.html"))
 

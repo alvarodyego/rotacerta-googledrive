@@ -34,8 +34,8 @@ function chaveDe(url) {
   if (url.origin !== self.location.origin || !url.pathname.startsWith(RAIZ)) return null;
   let p = url.pathname.slice(RAIZ.length);
   if (p === '' || p.endsWith('/')) p += 'index.html';
-  const doMotorista = /^(historico\/\d{4}-\d\d-\d\d\/)?(index\.html|rotas\/[^/]+\.html)$/.test(p) ||
-    /^(app\.(js|css)|acesso\.js|assets\/[^/]+|historico\/manifest\.json|foto-chave\.json)$/.test(p);
+  const doMotorista = /^((guarai|araguatins)\/)?(historico\/\d{4}-\d\d-\d\d\/)?(index\.html|rotas\/[^/]+\.html)$/.test(p) ||
+    /^(app\.(js|css)|acesso\.js|assets\/[^/]+|((guarai|araguatins)\/)?historico\/manifest\.json|foto-chave\.json)$/.test(p);
   return doMotorista ? RAIZ + p : null;
 }
 
@@ -100,11 +100,13 @@ self.addEventListener('message', e => {
     const chaves = new Set(e.data.rotas.map(u => chaveDe(new URL(u))).filter(Boolean));
     await Promise.allSettled([...chaves].map(daRede));
     const guardadas = await caches.open(PAGINAS);
+    // So' a pasta de rotas da revenda que mandou a lista.
+    const pastas = new Set([...chaves].map(c => c.slice(0, c.lastIndexOf('/') + 1)));
     const limite = new Date(Date.now() - DIAS_GUARDADOS * 864e5).toISOString().slice(0, 10);
     for (const pedido of await guardadas.keys()) {
       const p = new URL(pedido.url).pathname;
       const dia = (p.match(/historico\/(\d{4}-\d\d-\d\d)\//) || [])[1];
-      if (dia ? dia < limite : p.startsWith(RAIZ + 'rotas/') && !chaves.has(p)) await guardadas.delete(pedido);
+      if (dia ? dia < limite : pastas.has(p.slice(0, p.lastIndexOf('/') + 1)) && !chaves.has(p)) await guardadas.delete(pedido);
     }
   })());
 });
