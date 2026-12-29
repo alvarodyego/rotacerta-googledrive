@@ -157,16 +157,9 @@ Ao lado do nome de cada cliente há um botão para ligar, com os números das
 colunas `Fone(1)` (CB) e `Fone(2)` (CC) da base de clientes. Número incompleto
 ou sem DDD não aparece.
 
-Como o site e este repositório são públicos, os números saem **embaralhados**
-(AES-256-GCM, `telefones.py`). A chave fica no arquivo
-`LINK TELEFONES DOS CLIENTES.txt`, na raiz da biblioteca restrita Confirmações
-de Entrega: é um link que o administrativo manda aos motoristas e cada um abre
-uma vez no celular. **Nunca** colocar esse link neste repositório ou em issue.
-
-Para trocar a chave (celular perdido, motorista que saiu), apague o arquivo: o
-robô cria outro na próxima execução e refaz as rotas recentes. Mande o link
-novo aos motoristas. As páginas antigas, já publicadas, continuam abrindo com a
-chave antiga.
+Os telefones dos clientes ficam **abertos** no site, que é público, por decisão
+da empresa em 29/12/2026. Os dos vendedores e do supervisor continuam só no
+celular, pelo link da administração.
 
 ## Aviso automático ao vendedor pelo WhatsApp (desligado até ter a conta da Meta)
 
