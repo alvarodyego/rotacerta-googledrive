@@ -7,7 +7,7 @@ revoke all on schema acesso from public;
 create table acesso.usuarios (
   codigo text primary key check (codigo ~ '^[A-Z0-9]{2,20}$'),
   nome text not null default '',
-  perfil text not null check (perfil in ('motorista','supervisor','analista','adm')),
+  perfil text not null check (perfil in ('motorista','controlador','supervisor','analista','adm')),
   gestor boolean not null default false,  -- quem abre o painel de senhas
   ativo boolean not null default true,
   senha text,                             -- resumo bcrypt; nulo = ainda sem senha

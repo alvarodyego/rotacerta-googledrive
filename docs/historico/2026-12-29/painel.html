@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0a6b41">
 <link rel="icon" type="image/png" href="../../assets/icone-192.png">
 <link rel="apple-touch-icon" href="../../assets/icone-180.png">
-<title>Painel do supervisor - 29/12/2026</title>
+<title>Painel do controlador - 29/12/2026</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
 :root {
@@ -38,6 +38,8 @@ header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
 .filtro-data select, .filtro-motorista select { font-size: 1rem; min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; flex: 1 1 200px; min-width: 0; max-width: 420px; }
 .filtro-data select.compacta { flex: 1 1 100px; }
 .filtro-data a { font-size: 0.85rem; font-weight: 600; text-decoration: none; white-space: nowrap; padding: 10px 4px; }
+.atalhos { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: #fff; border-bottom: 1px solid var(--borda); }
+.atalhos a { display: flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid #c3ccc7; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; }
 .link-painel { display: block; max-width: 720px; margin: 0 auto; padding: 12px 16px; font-size: 0.9rem; font-weight: 600; text-align: center; }
 
 @media (max-width: 560px) {
@@ -116,7 +118,7 @@ ul.lista-rotas .placa { flex: none; min-width: 92px; padding: 6px 8px; border: 1
 footer { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 20px 16px 28px; }
 footer .marca { margin-top: 8px; }
 
-/* painel do supervisor */
+/* paineis de acompanhamento */
 main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 12px; align-items: start; }
 #painel > .rota-excluida { grid-column: 1 / -1; margin: 0; }
 .painel-rota { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px; min-width: 0; }
@@ -209,7 +211,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <header>
   <a class="topo-logo" href="../../index.html"><img src="../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
-    <h1>Painel do supervisor</h1>
+    <h1>Painel do controlador</h1>
     <div class="sub">Rotas de 29/12/2026</div>
   </div>
 </header>
@@ -248,7 +250,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   </form>
 </dialog>
 <div class="painel-atualizado" id="statusConexao">Conectando ao painel em tempo real...</div>
-<footer><a href="admin.html">Administração (excluir e recolocar rotas)</a> &middot; <a href="index.html">Ver lista de rotas</a><div class="marca">Distribuidora OG de Bebidas &middot; Revendedor Autorizado Heineken</div></footer>
+<footer><a href="admin.html">Painel ADM Geral</a> &middot; <a href="vendas.html">Painel do supervisor de vendas</a> &middot; <a href="index.html">Ver lista de rotas</a><div class="marca">Distribuidora OG de Bebidas &middot; Revendedor Autorizado Heineken</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -313,7 +315,7 @@ let paginasExcluidas = new Set();  // rotas excluidas no painel administrativo
 function renderizar() {
   const visiveis = ROTAS.filter(r => !paginasExcluidas.has(r.pagina));
   painelEl.innerHTML = visiveis.length < ROTAS.length
-    ? '<p class="rota-excluida">' + (ROTAS.length - visiveis.length) + ' rota(s) excluída(s) nesta data. Para recolocar, abra a administração.</p>'
+    ? '<p class="rota-excluida">' + (ROTAS.length - visiveis.length) + ' rota(s) excluída(s) nesta data. Para recolocar, abra o Painel ADM Geral.</p>'
     : '';
   visiveis.forEach(rota => {
     const ajuste = ultimosAjustes[rota.id] || null;
@@ -370,7 +372,7 @@ function gruposParaMapa(idFiltro) {
   });
 }
 
-// Permite ao supervisor lancar (ou editar) um aviso pra um pedido direto do
+// Permite ao controlador lancar (ou editar) um aviso pra um pedido direto do
 // painel, sem precisar entrar no admin. Escuta cliques no botao "Lancar
 // aviso" via delegacao (o HTML das linhas e' recriado a cada renderizar()),
 // e grava so' o campo "mensagens" desse pedido, com merge:true -- assim nao
@@ -610,7 +612,7 @@ var mapaGeralInstancia = null;
 
 // Ultima localizacao conhecida de cada motorista (colecao
 // "localizacao_motoristas" do Firestore), so' preenchida nas paginas que
-// escutam essa colecao (hoje, so' o painel do supervisor). Nas demais
+// escutam essa colecao (hoje, os paineis do controlador e de vendas). Nas demais
 // paginas que reaproveitam este bloco (admin/analista) fica vazio, e o
 // mapa simplesmente nao desenha nenhum marcador de localizacao -- nao
 // quebra nada.

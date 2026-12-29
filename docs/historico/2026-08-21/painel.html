@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0a6b41">
 <link rel="icon" type="image/png" href="../../assets/icone-192.png">
 <link rel="apple-touch-icon" href="../../assets/icone-180.png">
-<title>Painel do supervisor - 21/08/2026</title>
+<title>Painel do controlador - 21/08/2026</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
 :root {
@@ -185,7 +185,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <header>
   <a class="topo-logo" href="../../index.html"><img src="../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
-    <h1>Painel do supervisor</h1>
+    <h1>Painel do controlador</h1>
     <div class="sub">Rotas de 21/08/2026</div>
   </div>
 </header>
@@ -207,7 +207,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 </details>
 <main id="painel"></main>
 <div class="painel-atualizado" id="statusConexao">Conectando ao painel em tempo real...</div>
-<footer><a href="admin.html">Administração (excluir e recolocar rotas)</a> &middot; <a href="index.html">Ver lista de rotas</a><div class="marca">Distribuidora OG de Bebidas &middot; Revendedor Autorizado Heineken</div></footer>
+<footer><a href="admin.html">Painel ADM Geral</a> &middot; <a href="vendas.html">Painel do supervisor de vendas</a> &middot; <a href="index.html">Ver lista de rotas</a><div class="marca">Distribuidora OG de Bebidas &middot; Revendedor Autorizado Heineken</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -272,7 +272,7 @@ let paginasExcluidas = new Set();  // rotas excluidas no painel administrativo
 function renderizar() {
   const visiveis = ROTAS.filter(r => !paginasExcluidas.has(r.pagina));
   painelEl.innerHTML = visiveis.length < ROTAS.length
-    ? '<p class="rota-excluida">' + (ROTAS.length - visiveis.length) + ' rota(s) excluída(s) nesta data. Para recolocar, abra a administração.</p>'
+    ? '<p class="rota-excluida">' + (ROTAS.length - visiveis.length) + ' rota(s) excluída(s) nesta data. Para recolocar, abra o Painel ADM Geral.</p>'
     : '';
   visiveis.forEach(rota => {
     const ajuste = ultimosAjustes[rota.id] || null;
