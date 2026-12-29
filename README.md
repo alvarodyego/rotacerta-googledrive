@@ -108,17 +108,18 @@ workflow**.
   nada entre execuções a não ser o que está no repositório).
 - `.github/workflows/publicar.yml` — o agendamento (cron) que roda tudo.
 
-- `pedidos_parser.py` — **em teste, ainda não ligado ao robô.** Monta as rotas
-  a partir dos arquivos de Pedidos e da base de Clientes, no lugar do
-  `rastro_rotas`. Testes: `python -m unittest test_pedidos_parser`.
-- `sharepoint_client.py`, `testar_sharepoint.py` e
-  `.github/workflows/testar_sharepoint.yml` — **em teste.** Leitura dos Pedidos
-  e Clientes no SharePoint. Rodar em **Actions** → **Testar leitura do
-  SharePoint** → **Run workflow**. Não publica nada. Usa os Secrets
-  `MS_TENANT_ID`, `MS_CLIENT_ID` e `SP_SITE_ID` (identificadores; não há senha).
-- `publicar_teste_pedidos.py` e `.github/workflows/teste_pedidos.yml` — **em
-  teste.** De hora em hora, se houver arquivo novo no SharePoint, monta as rotas
-  pelos Pedidos em `docs/teste-pedidos/`. Não altera o aplicativo em uso.
+- `publicar_pedidos.py` — **robô em uso desde 29/12/2026.** Lê os Pedidos e os
+  Clientes no SharePoint e refaz os dias que mudaram. O dia corrente entra logo
+  no filtro de data, mas só vira a tela inicial às 17h. Estado em
+  `.pedidos_state.json`.
+- `pedidos_parser.py` — monta as cargas a partir dos Pedidos.
+- `sharepoint_client.py` — leitura do SharePoint, sem senha guardada. Usa os
+  Secrets `MS_TENANT_ID`, `MS_CLIENT_ID` e `SP_SITE_ID` (identificadores).
+- `testar_sharepoint.py` — teste manual de leitura; não publica nada.
+- Testes: `python -m unittest`.
+
+**Voltar para o Google Drive:** Actions → **Publicar rotas** → Run workflow →
+origem `google-drive` (vale só para aquela execução).
 
 ## Manutenção
 
