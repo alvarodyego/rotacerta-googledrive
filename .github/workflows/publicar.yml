@@ -63,6 +63,16 @@ jobs:
           git commit -m "Atualiza rotas pelos Pedidos"
           git push
 
+      # Roda mesmo se a etapa das rotas falhar: uma coisa nao depende da outra.
+      - name: Enviar as confirmacoes de entrega para o SharePoint
+        if: always() && inputs.origem != 'google-drive'
+        env:
+          MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+          SP_SITE_ID: ${{ secrets.SP_SITE_ID }}
+          SP_LISTA_CONFIRMACOES: ${{ secrets.SP_LISTA_CONFIRMACOES }}
+        run: python enviar_confirmacoes.py
+
       # Reserva: so' roda se escolhida a' mao em "Run workflow".
       - name: Rodar o vigia do Google Drive (reserva)
         if: inputs.origem == 'google-drive'
