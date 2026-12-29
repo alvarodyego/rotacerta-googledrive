@@ -47,6 +47,21 @@ class TestAtualizar(unittest.TestCase):
         self.assertTrue(os.path.isfile(f"{self.docs}/index.html"))
         self.assertEqual(self.rodar(18), [])
 
+    def test_contatos_do_whatsapp(self):
+        def c(titulo, tel="63999990001", revenda="Araguaína"):
+            return {"Title": titulo, "Telefone": tel, "Revenda": revenda}
+        contatos = pp.montar_contatos([
+            c("Vendedor 101"), c("Vendedor 0102", "(63) 99999-0002"), c("Supervisor 400", "5563999990400"),
+            c("Supervisor 100"), c("Diretoria", revenda="Todas"), c("Faturamento Araguaína"),
+            c("Vendedor 201", revenda="Guaraí"), c("Vendedor 103", "9999"), c("Vendedor 104", None)])
+        self.assertEqual(contatos, {"101": "5563999990001", "102": "5563999990002", "400": "5563999990400"})
+        self.estado["contatos"] = contatos
+        self.rodar(20)
+        with open(f"{self.docs}/rotas/ABC-1D23-Motorista-720.html", encoding="utf-8") as f:
+            self.assertIn('TELEFONES_AVISO = {"101": "5563999990001", "400": "5563999990400"};', f.read())
+        self.estado["contatos"] = {"101": "5563999990009"}
+        self.assertEqual(len(self.rodar(20)), 1)
+
     def test_dia_publicado_pelo_drive_fica_como_esta(self):
         self.manifesto("2026-12-28")
         self.assertEqual(self.rodar(20), [])
