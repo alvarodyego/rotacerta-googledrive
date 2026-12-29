@@ -124,9 +124,9 @@ def atualizar(textos: list[str], texto_clientes: str, docs_dir: str, estado: dic
     return resumo
 
 
-def arquivos_de_pedidos(hoje: date) -> list[str]:
+def arquivos_de_pedidos(hoje: date, dias_mes_anterior: int = DIAS_MES_ANTERIOR) -> list[str]:
     meses = [hoje]
-    if hoje.day <= DIAS_MES_ANTERIOR:
+    if hoje.day <= dias_mes_anterior:
         meses.append(hoje.replace(day=1) - timedelta(days=1))
     return [f"{BASE}/Pedidos/PEDIDOS {REVENDA} {m:%m%Y}.CSV" for m in meses]
 

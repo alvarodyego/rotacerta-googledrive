@@ -26,7 +26,7 @@ import sys
 import urllib.request
 from datetime import date, datetime, timedelta
 
-from pedidos_parser import Carga, PedidosError, dias_com_pedido, ler_clientes, montar_cargas
+from pedidos_parser import Carga, PedidosError, dias_com_pedido, ler_acertos, ler_clientes, montar_cargas
 from publicar_pedidos import BASE, BRASILIA, REVENDA, arquivos_de_pedidos
 from sharepoint_client import (
     ArquivoNaoEncontrado, SharePointError, _abrir, baixar, consultar, gravar_na_biblioteca,
@@ -36,11 +36,13 @@ from site_generator import FIREBASE_CONFIG, FIRESTORE_COLECAO_STATUS
 
 DIAS_RECENTES = 3    # relidos a cada novidade
 DIAS_CONFERENCIA = 7  # relidos uma vez por dia
+DIAS_ACERTO = 15  # do mes seguinte em que o acerto do mes anterior ainda pode chegar
+FORMATO = 2  # mudar quando mudarem as colunas, para regravar tudo
 CONTROLE = "controle-do-robo.json"
 SITUACOES = {"entregue": "Entregue", "devolucao": "Devolução", "fechado": "Voltar depois / Fechado"}
 SEM_MARCACAO = "Sem marcação"
 COLUNAS = ("DataRota", "Revenda", "Romaneio", "Placa", "Motorista", "Vendedor", "CodigoCliente",
-           "Cliente", "Pedido", "NotaFiscal", "Situacao", "MarcadoEm")
+           "Cliente", "Pedido", "NotaFiscal", "Situacao", "MarcadoEm", "DataAcerto", "Acerto")
 FIRESTORE = (f"https://firestore.googleapis.com/v1/projects/{FIREBASE_CONFIG['projectId']}"
              "/databases/(default)/documents:runQuery")
 
@@ -72,7 +74,9 @@ def ler_marcacoes(dia: date) -> dict[str, list[str]]:
     return marcacoes
 
 
-def linhas_do_dia(dia: date, cargas: dict[str, Carga], marcacoes: dict[str, list[str]]) -> list[dict]:
+def linhas_do_dia(dia: date, cargas: dict[str, Carga], marcacoes: dict[str, list[str]],
+                  acertos: dict[str, tuple[str, str]] | None = None) -> list[dict]:
+    """Situacao e MarcadoEm sao do motorista; DataAcerto e Acerto, do financeiro."""
     linhas = []
     for _, c in sorted(cargas.items()):
         for e in c.entregas + c.sem_coordenada:
@@ -81,7 +85,8 @@ def linhas_do_dia(dia: date, cargas: dict[str, Carga], marcacoes: dict[str, list
                 linhas.append(dict(zip(COLUNAS, (
                     dia.isoformat(), REVENDA, c.romaneio, c.placa, c.motorista,
                     c.vendedores[pedido].lstrip("0"), e.codigo_cliente, e.cliente, pedido,
-                    ", ".join(c.notas.get(pedido, [])), situacao, quando))))
+                    ", ".join(c.notas.get(pedido, [])), situacao, quando,
+                    *(acertos or {}).get(pedido, ("", ""))))))
     return linhas
 
 
@@ -121,13 +126,13 @@ def main() -> None:
 
         base = f"{BASE}/Base Clientes/CLIENTES {REVENDA}.CSV"
         versoes = {base: consultar(token, base)}
-        for caminho in arquivos_de_pedidos(hoje):
+        for caminho in arquivos_de_pedidos(hoje, DIAS_ACERTO):
             try:
                 versoes[caminho] = consultar(token, caminho)
             except ArquivoNaoEncontrado:
                 continue
         ultima = ultima_marcacao()
-        agora = {"versoes": versoes, "ultima": ultima, "conferido": hoje.isoformat()}
+        agora = {"versoes": versoes, "ultima": ultima, "conferido": hoje.isoformat(), "formato": FORMATO}
         if all(controle.get(k) == v for k, v in agora.items()):
             print("Nenhuma confirmacao nova.")
             return
@@ -138,6 +143,7 @@ def main() -> None:
         limite = (hoje - timedelta(days=reler)).isoformat()
         marcacoes, linhas = {}, []
         for texto in textos:
+            acertos = ler_acertos(texto)
             for dia in sorted(dias_com_pedido(texto)):
                 iso = dia.isoformat()
                 if iso not in controle["marcacoes"] or iso > limite:
@@ -145,7 +151,7 @@ def main() -> None:
                 else:
                     marcacoes[iso] = controle["marcacoes"][iso]
                 # Placa ignorada entra: o pedido existe e o vendedor vai procurar.
-                linhas += linhas_do_dia(dia, montar_cargas(texto, clientes, dia), marcacoes[iso])
+                linhas += linhas_do_dia(dia, montar_cargas(texto, clientes, dia), marcacoes[iso], acertos)
 
         gravados = 0
         assinaturas = {}
@@ -159,8 +165,10 @@ def main() -> None:
             {**agora, "marcacoes": marcacoes, "arquivos": assinaturas}, ensure_ascii=False).encode())
     except (SharePointError, PedidosError) as exc:
         sys.exit(f"NAO DEU CERTO: {exc}")
+    acertados = sum(bool(l["DataAcerto"]) for l in linhas)
     marcados = sum(l["Situacao"] != SEM_MARCACAO for l in linhas)
-    print(f"Confirmacoes: {len(linhas)} pedidos no periodo, {marcados} marcados, {gravados} arquivo(s) gravado(s)")
+    print(f"Confirmacoes: {len(linhas)} pedidos no periodo, {marcados} marcados, "
+          f"{acertados} com acerto, {gravados} arquivo(s) gravado(s)")
 
 
 if __name__ == "__main__":
