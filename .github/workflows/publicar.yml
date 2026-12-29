@@ -1,4 +1,4 @@
-name: Publicar rotas a partir do Google Drive
+name: Publicar rotas
 
 on:
   schedule:
@@ -9,7 +9,13 @@ on:
     - cron: "7,27,47 8-23 * * *"   # 05:07 ate' 20:47
     - cron: "7,27,47 0,1 * * *"    # 21:07 ate' 22:47
     - cron: "7 2 * * *"            # 23:07
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      origem:
+        description: De onde ler as rotas
+        type: choice
+        options: [pedidos-sharepoint, google-drive]
+        default: pedidos-sharepoint
 
 # Uma execucao por vez, para duas nao tentarem publicar ao mesmo tempo.
 concurrency:
@@ -18,10 +24,13 @@ concurrency:
 
 permissions:
   contents: write
+  id-token: write  # entrada na Microsoft sem senha guardada
 
 jobs:
   publicar:
     runs-on: ubuntu-latest
+    env:
+      TZ: America/Araguaina  # hora mostrada em "Atualizado em"
     steps:
       - name: Baixar o repositorio
         uses: actions/checkout@v4
@@ -39,7 +48,24 @@ jobs:
           git config user.name "RotaCerta Bot"
           git config user.email "rotacerta-bot@users.noreply.github.com"
 
-      - name: Rodar o vigia do Google Drive
+      - name: Montar as rotas pelos Pedidos do SharePoint
+        if: inputs.origem != 'google-drive'
+        env:
+          MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+          SP_SITE_ID: ${{ secrets.SP_SITE_ID }}
+          ORIGEM_LAT: ${{ vars.ORIGEM_LAT }}
+          ORIGEM_LON: ${{ vars.ORIGEM_LON }}
+        run: |
+          python publicar_pedidos.py
+          git add docs .pedidos_state.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Atualiza rotas pelos Pedidos"
+          git push
+
+      # Reserva: so' roda se escolhida a' mao em "Run workflow".
+      - name: Rodar o vigia do Google Drive (reserva)
+        if: inputs.origem == 'google-drive'
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           GOOGLE_DRIVE_FOLDER_ID: ${{ vars.GOOGLE_DRIVE_FOLDER_ID }}

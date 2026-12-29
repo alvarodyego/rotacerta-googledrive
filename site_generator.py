@@ -1434,7 +1434,7 @@ _ADMIN_TEMPLATE = """<!doctype html>
   <h2 class="secao-titulo">Ajustar rotas de hoje</h2>
   <p class="secao-ajuda">
     Corrija motorista, veículo, ordem de visita ou tire uma parada de uma rota
-    de hoje sem esperar um novo arquivo do PathFind. O km mostrado ao
+    de hoje sem esperar um novo arquivo de Pedidos. O km mostrado ao
     motorista continua sendo o original; a página dele só avisa que a rota
     foi ajustada manualmente.
   </p>
@@ -1625,7 +1625,7 @@ _ANALISTA_TEMPLATE = """<!doctype html>
   <h2 class="secao-titulo">Ajustar rotas de hoje</h2>
   <p class="secao-ajuda">
     Corrija motorista, veículo, ordem de visita ou tire uma parada de uma rota
-    de hoje sem esperar um novo arquivo do PathFind. O km mostrado ao
+    de hoje sem esperar um novo arquivo de Pedidos. O km mostrado ao
     motorista continua sendo o original; a página dele só avisa que a rota
     foi ajustada manualmente.
   </p>
@@ -1929,6 +1929,8 @@ def _gerar_paginas(
     data_atual_iso: str,
     data_atual_br: str,
     painel_rel: str | None = None,
+    avisos_rotas: dict[str, str] | None = None,
+    aviso_lista: str = "",
 ) -> list[str]:
     """Escreve <base_dir>/index.html e <base_dir>/rotas/*.html. Usada tanto
     para a pagina 'de hoje' (docs/) quanto para a copia arquivada
@@ -1961,6 +1963,7 @@ def _gerar_paginas(
             'estrada agora (serviço indisponível); os valores abaixo são em linha reta, '
             'menos precisos que o normal.</div>\n'
         ) if not resultado.usou_distancia_real else ""
+        aviso_linha_reta += (avisos_rotas or {}).get(rota, "")
 
         numero_mot = numero_motorista(resultado)
         veiculo_orig = veiculo_atual(resultado)
@@ -2019,7 +2022,7 @@ def _gerar_paginas(
         hoje_rel=hoje_rel,
         data_atual_iso=data_atual_iso,
         data_atual_br=data_atual_br,
-        link_painel_index=link_painel_index,
+        link_painel_index=aviso_lista + link_painel_index,
         firebase_config_json=json.dumps(FIREBASE_CONFIG),
         firestore_colecao_ajustes=FIRESTORE_COLECAO_AJUSTES,
         arquivo_destino="index.html",
@@ -2059,6 +2062,9 @@ def gerar_site(
     origem_lat: float,
     origem_lon: float,
     data_referencia: date | None = None,
+    tela_inicial: bool | None = None,
+    avisos_rotas: dict[str, str] | None = None,
+    aviso_lista: str = "",
 ) -> list[str]:
     """Gera a pagina 'de hoje' (docs/index.html e docs/rotas/*.html -- o link
     fixo que os motoristas devem usar todo dia) e uma copia arquivada em
@@ -2079,7 +2085,11 @@ def gerar_site(
     (olhando o manifest do historico). Isso evita que, ao processar um
     arquivo atrasado/antigo depois de um mais recente, a pagina "de hoje"
     volte a mostrar dados velhos -- ela sempre reflete a data mais nova
-    conhecida, nao "o ultimo arquivo processado"."""
+    conhecida, nao "o ultimo arquivo processado". `tela_inicial` decide isso
+    por fora (True/False), quando quem chama tem outra regra.
+
+    `avisos_rotas` (por rota) e `aviso_lista` sao HTML pronto, mostrado no topo
+    da rota e da lista de rotas."""
     agora = datetime.now()
     gerado_em = agora.strftime("%d/%m/%Y %H:%M")
     data_ref = data_referencia or agora.date()
@@ -2092,7 +2102,7 @@ def gerar_site(
 
     manifest_atual = _ler_manifest(historico_dir)
     maior_data_existente = max((d.get("data", "") for d in manifest_atual), default="")
-    e_a_mais_recente = data_iso >= maior_data_existente
+    e_a_mais_recente = data_iso >= maior_data_existente if tela_inicial is None else tela_inicial
 
     arquivos_gerados = []
 
@@ -2108,6 +2118,8 @@ def gerar_site(
             data_atual_iso=data_iso,
             data_atual_br=data_br,
             painel_rel="../painel.html",
+            avisos_rotas=avisos_rotas,
+            aviso_lista=aviso_lista,
         )
         arquivos_gerados.extend(arquivos_hoje)
 
@@ -2146,6 +2158,8 @@ def gerar_site(
         hoje_rel="../../index.html",
         data_atual_iso=data_iso,
         data_atual_br=data_br,
+        avisos_rotas=avisos_rotas,
+        aviso_lista=aviso_lista,
     )
     arquivos_gerados.extend(os.path.join("historico", data_iso, a) for a in arquivos_dia)
 

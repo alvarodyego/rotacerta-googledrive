@@ -29,6 +29,10 @@ class SharePointError(RuntimeError):
     pass
 
 
+class ArquivoNaoEncontrado(SharePointError):
+    pass
+
+
 def _env(nome: str) -> str:
     valor = os.environ.get(nome, "").strip()
     if not valor:
@@ -50,7 +54,8 @@ def _abrir(req: urllib.request.Request, etapa: str) -> bytes:
             codigo = f"{codigo} {corpo.get('error_codes', '')}".strip()
         except (ValueError, AttributeError):
             codigo = ""
-        raise SharePointError(f"{etapa}: HTTP {exc.code} {codigo}".strip()) from None
+        classe = ArquivoNaoEncontrado if codigo.startswith("itemNotFound") else SharePointError
+        raise classe(f"{etapa}: HTTP {exc.code} {codigo}".strip()) from None
     except urllib.error.URLError as exc:
         raise SharePointError(f"{etapa}: {exc.reason}") from None
 
@@ -70,13 +75,23 @@ def obter_token() -> str:
     return json.loads(_abrir(urllib.request.Request(url, data=dados), "Entrada na Microsoft"))["access_token"]
 
 
-def baixar(token: str, caminho: str) -> tuple[bytes, str]:
-    """Conteudo e data de alteracao de um arquivo da biblioteca Documentos.
-    `caminho` e' relativo a' raiz da biblioteca."""
+def _item(token: str, caminho: str) -> dict:
     url = f"{GRAPH}/sites/{_env('SP_SITE_ID')}/drive/root:/{urllib.parse.quote(caminho)}"
     nome = caminho.rsplit("/", 1)[-1]
     req = urllib.request.Request(url, headers={"Authorization": "Bearer " + token})
-    item = json.loads(_abrir(req, f"Localizar {nome}"))
+    return json.loads(_abrir(req, f"Localizar {nome}"))
+
+
+def consultar(token: str, caminho: str) -> str:
+    """So' a data de alteracao, sem baixar o arquivo."""
+    return _item(token, caminho)["lastModifiedDateTime"]
+
+
+def baixar(token: str, caminho: str) -> tuple[bytes, str]:
+    """Conteudo e data de alteracao de um arquivo da biblioteca Documentos.
+    `caminho` e' relativo a' raiz da biblioteca."""
+    nome = caminho.rsplit("/", 1)[-1]
+    item = _item(token, caminho)
     # Link temporario ja' autorizado: o token nao deve ir junto.
     link = item.get("@microsoft.graph.downloadUrl")
     if not link:
