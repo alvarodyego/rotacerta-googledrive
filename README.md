@@ -29,9 +29,10 @@ gestor das senhas abre.
 | Perfil | Abre |
 |---|---|
 | motorista | rotas |
-| supervisor | rotas e painel do supervisor |
+| controlador | rotas, `painel.html` (acompanha, troca motorista e placa, manda aviso) e `vendas.html` |
+| supervisor (de vendas) | só `vendas.html`: acompanha, não muda nada |
 | analista | rotas e tela do analista |
-| adm | tudo; o painel de senhas, só quem é gestor |
+| adm (ADM Geral) | tudo, a partir de `admin.html`; o painel de senhas, só quem é gestor |
 
 - Duas chaves no painel ligam a exigência: uma para o app dos motoristas, outra
   para painel, analista e administração. **Desligadas**, o motorista entra sem
@@ -184,7 +185,7 @@ posição". Essa posição fica **só na tela do aparelho**: nunca grave no
 Firestore nem no site, que são abertos. O registro único feito ao abrir a rota
 (`registrarLocalizacao`) já existia e não mudou.
 
-## Troca de motorista e placa no painel do supervisor
+## Troca de motorista e placa no painel do controlador
 
 O botão "Trocar motorista ou placa" de cada rota grava só esses dois campos no
 Firestore (`ajustes_rotas`). A lista e a rota do motorista mudam na hora. Na
@@ -193,9 +194,9 @@ Motorista e Placa dos arquivos ENTREGAS e POSICOES no SharePoint. O arquivo de
 Pedidos não muda, porque vem do ERP. A regra das placas (`EmRota`) continua
 valendo pela placa original.
 
-## Caminhão ao vivo para o supervisor
+## Caminhão ao vivo para a gestão
 
-O painel do supervisor e a rota aberta mostram o caminhão pelo rastreador, a
+Os painéis do controlador e do supervisor de vendas e a rota aberta mostram o caminhão pelo rastreador, a
 cada 20 segundos, e dizem se ele está no cliente (até 150 m da coordenada do
 cadastro) e há quanto tempo está parado (`docs/caminhoes.js`). Só funciona no
 aparelho **liberado**: a chave vem do botão "Ver com a rota dos pedidos", na aba
