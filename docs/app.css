@@ -60,3 +60,18 @@ html .btn-foto:disabled { opacity: .6; }
 html .foto-aviso { margin: 6px 0 0; font-size: 0.85rem; color: #55625b; }
 html .foto-aviso:empty { display: none; }
 html .foto-aviso.erro { color: #c81e1e; font-weight: 600; }
+
+/* posicao do motorista no mapa da rota */
+html .faixa-posicao { display: grid; gap: 8px; max-width: 720px; margin: 0 auto; padding: 10px 12px 0; }
+html .proxima-parada { min-height: 46px; padding: 8px 14px; border: 1px solid #b9d8c7; border-radius: 10px; background: #e8f3ed; color: #07502f; font-size: 0.95rem; font-weight: 700; text-align: left; overflow-wrap: anywhere; }
+html .proxima-parada small { display: block; font-size: 0.82rem; font-weight: 400; }
+html .btn-posicao { min-height: 46px; border: 0; border-radius: 10px; background: #0369a1; color: #fff; font-size: 0.95rem; font-weight: 600; }
+html .btn-posicao:disabled { display: none; }
+html .posicao-situacao { margin: 0; font-size: 0.85rem; color: #55625b; }
+html .posicao-situacao:empty, html.pesquisando .faixa-posicao { display: none; }
+html .minha-posicao b { position: absolute; inset: 3px; border: 3px solid #fff; border-radius: 50%; background: #0284c7; box-shadow: 0 1px 5px rgba(0,0,0,.55); }
+html .minha-posicao i { position: absolute; inset: -10px; }
+html .minha-posicao i[hidden] { display: none; }
+html .minha-posicao i::before { content: ''; position: absolute; left: 50%; top: 0; margin-left: -8px; border: solid transparent; border-width: 0 8px 13px; border-bottom-color: #0284c7; }
+html .minha-posicao.velha b { background: #64748b; }
+html .minha-posicao.velha i { display: none; }
