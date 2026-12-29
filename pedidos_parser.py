@@ -16,7 +16,7 @@ from __future__ import annotations
 import csv
 import re
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 
 from parsing import Entrega
 
@@ -125,6 +125,19 @@ def ler_clientes(texto: str) -> dict[str, Cliente]:
 def _placa(texto: str) -> str:
     limpa = re.sub(r"[^A-Z0-9]", "", texto.upper())
     return f"{limpa[:3]}-{limpa[3:]}" if len(limpa) == 7 else limpa
+
+
+def dias_com_pedido(texto_pedidos: str) -> set[date]:
+    """Datas de pedido presentes no arquivo."""
+    cab, linhas = _ler_csv(texto_pedidos, COLUNAS_PEDIDOS, "Arquivo de pedidos")
+    i = cab.index("Dt.Pedido")
+    dias = set()
+    for texto in {l[i].strip() for l in linhas}:
+        try:
+            dias.add(datetime.strptime(texto, "%d/%m/%Y").date())
+        except ValueError:
+            continue
+    return dias
 
 
 def montar_cargas(

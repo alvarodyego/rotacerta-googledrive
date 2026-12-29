@@ -1,0 +1,47 @@
+name: Atualizar pagina de teste (Pedidos)
+
+on:
+  schedule:
+    - cron: "37 0-2,8-23 * * *"   # de hora em hora, 05:37 ate' 23:37 (UTC-3)
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: Montar de novo mesmo sem arquivo novo
+        type: boolean
+        default: false
+
+concurrency:
+  group: teste-pedidos
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Montar as rotas pelos Pedidos
+        env:
+          MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+          SP_SITE_ID: ${{ secrets.SP_SITE_ID }}
+          ORIGEM_LAT: ${{ vars.ORIGEM_LAT }}
+          ORIGEM_LON: ${{ vars.ORIGEM_LON }}
+          FORCAR: ${{ inputs.forcar }}
+        run: python publicar_teste_pedidos.py
+      - name: Publicar so' a pasta de teste
+        run: |
+          git config user.name "RotaCerta Bot"
+          git config user.email "rotacerta-bot@users.noreply.github.com"
+          git add docs/teste-pedidos
+          git diff --cached --quiet && exit 0
+          git commit -m "Atualiza pagina de teste (Pedidos)"
+          git pull --rebase origin main
+          git push
