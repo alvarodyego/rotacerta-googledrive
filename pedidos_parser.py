@@ -1,0 +1,207 @@
+"""
+Monta as rotas do dia a partir dos arquivos de PEDIDOS e da base de CLIENTES
+(CSV exportados do sistema da distribuidora), no lugar do rastro_rotas do
+PathFind. O resultado tem o mesmo formato de parsing.parse_conteudo, entao
+route_optimizer e site_generator funcionam sem mudanca.
+
+Uma rota = um romaneio (a carga) na data do pedido. So' entram pedidos com
+romaneio e placa: sem isso a carga ainda nao foi montada. O arquivo de
+pedidos nao traz ordem de parada; ela e' calculada em route_optimizer.
+
+As colunas sao achadas pelo NOME no cabecalho, nao pela posicao, para nao
+quebrar em silencio se o relatorio ganhar uma coluna.
+"""
+from __future__ import annotations
+
+import csv
+import re
+from dataclasses import dataclass, field
+from datetime import date
+
+from parsing import Entrega
+
+COLUNAS_PEDIDOS = (
+    "Pedido", "Romaneio", "Cliente", "Vendedor", "Placa", "Mot", "Ajud1", "Dt.Pedido", "NF",
+)
+COLUNAS_CLIENTES = ("Regiao", "Numero", "Sigla", "Razao Social", "Coorden-X", "Coorden-Y")
+
+# Placas usadas so' para fechar carga no sistema, sem caminhao na rua (definido
+# em 29/12/2026). O motorista 799 NAO entra aqui: as vezes ele faz rota.
+PLACAS_IGNORADAS = frozenset({"OLL-3030", "CEV-1234", "XXX-4444"})
+# Carga ignorada com tantas paradas parece rota de verdade lancada na placa
+# errada (aconteceu em 15/12/2026, com 42 pedidos); quem chama deve avisar.
+MINIMO_PARADAS_SUSPEITA = 10
+
+# Tocantins e vizinhanca. Fora disso a coordenada foi digitada errada (ou
+# esta' zerada) e levaria o caminhao, e o calculo da rota, para longe.
+LAT_MIN, LAT_MAX = -13.5, -5.0
+LON_MIN, LON_MAX = -51.0, -45.0
+
+
+class PedidosError(ValueError):
+    """Arquivo fora do formato esperado."""
+
+
+@dataclass
+class Cliente:
+    codigo: str
+    nome: str
+    endereco: str
+    latitude: float | None
+    longitude: float | None
+
+
+@dataclass
+class Carga:
+    romaneio: str
+    placa: str
+    motorista: str
+    ajudante: str
+    entregas: list[Entrega] = field(default_factory=list)
+    # Pedidos que estao na carga mas nao podem ir para o mapa.
+    sem_coordenada: list[Entrega] = field(default_factory=list)
+    vendedores: dict[str, str] = field(default_factory=dict)  # pedido -> vendedor
+    notas: dict[str, list[str]] = field(default_factory=dict)  # pedido -> notas
+
+
+def _ler_csv(texto: str, obrigatorias: tuple[str, ...], o_que: str) -> tuple[list[str], list[list[str]]]:
+    linhas = list(csv.reader(texto.splitlines(), delimiter=";"))
+    cabecalho = [c.strip() for c in linhas[0]] if linhas else []
+    faltando = [c for c in obrigatorias if c not in cabecalho]
+    if faltando:
+        raise PedidosError(f"{o_que}: coluna(s) nao encontrada(s): {', '.join(faltando)}")
+    # Linha menor que o cabecalho e' rodape ou linha cortada.
+    return cabecalho, [l for l in linhas[1:] if len(l) >= len(cabecalho) - 1]
+
+
+def _codigo_cliente(texto: str) -> str:
+    return re.sub(r"\D", "", texto)
+
+
+def _coordenada(texto: str) -> float | None:
+    try:
+        return float(texto.strip().replace(",", "."))
+    except ValueError:
+        return None
+
+
+def ler_clientes(texto: str) -> dict[str, Cliente]:
+    cab, linhas = _ler_csv(texto, COLUNAS_CLIENTES, "Base de clientes")
+    ix = {nome: cab.index(nome) for nome in COLUNAS_CLIENTES}
+    # O arquivo tem tres blocos de endereco com nomes de coluna repetidos;
+    # o de entrega comeca em "||ENT-Tipo".
+    try:
+        ent = cab.index("||ENT-Tipo")
+    except ValueError:
+        raise PedidosError("Base de clientes: bloco do endereco de entrega nao encontrado") from None
+    bloco = {nome: i for i, nome in reversed(list(enumerate(cab))) if i > ent}
+
+    clientes: dict[str, Cliente] = {}
+    for l in linhas:
+        def campo(nome: str) -> str:
+            i = bloco.get(nome)
+            return re.sub(r"\s+", " ", l[i]).strip() if i is not None else ""
+
+        codigo = l[ix["Regiao"]].strip().zfill(4) + l[ix["Numero"]].strip().zfill(4)
+        lat, lon = _coordenada(l[ix["Coorden-X"]]), _coordenada(l[ix["Coorden-Y"]])
+        valida = (
+            lat is not None and lon is not None
+            and LAT_MIN <= lat <= LAT_MAX and LON_MIN <= lon <= LON_MAX
+        )
+        rua = " ".join(p for p in (l[ent].strip("| "), campo("Logradouro"), campo("Nº").lstrip("0")) if p)
+        cidade = "/".join(p for p in (campo("Municipio"), campo("UF")) if p)
+        cep = campo("CEP")
+        partes = [rua, campo("Bairro"), cidade, f"CEP {cep}" if cep.strip("0-") else ""]
+        clientes[codigo] = Cliente(
+            codigo=codigo,
+            nome=l[ix["Sigla"]].strip() or l[ix["Razao Social"]].strip(),
+            endereco=" - ".join(p for p in partes if p),
+            latitude=lat if valida else None,
+            longitude=lon if valida else None,
+        )
+    return clientes
+
+
+def _placa(texto: str) -> str:
+    limpa = re.sub(r"[^A-Z0-9]", "", texto.upper())
+    return f"{limpa[:3]}-{limpa[3:]}" if len(limpa) == 7 else limpa
+
+
+def montar_cargas(
+    texto_pedidos: str,
+    clientes: dict[str, Cliente],
+    dia: date,
+) -> dict[str, Carga]:
+    """Todas as cargas de um dia (data do pedido), por romaneio, inclusive as
+    de placa ignorada (ver separar_ignoradas)."""
+    cab, linhas = _ler_csv(texto_pedidos, COLUNAS_PEDIDOS, "Arquivo de pedidos")
+    ix = {nome: cab.index(nome) for nome in COLUNAS_PEDIDOS}
+    dia_br = dia.strftime("%d/%m/%Y")
+
+    cargas: dict[str, Carga] = {}
+    paradas: dict[tuple[str, str], Entrega] = {}
+    for n, l in enumerate(linhas, start=2):
+        v = {nome: l[i].strip() for nome, i in ix.items()}
+        placa = _placa(v["Placa"])
+        if v["Dt.Pedido"] != dia_br or not v["Romaneio"].strip("0") or not placa:
+            continue
+        romaneio, pedido, codigo = v["Romaneio"], v["Pedido"], _codigo_cliente(v["Cliente"])
+        motorista = v["Mot"].lstrip("0")
+        carga = cargas.setdefault(
+            romaneio, Carga(romaneio, placa, motorista, v["Ajud1"].lstrip("0")))
+
+        nota = v["NF"].lstrip("0")
+        if nota and nota not in carga.notas.setdefault(pedido, []):
+            carga.notas[pedido].append(nota)
+        carga.vendedores[pedido] = v["Vendedor"]
+
+        # O arquivo tem uma linha por ITEM, e o cliente pode ter mais de um
+        # pedido na carga: e' uma parada so', com todos os pedidos. (A baixa
+        # da entrega no app tambem e' por cliente.)
+        numero = pedido[-4:]
+        parada = paradas.get((romaneio, codigo))
+        if parada is not None:
+            if numero not in parada.pedido_num.split(" / "):
+                parada.pedido_num += f" / {numero}"
+            continue
+
+        cliente = clientes.get(codigo)
+        entrega = Entrega(
+            rota=romaneio,
+            veiculo=carga.placa,
+            motorista_nome=f"MOTORISTA {carga.motorista}" if carga.motorista else "",
+            codigo_cliente=codigo,
+            cliente=cliente.nome if cliente else f"Cliente {codigo}",
+            pedido_num=numero,
+            peso_kg=0.0,
+            valor=0.0,
+            latitude=cliente.latitude if cliente and cliente.latitude is not None else 0.0,
+            longitude=cliente.longitude if cliente and cliente.longitude is not None else 0.0,
+            hora_chegada="",
+            hora_duracao_parada="",
+            hora_entrega_original="",
+            endereco=cliente.endereco if cliente else "",
+            linha_origem=n,
+        )
+        paradas[(romaneio, codigo)] = entrega
+        tem_ponto = cliente is not None and cliente.latitude is not None
+        (carga.entregas if tem_ponto else carga.sem_coordenada).append(entrega)
+    return cargas
+
+
+def separar_ignoradas(cargas: dict[str, Carga]) -> tuple[dict[str, Carga], list[Carga]]:
+    """Tira as cargas de PLACAS_IGNORADAS. Devolve as que valem e, das
+    ignoradas, as que parecem rota de verdade e pedem conferencia."""
+    validas = {r: c for r, c in cargas.items() if c.placa not in PLACAS_IGNORADAS}
+    suspeitas = [
+        c for r, c in cargas.items()
+        if r not in validas
+        and len(c.entregas) + len(c.sem_coordenada) >= MINIMO_PARADAS_SUSPEITA
+    ]
+    return validas, suspeitas
+
+
+def rotas_das_cargas(cargas: dict[str, Carga]) -> dict[str, list[Entrega]]:
+    """No formato que otimizar_todas espera. Carga sem nenhuma parada no mapa
+    fica de fora."""
+    return {r: c.entregas for r, c in cargas.items() if c.entregas}
