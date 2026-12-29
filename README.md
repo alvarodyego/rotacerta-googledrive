@@ -120,6 +120,12 @@ workflow**.
   vendedor e mês e em um geral. Leva também o acerto do financeiro
   (data e resultado, calculado pelo retorno dos itens). Só roda com o Secret `SP_LISTA_CONFIRMACOES`
   (identificador da biblioteca).
+- `receber_fotos.py` — leva para a mesma biblioteca, em
+  `3674/GERAL/FOTOS/<mmaaaa>/`, as fotos que o motorista bate em "Voltar depois /
+  Fechado", e apaga do Firestore as que já gravou. A foto sai do celular cifrada
+  (`docs/app.js`): a chave pública é `docs/foto-chave.json` e a privada fica só
+  na biblioteca (`chave-das-fotos.pem`), criada pelo próprio robô. **Não apague
+  essa chave:** as fotos que ainda não chegaram se perderiam.
 - `testar_sharepoint.py` — teste manual de leitura; não publica nada.
 - Testes: `python -m unittest`.
 
