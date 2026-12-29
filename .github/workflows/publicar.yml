@@ -73,7 +73,7 @@ jobs:
           SP_LISTA_CONFIRMACOES: ${{ secrets.SP_LISTA_CONFIRMACOES }}
         run: python enviar_confirmacoes.py
 
-      - name: Guardar no SharePoint as fotos de cliente fechado
+      - name: Guardar no SharePoint as fotos do local
         if: always() && inputs.origem != 'google-drive'
         env:
           MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}

@@ -199,7 +199,7 @@
     }, 200);
   }
 
-  // ---- foto do local quando o cliente esta' fechado ----
+  // ---- foto do local em Devolucao e em Voltar depois / Fechado ----
   // O site e o banco de marcacoes sao abertos, entao a foto sai do celular ja'
   // cifrada com a chave publica do robo (foto-chave.json). So' o robo abre, e
   // grava na biblioteca restrita do SharePoint (receber_fotos.py).
@@ -224,6 +224,8 @@
   function deBase64(texto) {
     return Uint8Array.from(atob(texto), c => c.charCodeAt(0));
   }
+
+  const SITUACOES_FOTO = { devolucao: 'DEVOLUÇÃO', fechado: 'VOLTAR DEPOIS / FECHADO' };
 
   function montarFoto(li, p, publica) {
     const chave = 'foto_' + DATA_ISO + '_' + p.codigo;
@@ -259,14 +261,15 @@
     campo.addEventListener('change', async () => {
       const arquivo = campo.files[0];
       campo.value = '';
-      if (!arquivo) return;
+      const situacao = lerStatus(p.codigo);
+      if (!arquivo || !SITUACOES_FOTO[situacao]) return;
       botao.disabled = true;
       pintar('Preparando a foto...');
       try {
         const agora = new Date();
         const local = await ondeEstou();
-        const jpeg = await prepararImagem(arquivo, p, agora, local);
-        const dados = { codigo: p.codigo, cliente: p.cliente, rota: ROTULO_ROTA, dia: DATA_ISO,
+        const jpeg = await prepararImagem(arquivo, p, agora, local, situacao);
+        const dados = { codigo: p.codigo, cliente: p.cliente, rota: ROTULO_ROTA, dia: DATA_ISO, situacao,
           tirada_em: agora.toISOString(), ...local };
         const doc = await cifrar(publica, dados, jpeg);
         const marca = 'guardada|' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -301,12 +304,12 @@
     });
   }
 
-  // Reduz a foto e escreve nela cliente, data, hora e localizacao.
-  async function prepararImagem(arquivo, p, agora, local) {
+  // Reduz a foto e escreve nela situacao, cliente, data, hora e localizacao.
+  async function prepararImagem(arquivo, p, agora, local, situacao) {
     const img = new Image();
     img.src = URL.createObjectURL(arquivo);
     try { await img.decode(); } finally { URL.revokeObjectURL(img.src); }
-    const linhas = [p.codigo + ' - ' + p.cliente,
+    const linhas = [SITUACOES_FOTO[situacao], p.codigo + ' - ' + p.cliente,
       agora.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + ROTULO_ROTA,
       local.lat === undefined ? 'Localização não informada pelo celular'
         : 'Local: ' + local.lat.toFixed(5) + ', ' + local.lon.toFixed(5) + ' (margem de ' + local.precisao_m + ' m)'];
