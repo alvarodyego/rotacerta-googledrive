@@ -1,8 +1,8 @@
 """
 Leva para a biblioteca "Confirmacoes de Entrega" as fotos que os motoristas
-batem quando o cliente esta' fechado (botao em docs/app.js):
+batem em Devolucao e em Voltar depois / Fechado (botao em docs/app.js):
 
-  <revenda>/GERAL/FOTOS/<mmaaaa>/<data> <hora> <codigo> <cliente>.jpg
+  <revenda>/GERAL/FOTOS/<mmaaaa>/<data> <hora> <codigo> <cliente> - <situacao>.jpg
 
 O banco do aplicativo (Firestore) aceita leitura sem login, entao a foto chega
 cifrada: o celular usa a chave publica (docs/foto-chave.json) e so' quem tem a
@@ -35,6 +35,7 @@ from sharepoint_client import (
 
 CHAVE_PRIVADA = "chave-das-fotos.pem"
 CHAVE_PUBLICA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "foto-chave.json")
+SITUACOES = {"devolucao": "Devolução", "fechado": "Fechado"}
 POR_VEZ = 10  # ate' 1 MB cada
 MAXIMO = 200  # por execucao; o resto fica para a proxima
 OAEP = padding.OAEP(padding.MGF1(hashes.SHA256()), hashes.SHA256(), None)
@@ -68,13 +69,15 @@ def abrir_foto(chave: rsa.RSAPrivateKey, campos: dict) -> tuple[str, bytes]:
         dados, jpeg = json.loads(claro[4:fim]), claro[fim:]
         codigo, dia = dados["codigo"], date.fromisoformat(dados["dia"])
         quando = datetime.fromisoformat(dados["tirada_em"].replace("Z", "+00:00")).astimezone(BRASILIA)
+        # Sem situacao: celular ainda com a versao que so' tinha Fechado.
+        situacao = SITUACOES[dados.get("situacao", "fechado")]
         cliente = re.sub(r"[^\w -]", " ", str(dados["cliente"]))
     except (KeyError, TypeError, AttributeError, OverflowError, InvalidTag) as exc:
         raise ValueError("foto invalida") from exc
     if not re.fullmatch(r"[0-9]{1,12}", str(codigo)) or not jpeg.startswith(b"\xff\xd8\xff"):
         raise ValueError("foto invalida")
     cliente = " ".join(cliente.split())[:60]
-    nome = f"{dia.isoformat()} {quando:%Hh%Mm%S} {codigo} {cliente}".strip()
+    nome = f"{dia.isoformat()} {quando:%Hh%Mm%S} {codigo} {cliente}".strip() + f" - {situacao}"
     return f"{REVENDA}/GERAL/FOTOS/{dia:%m%Y}/{nome}.jpg", jpeg
 
 
@@ -110,7 +113,7 @@ def main() -> None:
                 apagar(doc)
     except SharePointError as exc:
         sys.exit(f"NAO DEU CERTO: {exc}")
-    print(f"Fotos de cliente fechado: {gravadas} gravada(s), {invalidas} descartada(s)")
+    print(f"Fotos do local: {gravadas} gravada(s), {invalidas} descartada(s)")
 
 
 if __name__ == "__main__":

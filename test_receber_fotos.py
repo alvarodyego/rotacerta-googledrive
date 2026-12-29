@@ -32,13 +32,16 @@ class TestFotos(unittest.TestCase):
 
     def test_nome_e_conteudo(self):
         caminho, jpeg = rf.abrir_foto(self.chave, cifrar(self.publica))
-        self.assertEqual(caminho, "3674/GERAL/FOTOS/122026/2026-12-29 15h41m05 00010001 BAR DO ZÉ ME.jpg")
+        self.assertEqual(caminho, "3674/GERAL/FOTOS/122026/2026-12-29 15h41m05 00010001 BAR DO ZÉ ME - Fechado.jpg")
+        caminho, _ = rf.abrir_foto(self.chave, cifrar(self.publica, {**DADOS, "situacao": "devolucao"}))
+        self.assertTrue(caminho.endswith(" ME - Devolução.jpg"))
         self.assertEqual(jpeg, JPEG)
 
     def test_recusa_o_que_nao_e_foto(self):
         outra = rf.rsa.generate_private_key(public_exponent=65537, key_size=2048).public_key()
         for campos in ({}, {"segredo": {"stringValue": "x"}}, cifrar(outra), cifrar(self.publica, jpeg=b"<html>"),
                        cifrar(self.publica, {**DADOS, "codigo": "../1"}), cifrar(self.publica, {**DADOS, "dia": "x"}),
+                       cifrar(self.publica, {**DADOS, "situacao": "x"}), cifrar(self.publica, {**DADOS, "situacao": []}),
                        cifrar(self.publica, []), cifrar(self.publica, {**DADOS, "tirada_em": 5})):
             with self.assertRaises(ValueError):
                 rf.abrir_foto(self.chave, campos)
