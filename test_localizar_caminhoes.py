@@ -26,6 +26,12 @@ class TestLocalizacao(unittest.TestCase):
         self.assertEqual(dia, date(2026, 12, 28))
         self.assertEqual({p: [c.romaneio for c in l] for p, l in cargas.items()}, {"ABC-1D23": ["R2"]})
 
+    def test_troca_do_painel_segue_o_caminhao_de_verdade(self):
+        texto = pedidos(("R1", "OLL3030", "0799", "28/12/2026"), ("R2", "ABC1D23", "0721", "28/12/2026"))
+        _, cargas = lc.rota_em_andamento([texto], HOJE, {"2026-12-28": {"R1": ["722", "DEF-4G56"]}, "2026-12-27": {"R2": ["9", ""]}})
+        self.assertEqual({p: [(c.romaneio, c.motorista) for c in l] for p, l in cargas.items()},
+                         {"DEF-4G56": [("R1", "722")], "ABC-1D23": [("R2", "721")]})
+
     def test_rota_velha_nao_vale(self):
         self.assertEqual(lc.rota_em_andamento([pedidos(("R1", "ABC1D23", "1", "20/12/2026"))], HOJE), (None, {}))
 
@@ -58,6 +64,7 @@ class TestLocalizacao(unittest.TestCase):
         ambiente = {"INFLEET_TOKEN": "segredo", "SP_LISTA_CONFIRMACOES": "b"}
         with mock.patch.dict(os.environ, ambiente), mock.patch.object(lc, "datetime", wraps=datetime) as d, \
                 mock.patch.object(lc, "obter_token", return_value="t"), \
+                mock.patch.object(lc, "ler_trocas", return_value={}), \
                 mock.patch.object(lc, "baixar", return_value=(pedidos(("R2", "ABC1D23", "0721", "28/12/2026")).encode(), "")), \
                 mock.patch.object(lc, "_pagina", return_value=[{"plate": "ABC1D23", "location": LOCAL}]), \
                 mock.patch.object(lc, "ler_da_biblioteca", side_effect=ArquivoNaoEncontrado("x")), \
