@@ -236,8 +236,9 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 
 def _icones(raiz_rel: str, instalavel: bool) -> str:
     """Icones e cor do aplicativo. `instalavel` liga o manifesto, que faz o
-    atalho da tela inicial abrir sempre a lista de rotas do dia; so' vai nas
-    telas do motorista, para o atalho do painel continuar abrindo o painel."""
+    aplicativo abrir sempre na lista de rotas do dia, e o app.js (instalar,
+    abrir sem internet, avisar de rota nova). So' vao nas telas do motorista,
+    para o atalho do painel continuar abrindo o painel."""
     linhas = [
         '<meta name="theme-color" content="#0a6b41">',
         f'<link rel="icon" type="image/png" href="{raiz_rel}assets/icone-192.png">',
@@ -247,6 +248,8 @@ def _icones(raiz_rel: str, instalavel: bool) -> str:
         linhas += [
             f'<link rel="manifest" href="{raiz_rel}manifest.webmanifest">',
             '<meta name="apple-mobile-web-app-title" content="Rota Certa">',
+            f'<link rel="stylesheet" href="{raiz_rel}app.css">',
+            f'<script src="{raiz_rel}app.js" defer></script>',
         ]
     return "\n".join(linhas)
 
@@ -351,6 +354,9 @@ let db = null;
 try {{
   firebase.initializeApp({firebase_config_json});
   db = firebase.firestore();
+  // Guarda no celular o que for marcado sem internet e envia quando ela
+  // voltar, mesmo que o aplicativo tenha sido fechado nesse meio tempo.
+  db.enablePersistence({{ synchronizeTabs: true }}).catch(err => console.warn('Sem fila offline:', err.code));
 }} catch (e) {{
   console.error('Firebase nao inicializou (marcacao vai funcionar so neste aparelho):', e);
 }}
@@ -643,9 +649,11 @@ function mostrarRotaExcluida() {{
 // falhar (sem internet), a rota abre normalmente.
 if (db) {{
   const refExclusao = db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_excluida_' + PAGINA);
+  // Sem internet, usa a ultima resposta guardada em vez de esperar a rede.
+  const fonte = {{ source: navigator.onLine ? 'default' : 'cache' }};
   Promise.all([
-    refExclusao.get().catch(err => {{ console.error('Falha ao verificar exclusao:', err); return null; }}),
-    db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + ROTA_ID).get()
+    refExclusao.get(fonte).catch(err => {{ console.error('Falha ao verificar exclusao:', err); return null; }}),
+    db.collection('{firestore_colecao_ajustes}').doc(DATA_ISO + '_' + ROTA_ID).get(fonte)
       .catch(err => {{ console.error('Falha ao buscar ajuste manual:', err); return null; }})
   ]).then(([exclusao, ajuste]) => {{
     const excluida = !!(exclusao && exclusao.exists);
