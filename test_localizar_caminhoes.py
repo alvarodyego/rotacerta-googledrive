@@ -35,10 +35,12 @@ class TestLocalizacao(unittest.TestCase):
     def test_rota_velha_nao_vale(self):
         self.assertEqual(lc.rota_em_andamento([pedidos(("R1", "ABC1D23", "1", "20/12/2026"))], HOJE), (None, {}))
 
-    def test_linha_na_hora_de_brasilia_e_so_quem_tem_rota(self):
+    def test_linha_na_hora_de_brasilia_e_veiculo_sem_rota_sai_sem_motorista(self):
         dia, cargas = lc.rota_em_andamento([pedidos(("R2", "ABC1D23", "0721", "28/12/2026"))], HOJE)
         linhas = lc.montar_linhas(dia, cargas, {"ABC-1D23": LOCAL, "ZZZ-9Z99": LOCAL}, HOJE)
-        self.assertEqual(len(linhas), 1)
+        self.assertEqual([(x["Placa"], x["DataRota"], x["Revenda"], x["Romaneio"], x["Motorista"]) for x in linhas],
+                         [("ABC-1D23", "2026-12-28", "3674", "R2", "721"), ("ZZZ-9Z99", "", "", "", "")])
+        self.assertEqual(len(lc.montar_linhas(None, {}, {"ZZZ-9Z99": LOCAL}, HOJE)), 1)
         l = linhas[0]
         self.assertEqual((l["Romaneio"], l["Motorista"], l["PosicaoEm"], l["VelocidadeKmH"], l["Ignicao"]),
                          ("R2", "721", "2026-12-29 14:05:00", "42", "Ligada"))
@@ -73,7 +75,7 @@ class TestLocalizacao(unittest.TestCase):
             d.now.return_value = datetime(2026, 12, 29, 14, 10, tzinfo=lc.BRASILIA)
             lc.main()
         self.assertEqual(list(gravados), ["3674/GERAL/LOCALIZACAO/122026/POSICOES 2026-12-29.csv"])
-        self.assertEqual(p.call_args.args[0], "Localizacao: 1 caminhoes em rota, 1 com posicao de hoje, 1 nova(s)")
+        self.assertEqual(p.call_args.args[0], "Localizacao: 1 caminhoes em rota, 1 veiculos com posicao de hoje, 1 nova(s)")
 
     def test_sem_chave_fica_desligado(self):
         with mock.patch.dict(os.environ, {"INFLEET_TOKEN": ""}), mock.patch.object(lc, "obter_token") as t:

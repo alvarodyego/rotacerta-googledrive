@@ -147,8 +147,9 @@ disparado na mão em **Actions** → **Publicar rotas** → **Run workflow**.
   na biblioteca (`chave-das-fotos.pem`), criada pelo próprio robô. **Não apague
   essa chave:** as fotos que ainda não chegaram se perderiam.
 - `localizar_caminhoes.py` — grava na mesma biblioteca, em
-  `3674/GERAL/LOCALIZACAO/<mmaaaa>/`, a posição dos caminhões em rota (rastreador
-  da Infleet), ligada ao romaneio pela placa, a cada execução das 5h às 22h.
+  `3674/GERAL/LOCALIZACAO/<mmaaaa>/`, a posição de todos os veículos (rastreador
+  da Infleet), a cada execução das 5h às 22h. O caminhão em rota sai ligado ao
+  romaneio pela placa; o que não tem rota sai sem romaneio e sem motorista.
   Só roda com o Secret `INFLEET_TOKEN` (chave pedida ao suporte da Infleet); para
   desligar, apague o Secret. **Nunca** publique posição no site ou no Firestore,
   que são abertos.
@@ -198,7 +199,8 @@ valendo pela placa original.
 
 Os painéis do controlador e do supervisor de vendas e a rota aberta mostram o caminhão pelo rastreador, a
 cada 20 segundos, e dizem se ele está no cliente (até 150 m da coordenada do
-cadastro) e há quanto tempo está parado (`docs/caminhoes.js`). Só funciona no
+cadastro) e há quanto tempo está parado (`docs/caminhoes.js`). O painel do
+controlador mostra também os veículos fora das rotas dele, em uma lista à parte. Só funciona no
 aparelho **liberado**: a chave vem do botão "Ver com a rota dos pedidos", na aba
 Caminhões do SharePoint, que vendedor não abre, e fica só naquele aparelho. A
 senha do painel não protege isso. A chave e as posições nunca podem ir para este
