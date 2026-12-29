@@ -26,7 +26,7 @@ import sys
 import urllib.request
 from datetime import date, datetime, timedelta
 
-from pedidos_parser import Carga, PedidosError, dias_com_pedido, ler_acertos, ler_clientes, montar_cargas
+from pedidos_parser import Carga, PedidosError, dias_com_pedido, ler_acertos, ler_clientes, montar_cargas, separar_ignoradas
 from publicar_pedidos import BASE, BRASILIA, REVENDA, arquivos_de_pedidos
 from sharepoint_client import (
     ArquivoNaoEncontrado, SharePointError, _abrir, baixar, consultar, gravar_na_biblioteca,
@@ -37,12 +37,12 @@ from site_generator import FIREBASE_CONFIG, FIRESTORE_COLECAO_STATUS
 DIAS_RECENTES = 3    # relidos a cada novidade
 DIAS_CONFERENCIA = 7  # relidos uma vez por dia
 DIAS_ACERTO = 15  # do mes seguinte em que o acerto do mes anterior ainda pode chegar
-FORMATO = 2  # mudar quando mudarem as colunas, para regravar tudo
+FORMATO = 3  # mudar quando mudarem as colunas, para regravar tudo
 CONTROLE = "controle-do-robo.json"
 SITUACOES = {"entregue": "Entregue", "devolucao": "Devolução", "fechado": "Voltar depois / Fechado"}
 SEM_MARCACAO = "Sem marcação"
 COLUNAS = ("DataRota", "Revenda", "Romaneio", "Placa", "Motorista", "Vendedor", "CodigoCliente",
-           "Cliente", "Pedido", "NotaFiscal", "Situacao", "MarcadoEm", "DataAcerto", "Acerto")
+           "Cliente", "Pedido", "NotaFiscal", "Situacao", "MarcadoEm", "DataAcerto", "Acerto", "EmRota")
 FIRESTORE = (f"https://firestore.googleapis.com/v1/projects/{FIREBASE_CONFIG['projectId']}"
              "/databases/(default)/documents:runQuery")
 
@@ -78,7 +78,10 @@ def ler_marcacoes(dia: date) -> dict[str, list[str]]:
 
 def linhas_do_dia(dia: date, cargas: dict[str, Carga], marcacoes: dict[str, list[str]],
                   acertos: dict[str, tuple[str, str]] | None = None) -> list[dict]:
-    """Situacao e MarcadoEm sao do motorista; DataAcerto e Acerto, do financeiro."""
+    """Situacao e MarcadoEm sao do motorista; DataAcerto e Acerto, do financeiro.
+    EmRota diz se o pedido foi para o app do motorista (ver separar_ignoradas)."""
+    em_rota = {(r, e.codigo_cliente) for r, c in separar_ignoradas(cargas)[0].items()
+               for e in c.entregas + c.sem_coordenada}
     linhas = []
     for _, c in sorted(cargas.items()):
         for e in c.entregas + c.sem_coordenada:
@@ -88,7 +91,8 @@ def linhas_do_dia(dia: date, cargas: dict[str, Carga], marcacoes: dict[str, list
                     dia.isoformat(), REVENDA, c.romaneio, c.placa, c.motorista,
                     c.vendedores[pedido].lstrip("0"), e.codigo_cliente, e.cliente, pedido,
                     ", ".join(c.notas.get(pedido, [])), situacao, quando,
-                    *(acertos or {}).get(pedido, ("", ""))))))
+                    *(acertos or {}).get(pedido, ("", "")),
+                    "Sim" if (c.romaneio, e.codigo_cliente) in em_rota else "Não"))))
     return linhas
 
 

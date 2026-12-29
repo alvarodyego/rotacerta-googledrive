@@ -27,6 +27,13 @@ class TestLinhas(unittest.TestCase):
             ("202612180001", "10", "Entregue"), ("202612180002", "11", "Entregue"),
             ("202612180003", "10", ec.SEM_MARCACAO)])
 
+    def test_em_rota_segue_a_regra_das_placas(self):
+        cargas = montar(pedido("0001", "0001-0001"), pedido("0002", "0001-0001", rom="R2", placa="CEV1234"),
+                        pedido("0003", "0001-0001", rom="R3", placa="OLL3030"),
+                        pedido("0004", "0001-0002", rom="R3", placa="OLL3030", ocorr="059"))
+        self.assertEqual({l["Pedido"][-4:]: l["EmRota"] for l in ec.linhas_do_dia(DIA, cargas, {})},
+                         {"0001": "Sim", "0002": "Não", "0003": "Sim", "0004": "Não"})
+
     def test_vendedor_so_recebe_os_pedidos_dele(self):
         arquivos = {c: [l["Vendedor"] for l in csv.DictReader(io.StringIO(b.decode("utf-8-sig")), delimiter=";")]
                     for c, b in ec.montar_arquivos(self.linhas).items()}
