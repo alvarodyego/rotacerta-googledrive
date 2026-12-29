@@ -47,6 +47,14 @@ class TestAtualizar(unittest.TestCase):
         self.assertTrue(os.path.isfile(f"{self.docs}/index.html"))
         self.assertEqual(self.rodar(18), [])
 
+    def test_nome_do_cadastro_nao_quebra_a_pagina(self):
+        with mock.patch(__name__ + ".CLIENTES", CLIENTES.replace("BAR 1", "</script><b>")):
+            self.assertIn("</script><b>", CLIENTES)
+            self.rodar(20)
+        for nome in ("rotas/ABC-1D23-Motorista-720.html", "painel.html", "admin.html"):
+            with open(f"{self.docs}/{nome}", encoding="utf-8") as f:
+                self.assertNotIn("</script><b>", f.read())
+
     def test_contatos_do_whatsapp(self):
         def c(titulo, tel="63999990001", revenda="Araguaína"):
             return {"Title": titulo, "Telefone": tel, "Revenda": revenda}
