@@ -180,6 +180,14 @@ def ler_acertos(texto_pedidos: str) -> dict[str, tuple[str, str]]:
     return resultado
 
 
+def _somar_vendedor(parada: Entrega, vendedor: str, numero: str) -> None:
+    vendedor = vendedor.lstrip("0")
+    if vendedor.isdigit():
+        pedidos = parada.vendedores.setdefault(vendedor, [])
+        if numero not in pedidos:
+            pedidos.append(numero)
+
+
 def montar_cargas(
     texto_pedidos: str,
     clientes: dict[str, Cliente],
@@ -219,6 +227,7 @@ def montar_cargas(
         if parada is not None:
             if numero not in parada.pedido_num.split(" / "):
                 parada.pedido_num += f" / {numero}"
+            _somar_vendedor(parada, v["Vendedor"], numero)
             continue
 
         cliente = clientes.get(codigo)
@@ -239,6 +248,7 @@ def montar_cargas(
             endereco=cliente.endereco if cliente else "",
             linha_origem=n,
         )
+        _somar_vendedor(entrega, v["Vendedor"], numero)
         paradas[(romaneio, codigo)] = entrega
         tem_ponto = cliente is not None and cliente.latitude is not None
         (carga.entregas if tem_ponto else carga.sem_coordenada).append(entrega)

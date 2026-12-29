@@ -33,6 +33,9 @@ REVENDA = "3674"  # Araguaina
 BRASILIA = timezone(timedelta(hours=-3))
 INICIO = date(2026, 12, 27)  # primeiro dia montado pelos Pedidos
 HORA_VIRADA = 17
+# Aumente ao mudar o conteudo de _marca, para o robo reler os arquivos mesmo
+# sem arquivo novo e refazer as paginas.
+VERSAO_PAGINAS = 2
 # Na virada do mes o ultimo dia do mes anterior ainda pode mudar.
 DIAS_MES_ANTERIOR = 5
 ARQUIVO_ESTADO = ".pedidos_state.json"
@@ -68,7 +71,8 @@ def _marca(validas: dict[str, Carga], suspeitas: list[Carga]) -> str:
     """Muda quando muda algo que aparece na tela."""
     dados = [
         [c.romaneio, c.placa, c.motorista]
-        + [[e.codigo_cliente, e.pedido_num, e.cliente, e.endereco, e.latitude, e.longitude]
+        + [[e.codigo_cliente, e.pedido_num, e.cliente, e.endereco, e.latitude, e.longitude,
+            e.vendedores]
            for e in c.entregas + c.sem_coordenada]
         for c in list(validas.values()) + suspeitas
     ]
@@ -154,7 +158,7 @@ def main() -> None:
         base = f"{BASE}/Base Clientes/CLIENTES {REVENDA}.CSV"
         versoes[base] = consultar(token, base)
         # Sem arquivo novo, so' ha' o que fazer quando passa a hora da virada.
-        momento = f"{agora:%Y-%m-%d} {agora.hour >= HORA_VIRADA}"
+        momento = f"{agora:%Y-%m-%d} {agora.hour >= HORA_VIRADA} v{VERSAO_PAGINAS}"
         if estado.get("versoes") == versoes and estado.get("momento") == momento:
             print("Nenhum arquivo novo no SharePoint.")
             return
