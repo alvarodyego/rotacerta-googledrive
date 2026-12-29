@@ -1,0 +1,71 @@
+import csv
+import io
+import json
+import unittest
+from datetime import date
+from unittest import mock
+
+import enviar_confirmacoes as ec
+from sharepoint_client import ArquivoNaoEncontrado
+from test_pedidos_parser import CAB_CLI, CAB_PED, cliente, montar, pedido
+
+DIA = date(2026, 12, 18)
+
+
+def pedido_de(vendedor, *args, **kw):
+    return pedido(*args, **kw).replace(";101;", f";{vendedor};")
+
+
+class TestLinhas(unittest.TestCase):
+    def setUp(self):
+        cargas = montar(pedido("0001", "0001-0001"), pedido("0002", "0001-0001", nf="000000011"),
+                        pedido_de("0102", "0003", "0001-0002"))
+        self.linhas = ec.linhas_do_dia(DIA, cargas, {"00010001": ["Entregue", "2026-12-19T12:00:00Z"]})
+
+    def test_marcacao_vale_para_todos_os_pedidos_do_cliente(self):
+        self.assertEqual([(l["Pedido"], l["NotaFiscal"], l["Situacao"]) for l in self.linhas], [
+            ("202612180001", "10", "Entregue"), ("202612180002", "11", "Entregue"),
+            ("202612180003", "10", ec.SEM_MARCACAO)])
+
+    def test_vendedor_so_recebe_os_pedidos_dele(self):
+        arquivos = {c: [l["Vendedor"] for l in csv.DictReader(io.StringIO(b.decode("utf-8-sig")), delimiter=";")]
+                    for c, b in ec.montar_arquivos(self.linhas).items()}
+        self.assertEqual(arquivos, {
+            "3674/GERAL/ENTREGAS 122026.csv": ["101", "101", "102"],
+            "3674/101/ENTREGAS 122026.csv": ["101", "101"],
+            "3674/102/ENTREGAS 122026.csv": ["102"]})
+
+
+class TestExecucao(unittest.TestCase):
+    """SharePoint e Firestore de mentira, na memoria."""
+
+    def test_so_grava_quando_ha_novidade(self):
+        gravados, marcas, ultima = {}, {}, ["a"]
+        textos = {"PED": "\n".join([CAB_PED, pedido("0001", "0001-0001")]), "CLI": "\n".join([CAB_CLI, cliente(1)])}
+
+        def ler(token, bib, caminho):
+            if caminho not in gravados:
+                raise ArquivoNaoEncontrado()
+            return gravados[caminho]
+
+        def rodar():
+            with mock.patch("builtins.print") as p:
+                ec.main()
+            return p.call_args[0][0]
+
+        with mock.patch.dict("os.environ", SP_LISTA_CONFIRMACOES="x"), mock.patch.multiple(
+                ec, obter_token=lambda: "t", ler_da_biblioteca=ler, ultima_marcacao=lambda: ultima[0],
+                gravar_na_biblioteca=lambda t, b, c, d: gravados.__setitem__(c, d),
+                consultar=lambda t, c: "v1", arquivos_de_pedidos=lambda h: ["PED"],
+                baixar=lambda t, c: (textos["PED" if c == "PED" else "CLI"].encode("latin-1"), ""),
+                ler_marcacoes=lambda d: dict(marcas), DIAS_RECENTES=36500, DIAS_CONFERENCIA=36500):
+            self.assertIn("0 marcados, 2 arquivo(s)", rodar())
+            self.assertEqual(rodar(), "Nenhuma confirmacao nova.")
+            marcas["00010001"], ultima[0] = ["Devolução", "2026-12-19T12:00:00Z"], "b"
+            self.assertIn("1 marcados, 2 arquivo(s)", rodar())
+            self.assertIn("Devolução", gravados["3674/101/ENTREGAS 122026.csv"].decode("utf-8-sig"))
+            self.assertEqual(json.loads(gravados[ec.CONTROLE])["ultima"], "b")
+
+
+if __name__ == "__main__":
+    unittest.main()
