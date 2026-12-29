@@ -2,7 +2,7 @@
 Leva para a biblioteca "Confirmacoes de Entrega" as fotos que os motoristas
 batem em Devolucao e em Voltar depois / Fechado (botao em docs/app.js):
 
-  <revenda>/GERAL/FOTOS/<mmaaaa>/<codigo> <cliente> - Motorista <nº> - <data e hora da foto> - <situacao>.jpg
+  <revenda>/GERAL/FOTOS/<mmaaaa>/<dd-mm-aaaa>/<codigo> <cliente> - Motorista <nº> - <hora> - <situacao>.jpg
 
 O banco do aplicativo (Firestore) aceita leitura sem login, entao a foto chega
 cifrada: o celular usa a chave publica (docs/foto-chave.json) e so' quem tem a
@@ -79,8 +79,8 @@ def abrir_foto(chave: rsa.RSAPrivateKey, campos: dict) -> tuple[str, bytes]:
         raise ValueError("foto invalida")
     # O dia e' o da foto: a carga costuma ser entregue depois da data da rota.
     nome = " - ".join([f"{codigo} {cliente}".strip(), f"Motorista {motorista[1]}" if motorista else "Sem motorista",
-                       f"{quando:%d-%m-%Y %Hh%Mm%S}", situacao])
-    return f"{REVENDA}/GERAL/FOTOS/{quando:%m%Y}/{nome}.jpg", jpeg
+                       f"{quando:%Hh%Mm%S}", situacao])
+    return f"{REVENDA}/GERAL/FOTOS/{quando:%m%Y}/{quando:%d-%m-%Y}/{nome}.jpg", jpeg
 
 
 def buscar_fotos() -> list[dict]:
