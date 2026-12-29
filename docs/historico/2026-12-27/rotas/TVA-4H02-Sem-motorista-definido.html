@@ -196,7 +196,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>TVA-4H02 - Sem motorista definido</h1>
-    <div class="sub">Atualizado em 29/12/2026 14:03</div>
+    <div class="sub">Atualizado em 29/12/2026 15:08</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -266,6 +266,9 @@ let db = null;
 try {
   firebase.initializeApp({"apiKey": "AIzaSyDZpcc1GgdbknHdkuI4dOx1myDR6PsLPic", "authDomain": "rotacertaog.firebaseapp.com", "projectId": "rotacertaog", "storageBucket": "rotacertaog.firebasestorage.app", "messagingSenderId": "1048075742585", "appId": "1:1048075742585:web:424f99f9a29fa0f23593a8"});
   db = firebase.firestore();
+  // Guarda no celular o que for marcado sem internet e envia quando ela
+  // voltar, mesmo que o aplicativo tenha sido fechado nesse meio tempo.
+  db.enablePersistence({ synchronizeTabs: true }).catch(err => console.warn('Sem fila offline:', err.code));
 } catch (e) {
   console.error('Firebase nao inicializou (marcacao vai funcionar so neste aparelho):', e);
 }
@@ -558,9 +561,11 @@ function mostrarRotaExcluida() {
 // falhar (sem internet), a rota abre normalmente.
 if (db) {
   const refExclusao = db.collection('ajustes_rotas').doc(DATA_ISO + '_excluida_' + PAGINA);
+  // Sem internet, usa a ultima resposta guardada em vez de esperar a rede.
+  const fonte = { source: navigator.onLine ? 'default' : 'cache' };
   Promise.all([
-    refExclusao.get().catch(err => { console.error('Falha ao verificar exclusao:', err); return null; }),
-    db.collection('ajustes_rotas').doc(DATA_ISO + '_' + ROTA_ID).get()
+    refExclusao.get(fonte).catch(err => { console.error('Falha ao verificar exclusao:', err); return null; }),
+    db.collection('ajustes_rotas').doc(DATA_ISO + '_' + ROTA_ID).get(fonte)
       .catch(err => { console.error('Falha ao buscar ajuste manual:', err); return null; })
   ]).then(([exclusao, ajuste]) => {
     const excluida = !!(exclusao && exclusao.exists);
