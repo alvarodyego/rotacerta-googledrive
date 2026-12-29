@@ -108,6 +108,10 @@ workflow**.
   nada entre execuções a não ser o que está no repositório).
 - `.github/workflows/publicar.yml` — o agendamento (cron) que roda tudo.
 
+- `pedidos_parser.py` — **em teste, ainda não ligado ao robô.** Monta as rotas
+  a partir dos arquivos de Pedidos e da base de Clientes, no lugar do
+  `rastro_rotas`. Testes: `python -m unittest test_pedidos_parser`.
+
 ## Manutenção
 
 Se `site_generator.py`/`parsing.py`/`route_optimizer.py` forem
