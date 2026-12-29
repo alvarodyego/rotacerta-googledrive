@@ -135,7 +135,7 @@ projetos não compartilham código automaticamente.
 
 ## Botões "Avisar o vendedor" e "Avisar o supervisor" (envio pelo motorista)
 
-Depois de marcar Devolução (em Entregue, a opção é um link discreto), o motorista vê dois
+Depois de marcar Entregue ou Devolução, o motorista vê dois
 botões, um para o vendedor do pedido e outro para o supervisor (`SUPERVISOR` em
 `site_generator.py`, hoje o 400 para todas as rotas). Cada um abre o
 WhatsApp dele com a mensagem pronta; ele só toca em enviar. Não tem custo.

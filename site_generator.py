@@ -130,8 +130,6 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .avisar-vendedor { display: none; }
 .parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor { display: block; }
 .btn-whats { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 46px; margin-top: 8px; padding: 6px 12px; border: 1px solid #0b7a55; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: 0.92rem; font-weight: 600; }
-.btn-whats.aberto { background: #fff; color: #0b7a55; }
-.parada.status-entregue .btn-whats { justify-content: flex-start; margin-top: 2px; padding: 6px 0; border-color: transparent; background: none; color: #0b7a55; font-weight: 400; text-decoration: underline; }
 .parada.status-entregue .num { background: var(--entregue); }
 .parada.status-devolucao .num { background: var(--devolucao); }
 .parada.status-fechado .num { background: var(--fechado); }
@@ -451,7 +449,7 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {{
   }}
 }}
 
-// Aviso ao vendedor e ao supervisor (botao em destaque na devolucao, link discreto na entrega):
+// Aviso ao vendedor e ao supervisor (mesmo botao na devolucao e na entrega):
 // abre o WhatsApp do motorista com a mensagem pronta, e ele
 // toca em enviar. Os telefones nao estao nesta pagina, que e' publica: ficam
 // guardados no celular por um link feito na administracao. Sem o telefone, o
@@ -475,9 +473,9 @@ function montarAvisoVendedor(li, p) {{
     const chave = 'aviso_' + DATA_ISO + '_' + p.codigo + '_' + codigo;
     const pintar = () => {{
       const aberto = !!lerStatus(p.codigo) && localStorage.getItem(chave) === lerStatus(p.codigo);
-      a.className = 'btn-whats' + (aberto ? ' aberto' : '');
       a.textContent = (aberto ? 'Avisar de novo o ' : 'Avisar o ') + cargo + ' ' + codigo + ' no WhatsApp';
     }};
+    a.className = 'btn-whats';
     a.target = '_blank';
     a.rel = 'noopener';
     a.href = 'https://wa.me/';
