@@ -24,6 +24,8 @@
 
   const noPainel = !!document.getElementById('detalhesMapaGeral');
   if (!chave && !noPainel) return;
+  // O controlador ve a frota inteira, mesmo o veiculo que nao esta' em rota.
+  const frota = noPainel && /\/painel(\.html)?$/.test(location.pathname);
 
   // A posicao e' a de agora: nao faz sentido em cima de uma rota antiga.
   // Vale a rota do ultimo dia util: a carga de um dia e' entregue no seguinte.
@@ -37,7 +39,8 @@
     '.ao-vivo .caminhao{display:block;width:100%;min-height:46px;margin:0 0 6px;padding:8px 12px;border:1px solid #d9e0dc;border-left:5px solid #64748b;border-radius:10px;background:#fff;color:#1d2722;font:inherit;text-align:left;overflow-wrap:anywhere;cursor:pointer}' +
     '.ao-vivo .caminhao:disabled{cursor:default;opacity:.75}.ao-vivo .caminhao small{display:block;color:#55625b}.ao-vivo .andando{border-left-color:#15803d}.ao-vivo .parado{border-left-color:#1d4ed8}.ao-vivo .no-cliente{border-left-color:#7e22ce}.ao-vivo .sem-sinal{border-left-color:#a16207}' +
     '.pino-caminhao{display:flex;flex-direction:column;align-items:center;white-space:nowrap}.pino-caminhao i{width:30px;height:30px;border-radius:50%;border:3px solid #fff;background:#64748b;box-shadow:0 1px 6px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px}' +
-    '.pino-caminhao span{margin-top:2px;padding:1px 6px;border-radius:6px;background:#212529;color:#fff;font:700 11px/1.4 system-ui,sans-serif}.pino-caminhao.andando i{background:#15803d}.pino-caminhao.parado i{background:#1d4ed8}.pino-caminhao.no-cliente i{background:#7e22ce}.pino-caminhao.sem-sinal i{background:#a16207}';
+    '.pino-caminhao span{margin-top:2px;padding:1px 6px;border-radius:6px;background:#212529;color:#fff;font:700 11px/1.4 system-ui,sans-serif}.pino-caminhao.andando i{background:#15803d}.pino-caminhao.parado i{background:#1d4ed8}.pino-caminhao.no-cliente i{background:#7e22ce}.pino-caminhao.sem-sinal i{background:#a16207}.pino-caminhao.fora{opacity:.9}.pino-caminhao.fora span{background:#fff;color:#1d2722;border:1px solid #64748b}' +
+    '.ao-vivo summary{min-height:46px;margin:0 0 6px;padding:11px 12px;border:1px solid #d9e0dc;border-radius:10px;background:#fff;font-weight:700;cursor:pointer}.ao-vivo .frota-mapa{min-height:44px;margin:0 0 6px;padding:8px 14px;border:1px solid #64748b;border-radius:10px;background:#fff;color:#1d2722;font:inherit;cursor:pointer}';
   document.head.append(estilo);
 
   const caixa = document.createElement('section');
@@ -61,6 +64,7 @@
     caixa.replaceChildren(p);
   }
 
+  const comTraco = k => k.length === 7 ? k.slice(0, 3) + '-' + k.slice(3) : k;
   const soPlaca = s => String(s || '').replace(/\W/g, '').toUpperCase();
 
   const origem = noPainel ? ORIGEM_GERAL : ORIGEM;
@@ -103,15 +107,18 @@
     const lugar = noCliente.length ? 'No cliente ' + noCliente.slice(0, 3).map(nome).join(' ou ')
       : mais && mais.m <= PERTO_M ? 'Perto do cliente ' + nome(mais) + ', a ' + metros(mais.m)
       : aqui.distanceTo([origem.lat, origem.lon]) <= NA_BASE_M ? 'Na saída da distribuidora'
+      : !paradas.length ? ''
       : 'Fora dos clientes da rota' + (mais ? '. Mais perto: ' + nome(mais) + ', a ' + metros(mais.m) : '');
-    if (!vale) return ['sem-sinal', 'Sem posição nova há ' + tempo(semSinal) + '. Última: ' + lugar];
+    if (!vale) return ['sem-sinal', 'Sem posição nova há ' + tempo(semSinal) + (lugar && '. Última: ' + lugar)];
     const desde = Date.parse(v.desde || '');
-    return [noCliente.length ? 'no-cliente' : 'parado', lugar + (/Mais perto/.test(lugar) ? '. Parado' : ', parado') +
+    return [noCliente.length ? 'no-cliente' : 'parado', (!lugar ? 'Parado' : lugar + (/Mais perto/.test(lugar) ? '. Parado' : ', parado')) +
       (desde ? ' há ' + (v.desdeMais ? 'mais de ' : '') + tempo(Math.max(0, Math.round((Date.now() - desde) / 60000))) : '') + (v.lig ? ', motor ligado' : '')];
   }
 
   let pedidas = new Set();  // placas da ultima consulta
+  let semPosicao = [];      // da frota, mas o rastreador nao responde
   let posicoes = null, falhou = false, camada = null, mapaDaCamada = null;
+  let listaAberta = false;
   const mapaAtual = () => noPainel ? mapaGeralInstancia : (window.mapaDaRota || {}).mapa;
 
   function desenhar() {
@@ -127,25 +134,27 @@
     const itens = [criar('p', falhou ? 'A posição ao vivo parou de responder. Mostrando a última recebida.'
       : 'Posição de agora, pelo rastreador (' + hora + '). Atualiza sozinha a cada 20 segundos.')];
     if (DATA_ISO >= iso(new Date())) itens.push(criar('p', 'Esta carga sai no próximo dia de entrega. Para acompanhar quem está na rua agora, escolha a data anterior na lista de rotas.'));
-    caminhoes().forEach((c, k) => {
+    const emRota = caminhoes();
+    const criarLinha = (c, k, fora) => {
       const v = posicoes.get(k);
       const linha = criar('button', '', 'caminhao');
       linha.type = 'button';
-      linha.append(criar('b', c.placa), ' · ' + c.motoristas.join(' / '));
+      const titulo = c.motoristas.length ? ' · ' + c.motoristas.join(' / ') : '';
+      linha.append(criar('b', c.placa), titulo);
       if (!v) {
         linha.disabled = true;
-        linha.append(criar('small', pedidas.has(k) ? 'Esta placa não tem posição no rastreador.' : 'Buscando a posição...'));
+        linha.append(criar('small', fora || pedidas.has(k) ? 'Esta placa não tem posição no rastreador.' : 'Buscando a posição...'));
       } else {
         const [classe, texto] = situacao(v, c.paradas);
         linha.classList.add(classe);
         const quando = new Date(v.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
         linha.append(criar('small', texto + ' · ' + quando), criar('small', v.end || 'Endereço não informado'));
         if (camada) {
-          const pino = criar('div', '', 'pino-caminhao ' + classe);
+          const pino = criar('div', '', 'pino-caminhao ' + classe + (fora ? ' fora' : ''));
           pino.append(criar('i', '\u{1F69A}'), criar('span', c.placa));
           const balao = criar('div');
-          balao.append(criar('b', c.placa + ' · ' + c.motoristas.join(' / ')), criar('br'), texto + ' · ' + quando, criar('br'), v.end || '');
-          L.marker([v.lat, v.lon], { zIndexOffset: 2000, icon: L.divIcon({ className: '', html: pino, iconSize: [90, 50], iconAnchor: [45, 18] }) })
+          balao.append(criar('b', c.placa + (titulo || ' · Fora das rotas deste painel')), criar('br'), texto + ' · ' + quando, criar('br'), v.end || '');
+          L.marker([v.lat, v.lon], { zIndexOffset: fora ? 1000 : 2000, icon: L.divIcon({ className: '', html: pino, iconSize: [90, 50], iconAnchor: [45, 18] }) })
             .bindPopup(balao).addTo(camada);
         }
         linha.addEventListener('click', () => {
@@ -153,13 +162,37 @@
           setTimeout(() => {
             const m = mapaAtual();
             if (!m) return;
+            m.invalidateSize();
             m.setView([v.lat, v.lon], Math.max(m.getZoom(), 15));
             m.getContainer().scrollIntoView({ block: 'center' });
           }, 150);
         });
       }
-      itens.push(linha);
-    });
+      return linha;
+    };
+    emRota.forEach((c, k) => itens.push(criarLinha(c, k)));
+    // Com um motorista escolhido no filtro, fica so' o caminhao dele.
+    const fora = frota && !motoristaFiltroAtual() ? [...new Set([...posicoes.keys(), ...semPosicao])].filter(k => !emRota.has(k)).sort() : [];
+    if (fora.length) {
+      const grupo = criar('details'), todos = criar('button', 'Ver toda a frota no mapa', 'frota-mapa');
+      const antes = caixa.querySelector('details');
+      if (antes) listaAberta = antes.open;  // a lista e' refeita a cada consulta
+      grupo.open = listaAberta;
+      todos.type = 'button';
+      todos.addEventListener('click', () => {
+        ancora.open = true;
+        setTimeout(() => {
+          const m = mapaAtual();
+          if (!m) return;
+          m.invalidateSize();
+          m.fitBounds([...posicoes.values()].map(v => [v.lat, v.lon]), { padding: [30, 30] });
+          m.getContainer().scrollIntoView({ block: 'center' });
+        }, 150);
+      });
+      grupo.append(criar('summary', 'Fora das rotas deste painel: ' + fora.length + (fora.length === 1 ? ' veículo' : ' veículos')),
+        todos, ...fora.map(k => criarLinha({ placa: comTraco(k), motoristas: [], paradas: [] }, k, true)));
+      itens.push(grupo);
+    }
     caixa.replaceChildren(...itens);
     if ([...caminhoes().keys()].some(k => !pedidas.has(k))) buscar();  // placa trocada no painel
   }
@@ -173,7 +206,7 @@
       const r = await fetch(PONTE, {
         method: 'POST', credentials: 'omit', signal: AbortSignal.timeout(18000),
         headers: { 'Content-Type': 'application/json', 'x-chave': chave },
-        body: JSON.stringify({ placas: [...pedidas] })
+        body: JSON.stringify(frota ? { todos: true } : { placas: [...pedidas] })
       });
       if (r.status === 401) {
         chave = '';
@@ -185,7 +218,9 @@
         return;
       }
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      posicoes = new Map((await r.json()).filter(v => Number.isFinite(v.lat) && Number.isFinite(v.lon) && Date.parse(v.em)).map(v => [soPlaca(v.placa), v]));
+      const lista = await r.json(), temPosicao = v => Number.isFinite(v.lat) && Number.isFinite(v.lon) && !!Date.parse(v.em);
+      posicoes = new Map(lista.filter(temPosicao).map(v => [soPlaca(v.placa), v]));
+      semPosicao = lista.filter(v => !temPosicao(v)).map(v => soPlaca(v.placa));
       falhou = false;
     } catch (err) {
       falhou = true;
