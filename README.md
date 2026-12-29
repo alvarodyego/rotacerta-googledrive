@@ -116,6 +116,9 @@ workflow**.
   e Clientes no SharePoint. Rodar em **Actions** → **Testar leitura do
   SharePoint** → **Run workflow**. Não publica nada. Usa os Secrets
   `MS_TENANT_ID`, `MS_CLIENT_ID` e `SP_SITE_ID` (identificadores; não há senha).
+- `publicar_teste_pedidos.py` e `.github/workflows/teste_pedidos.yml` — **em
+  teste.** De hora em hora, se houver arquivo novo no SharePoint, monta as rotas
+  pelos Pedidos em `docs/teste-pedidos/`. Não altera o aplicativo em uso.
 
 ## Manutenção
 
