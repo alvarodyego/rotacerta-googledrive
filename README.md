@@ -135,7 +135,7 @@ projetos não compartilham código automaticamente.
 
 ## Botão "Avisar o vendedor" (envio pelo motorista)
 
-Depois de marcar Entregue ou Devolução, o motorista vê um botão que abre o
+Depois de marcar Devolução (em Entregue não aparece), o motorista vê um botão que abre o
 WhatsApp dele com a mensagem pronta; ele só toca em enviar. Não tem custo.
 
 Os telefones **não ficam no site**. Em `admin.html`, seção "Telefones dos
@@ -145,8 +145,8 @@ WhatsApp pede para escolher o contato.
 
 ## Aviso automático ao vendedor pelo WhatsApp (desligado até ter a conta da Meta)
 
-`avisar_vendedores.py` avisa o vendedor quando o motorista marca **Entregue**
-ou **Devolução**: uma mensagem por cliente, e outra se a marcação for trocada.
+`avisar_vendedores.py` avisa o vendedor quando o motorista marca **Devolução**:
+uma mensagem por cliente.
 Usa a API oficial da Meta, que cobra por mensagem entregue. Limites: 150 por
 execução e 500 por dia.
 
@@ -163,4 +163,4 @@ Para ligar:
 
 O controle do que já foi avisado fica na mesma biblioteca (`avisos-whatsapp.json`).
 
-Para avisar só devoluções: variável `WHATSAPP_SITUACOES` = `Devolução`.
+Para avisar também as entregas: variável `WHATSAPP_SITUACOES` = `Entregue,Devolução`.
