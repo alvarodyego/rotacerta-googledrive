@@ -2,7 +2,7 @@
 Leva para a biblioteca "Confirmacoes de Entrega" as fotos que os motoristas
 batem em Devolucao e em Voltar depois / Fechado (botao em docs/app.js):
 
-  <revenda>/GERAL/FOTOS/<mmaaaa>/<data> <hora> <codigo> <cliente> - <situacao>.jpg
+  <revenda>/GERAL/FOTOS/<mmaaaa>/<codigo> <cliente> - Motorista <nº> - <data e hora da foto> - <situacao>.jpg
 
 O banco do aplicativo (Firestore) aceita leitura sem login, entao a foto chega
 cifrada: o celular usa a chave publica (docs/foto-chave.json) e so' quem tem a
@@ -20,7 +20,7 @@ import os
 import re
 import sys
 import urllib.request
-from datetime import date, datetime
+from datetime import datetime
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes, serialization
@@ -67,18 +67,20 @@ def abrir_foto(chave: rsa.RSAPrivateKey, campos: dict) -> tuple[str, bytes]:
         claro = AESGCM(chave.decrypt(segredo, OAEP)).decrypt(iv, conteudo, None)
         fim = 4 + int.from_bytes(claro[:4], "big")
         dados, jpeg = json.loads(claro[4:fim]), claro[fim:]
-        codigo, dia = dados["codigo"], date.fromisoformat(dados["dia"])
+        codigo = str(dados["codigo"])
+        cliente = " ".join(re.sub(r"[^\w -]", " ", str(dados["cliente"])).split())[:60]
         quando = datetime.fromisoformat(dados["tirada_em"].replace("Z", "+00:00")).astimezone(BRASILIA)
         # Sem situacao: celular ainda com a versao que so' tinha Fechado.
         situacao = SITUACOES[dados.get("situacao", "fechado")]
-        cliente = re.sub(r"[^\w -]", " ", str(dados["cliente"]))
+        motorista = re.search(r"Motorista ([0-9]{1,6})$", dados["rota"].strip())
     except (KeyError, TypeError, AttributeError, OverflowError, InvalidTag) as exc:
         raise ValueError("foto invalida") from exc
-    if not re.fullmatch(r"[0-9]{1,12}", str(codigo)) or not jpeg.startswith(b"\xff\xd8\xff"):
+    if not re.fullmatch(r"[0-9]{1,12}", codigo) or not jpeg.startswith(b"\xff\xd8\xff"):
         raise ValueError("foto invalida")
-    cliente = " ".join(cliente.split())[:60]
-    nome = f"{dia.isoformat()} {quando:%Hh%Mm%S} {codigo} {cliente}".strip() + f" - {situacao}"
-    return f"{REVENDA}/GERAL/FOTOS/{dia:%m%Y}/{nome}.jpg", jpeg
+    # O dia e' o da foto: a carga costuma ser entregue depois da data da rota.
+    nome = " - ".join([f"{codigo} {cliente}".strip(), f"Motorista {motorista[1]}" if motorista else "Sem motorista",
+                       f"{quando:%d-%m-%Y %Hh%Mm%S}", situacao])
+    return f"{REVENDA}/GERAL/FOTOS/{quando:%m%Y}/{nome}.jpg", jpeg
 
 
 def buscar_fotos() -> list[dict]:
