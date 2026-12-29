@@ -2,7 +2,7 @@
 Leva para a biblioteca "Confirmacoes de Entrega" as fotos que os motoristas
 batem em Devolucao e em Voltar depois / Fechado (botao em docs/app.js):
 
-  <revenda>/GERAL/FOTOS/<dd-mm-aaaa>/<codigo> <cliente> - Motorista <nº> - <hora> - <situacao>.jpg
+  <revenda>/GERAL/FOTOS/<Mes aaaa>/<dd-mm-aaaa>/<codigo> <cliente> - Motorista <nº> - <hora> - <situacao>.jpg
 
 O banco do aplicativo (Firestore) aceita leitura sem login, entao a foto chega
 cifrada: o celular usa a chave publica (docs/foto-chave.json) e so' quem tem a
@@ -36,6 +36,8 @@ from sharepoint_client import (
 CHAVE_PRIVADA = "chave-das-fotos.pem"
 CHAVE_PUBLICA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "foto-chave.json")
 SITUACOES = {"devolucao": "Devolução", "fechado": "Fechado"}
+MESES = ("Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto",
+         "Setembro", "Outubro", "Novembro", "Dezembro")
 POR_VEZ = 10  # ate' 1 MB cada
 MAXIMO = 200  # por execucao; o resto fica para a proxima
 OAEP = padding.OAEP(padding.MGF1(hashes.SHA256()), hashes.SHA256(), None)
@@ -80,7 +82,7 @@ def abrir_foto(chave: rsa.RSAPrivateKey, campos: dict) -> tuple[str, bytes]:
     # O dia e' o da foto: a carga costuma ser entregue depois da data da rota.
     nome = " - ".join([f"{codigo} {cliente}".strip(), f"Motorista {motorista[1]}" if motorista else "Sem motorista",
                        f"{quando:%Hh%Mm%S}", situacao])
-    return f"{REVENDA}/GERAL/FOTOS/{quando:%d-%m-%Y}/{nome}.jpg", jpeg
+    return f"{REVENDA}/GERAL/FOTOS/{MESES[quando.month - 1]} {quando.year}/{quando:%d-%m-%Y}/{nome}.jpg", jpeg
 
 
 def buscar_fotos() -> list[dict]:
