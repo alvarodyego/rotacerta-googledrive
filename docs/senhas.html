@@ -58,7 +58,7 @@ footer a { color: var(--verde); }
 <body class="bloqueado">
 <header>
   <img src="assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas">
-  <div><h1>Senhas e acessos</h1><p>Motoristas, supervisores, analistas e administração</p></div>
+  <div><h1>Senhas e acessos</h1><p>Motoristas, controladores, supervisores de vendas, analistas e ADM Geral</p></div>
 </header>
 <main>
   <div class="aviso" id="aviso" role="status"></div>
@@ -73,7 +73,7 @@ footer a { color: var(--verde); }
   <h2>Últimas mudanças</h2>
   <ul class="registro" id="registro"></ul>
 </main>
-<footer><a href="admin.html">Administração</a> &middot; <a href="painel.html">Painel do supervisor</a> &middot; <a href="index.html">Rotas</a></footer>
+<footer><a href="admin.html">Painel ADM Geral</a> &middot; <a href="painel.html">Painel do controlador</a> &middot; <a href="vendas.html">Painel do supervisor de vendas</a> &middot; <a href="index.html">Rotas</a></footer>
 
 <dialog id="dlgPessoa" aria-labelledby="pessoaTitulo"><form>
   <h2 id="pessoaTitulo"></h2>
@@ -102,9 +102,10 @@ footer a { color: var(--verde); }
 
 <script src="acesso.js"></script>
 <script>
-const PERFIS = { adm: 'Administração', supervisor: 'Supervisor', analista: 'Analista', motorista: 'Motorista' };
-const ABRE = { adm: 'Abre tudo: rotas, painel do supervisor, tela do analista e administração.',
-  supervisor: 'Abre as rotas e o painel do supervisor (trocar motorista e placa).',
+const PERFIS = { adm: 'ADM Geral', controlador: 'Controlador', supervisor: 'Supervisor de vendas', analista: 'Analista', motorista: 'Motorista' };
+const ABRE = { adm: 'Muda tudo: exclui e recoloca rotas, ajusta motorista, placa, ordem e paradas, e abre todos os painéis.',
+  controlador: 'Abre as rotas e o painel do controlador: acompanha, troca motorista e placa e manda aviso. Também vê o painel de vendas.',
+  supervisor: 'Abre só o painel do supervisor de vendas: acompanha tudo, não muda nada.',
   analista: 'Abre as rotas e a tela do analista (ajustar rotas).',
   motorista: 'Abre só as rotas.' };
 const $ = id => document.getElementById(id);
@@ -158,7 +159,7 @@ function desenhar() {
   const semSenha = dados.usuarios.filter(u => u.perfil === 'motorista' && u.ativo && !u.tem_senha);
   const grupos = [
     ['motorista', 'App dos motoristas', 'Ligado: a rota só abre com código e senha.', 'Desligado: a rota abre sem senha, como sempre foi.'],
-    ['gestao', 'Painel, analista e administração', 'Ligado: cada um entra com o próprio acesso. A senha antiga não abre mais.', 'Desligado: ainda vale a senha antiga, a mesma para todos.'],
+    ['gestao', 'Painéis da gestão', 'Ligado: cada um entra com o próprio acesso. A senha antiga não abre mais.', 'Desligado: ainda vale a senha antiga, a mesma para todos.'],
   ];
   $('chaves').replaceChildren(...grupos.map(([grupo, nome, ligado, desligado]) => {
     const on = dados.config[grupo];

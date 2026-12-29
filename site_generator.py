@@ -86,6 +86,8 @@ header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
 .filtro-data select, .filtro-motorista select { font-size: 1rem; min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; flex: 1 1 200px; min-width: 0; max-width: 420px; }
 .filtro-data select.compacta { flex: 1 1 100px; }
 .filtro-data a { font-size: 0.85rem; font-weight: 600; text-decoration: none; white-space: nowrap; padding: 10px 4px; }
+.atalhos { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: #fff; border-bottom: 1px solid var(--borda); }
+.atalhos a { display: flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid #c3ccc7; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; }
 .link-painel { display: block; max-width: 720px; margin: 0 auto; padding: 12px 16px; font-size: 0.9rem; font-weight: 600; text-align: center; }
 
 @media (max-width: 560px) {
@@ -164,7 +166,7 @@ ul.lista-rotas .placa { flex: none; min-width: 92px; padding: 6px 8px; border: 1
 footer { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 20px 16px 28px; }
 footer .marca { margin-top: 8px; }
 
-/* painel do supervisor */
+/* paineis de acompanhamento */
 main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 12px; align-items: start; }
 #painel > .rota-excluida { grid-column: 1 / -1; margin: 0; }
 .painel-rota { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px; min-width: 0; }
@@ -339,7 +341,7 @@ const NUMERO_MOTORISTA = {numero_motorista_json};
 const ROTA_ID = {rota_id_json};
 const PAGINA = {pagina_json};
 const VEICULO_ORIGINAL = {veiculo_json};
-// Mudam com a troca feita no painel do supervisor (aplicarTroca).
+// Mudam com a troca feita no painel do controlador (aplicarTroca).
 let rotuloAtual = ROTULO_ROTA, motoristaAtual = NUMERO_MOTORISTA, veiculoAtual = VEICULO_ORIGINAL;
 
 // Status de entrega marcado pelo motorista (Entregue / Devolucao / Voltar
@@ -759,7 +761,7 @@ if (db) {{
       if (rotuloAtual === antes) return;
       const avisoEl = document.getElementById('avisoAjuste');
       avisoEl.className = 'aviso-ajuste';
-      avisoEl.textContent = 'O supervisor mudou esta rota para ' + rotuloAtual + '.';
+      avisoEl.textContent = 'O controlador mudou esta rota para ' + rotuloAtual + '.';
     }}, err => console.error('Falha ao acompanhar a troca:', err));
   }});
 }} else {{
@@ -880,7 +882,7 @@ var mapaGeralInstancia = null;
 
 // Ultima localizacao conhecida de cada motorista (colecao
 // "localizacao_motoristas" do Firestore), so' preenchida nas paginas que
-// escutam essa colecao (hoje, so' o painel do supervisor). Nas demais
+// escutam essa colecao (hoje, os paineis do controlador e de vendas). Nas demais
 // paginas que reaproveitam este bloco (admin/analista) fica vazio, e o
 // mapa simplesmente nao desenha nenhum marcador de localizacao -- nao
 // quebra nada.
@@ -1103,7 +1105,7 @@ try {{
       }});
       let visiveis = 0;
       document.querySelectorAll('.lista-rotas li').forEach(li => {{
-        // Troca de motorista ou de placa feita no painel do supervisor.
+        // Troca de motorista ou de placa feita no painel do controlador.
         const placaEl = li.querySelector('.placa'), quemEl = li.querySelector('.quem');
         if (placaEl && quemEl) {{
           const troca = trocas.get(li.dataset.rota) || {{}};
@@ -1126,26 +1128,26 @@ try {{
 </html>
 """
 
-_PAINEL_TEMPLATE = """<!doctype html>
+_PAINEL_BASE = """<!doctype html>
 <html lang="pt-br">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 {icones}
-<title>Painel do supervisor - {data_atual_br}</title>
+<title>{titulo_painel} - {data_atual_br}</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>{estilo}</style>
 </head>
 <body class="bloqueado">
 <header>
-  <a class="topo-logo" href="{raiz_rel}index.html"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
+  <a class="topo-logo" href="{raiz_rel}[edicao]index.html[/edicao][vendas]vendas.html[/vendas]"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
-    <h1>Painel do supervisor</h1>
-    <div class="sub">Rotas de {data_atual_br}</div>
+    <h1>{titulo_painel}</h1>
+    <div class="sub">Rotas de {data_atual_br}[vendas] &middot; somente acompanhamento[/vendas]</div>
   </div>
 </header>
 """ + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + """<main id="painel"></main>
-<dialog class="troca" id="dialogoTroca" aria-labelledby="trocaTitulo">
+[edicao]<dialog class="troca" id="dialogoTroca" aria-labelledby="trocaTitulo">
   <form id="formTroca">
     <h2 id="trocaTitulo">Trocar motorista ou placa</h2>
     <p id="trocaOriginal"></p>
@@ -1162,8 +1164,8 @@ _PAINEL_TEMPLATE = """<!doctype html>
     </div>
   </form>
 </dialog>
-<div class="painel-atualizado" id="statusConexao">Conectando ao painel em tempo real...</div>
-<footer><a href="admin.html">Administração (excluir e recolocar rotas)</a> &middot; <a href="index.html">Ver lista de rotas</a><div class="marca">{marca}</div></footer>
+[/edicao]<div class="painel-atualizado" id="statusConexao">Conectando ao painel em tempo real...</div>
+<footer>[edicao]<a href="admin.html">Painel ADM Geral</a> &middot; <a href="vendas.html">Painel do supervisor de vendas</a> &middot; <a href="index.html">Ver lista de rotas</a>[/edicao]<div class="marca">{marca}</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1185,7 +1187,7 @@ try {{
   console.error(e);
 }}
 
-Acesso.exigir('painel');
+Acesso.exigir('[edicao]painel[/edicao][vendas]vendas[/vendas]');
 
 const RESPOSTA_STATUS = {{ entregue: 'Entregue', devolucao: 'Devolução', fechado: 'Fechado', '': 'Pendente' }};
 
@@ -1228,7 +1230,7 @@ let paginasExcluidas = new Set();  // rotas excluidas no painel administrativo
 function renderizar() {{
   const visiveis = ROTAS.filter(r => !paginasExcluidas.has(r.pagina));
   painelEl.innerHTML = visiveis.length < ROTAS.length
-    ? '<p class="rota-excluida">' + (ROTAS.length - visiveis.length) + ' rota(s) excluída(s) nesta data. Para recolocar, abra a administração.</p>'
+    ? '<p class="rota-excluida">' + (ROTAS.length - visiveis.length) + ' rota(s) excluída(s) nesta data.[edicao] Para recolocar, abra o Painel ADM Geral.[/edicao]</p>'
     : '';
   visiveis.forEach(rota => {{
     const ajuste = ultimosAjustes[rota.id] || null;
@@ -1240,16 +1242,16 @@ function renderizar() {{
       return '<div class="painel-linha status-' + (status || 'pendente') + '">' +
         '<span class="p-seq">' + p.seq + '. ' + escaparHtml(p.cliente) + (p.mensagem ? ' <span class="tag-mensagem">aviso</span>' : '') + '</span>' +
         '<span class="p-status">' + RESPOSTA_STATUS[status] + '</span>' +
-        '<button class="btn-aviso" data-rota="' + rota.id + '" data-codigo="' + p.codigo + '">' + (p.mensagem ? 'Editar aviso' : 'Lançar aviso') + '</button>' +
-        '</div>';
+[edicao]        '<button class="btn-aviso" data-rota="' + rota.id + '" data-codigo="' + p.codigo + '">' + (p.mensagem ? 'Editar aviso' : 'Lançar aviso') + '</button>' +
+[/edicao]        '</div>';
     }}).join('');
     const card = document.createElement('div');
     card.className = 'painel-rota';
     card.dataset.rotaId = rota.id;
     card.innerHTML =
       '<h2>' + escaparHtml(rotuloComAjuste(rota, ajuste)) + (ajuste ? ' <span class="tag-ajustada">ajustada</span>' : '') + '</h2>' +
-      '<button type="button" class="btn-troca" data-rota="' + escaparHtml(rota.id) + '">Trocar motorista ou placa</button>' +
-      '<div class="painel-contagem">' +
+[edicao]      '<button type="button" class="btn-troca" data-rota="' + escaparHtml(rota.id) + '">Trocar motorista ou placa</button>' +
+[/edicao]      '<div class="painel-contagem">' +
         '<span class="c-entregue"><b>' + contagem.entregue + '</b>Entregues</span>' +
         '<span class="c-devolucao"><b>' + contagem.devolucao + '</b>Devoluções</span>' +
         '<span class="c-fechado"><b>' + contagem.fechado + '</b>Fechados</span>' +
@@ -1285,7 +1287,7 @@ function gruposParaMapa(idFiltro) {{
   }});
 }}
 
-// Permite ao supervisor lancar (ou editar) um aviso pra um pedido direto do
+[edicao]// Permite ao controlador lancar (ou editar) um aviso pra um pedido direto do
 // painel, sem precisar entrar no admin. Escuta cliques no botao "Lancar
 // aviso" via delegacao (o HTML das linhas e' recriado a cada renderizar()),
 // e grava so' o campo "mensagens" desse pedido, com merge:true -- assim nao
@@ -1375,7 +1377,7 @@ preencherOpcoes('listaPlacas', ROTAS.map(r => r.veiculo).filter(Boolean));
 preencherOpcoes('listaMotoristas', ROTAS.map(r => r.motorista_numero).filter(Boolean)
   .concat(Array.from({{ length: {numero_max} - {numero_min} + 1 }}, (_, i) => String({numero_min} + i))));
 
-popularFiltroMotorista(ROTAS);
+[/edicao]popularFiltroMotorista(ROTAS);
 
 // Ja renderiza a lista completa (todos "pendente") antes mesmo do Firestore
 // responder, pra pagina nao ficar em branco -- e depois atualiza sozinha,
@@ -1432,6 +1434,18 @@ if (db) {{
 </body>
 </html>
 """
+
+
+def _so(template: str, fica: str, sai: str) -> str:
+    """Deixa no template so' os trechos entre [fica] e [/fica]."""
+    template = re.sub(rf"\[{sai}\].*?\[/{sai}\]", "", template, flags=re.S)
+    return template.replace(f"[{fica}]", "").replace(f"[/{fica}]", "")
+
+
+# O painel do supervisor de vendas e' o mesmo do controlador, sem nenhum botao
+# nem codigo que grave: o que esta' em [edicao] nem vai para a pagina.
+_PAINEL_TEMPLATE = _so(_PAINEL_BASE, fica="edicao", sai="vendas")
+_VENDAS_TEMPLATE = _so(_PAINEL_BASE, fica="vendas", sai="edicao")
 
 
 # Bloco de JS reaproveitado tanto em _ADMIN_TEMPLATE quanto em
@@ -1630,7 +1644,7 @@ _ADMIN_TEMPLATE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 {icones}
-<title>Administração de rotas</title>
+<title>Painel ADM Geral</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>{estilo}</style>
 </head>
@@ -1638,10 +1652,17 @@ _ADMIN_TEMPLATE = """<!doctype html>
 <header>
   <a class="topo-logo" href="{raiz_rel}index.html"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
-    <h1>Administração de rotas</h1>
+    <h1>Painel ADM Geral</h1>
     <div class="sub">Rotas de {data_atual_br}</div>
   </div>
 </header>
+<nav class="atalhos" aria-label="Outros painéis">
+  <a href="{raiz_rel}senhas.html">Senhas e acessos</a>
+  <a href="painel.html">Painel do controlador</a>
+  <a href="vendas.html">Painel do supervisor de vendas</a>
+  <a href="analista.html">Painel do analista</a>
+  <a href="index.html">Lista de rotas</a>
+</nav>
 """ + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + """<main>
   <h2 class="secao-titulo">Excluir ou recolocar rotas</h2>
   <p class="secao-ajuda">
@@ -1664,11 +1685,8 @@ _ADMIN_TEMPLATE = """<!doctype html>
     foi ajustada manualmente.
   </p>
   <div id="listaAjustes"></div>
-
-  <h2 class="secao-titulo">Senhas e acessos</h2>
-  <p class="secao-ajuda"><a href="{raiz_rel}senhas.html">Abrir o painel de senhas</a> de motoristas, supervisores, analistas e administração.</p>
 </main>
-<footer><a href="painel.html">Painel do supervisor</a> &middot; <a href="index.html">Ver lista de rotas</a><div class="marca">{marca}</div></footer>
+<footer><div class="marca">{marca}</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1979,34 +1997,41 @@ def gerar_painel(
     historico_base_rel: str,
     hoje_rel: str,
 ) -> None:
-    """Gera painel.html: uma pagina so' pro supervisor, com o status de
+    """Gera painel.html (controlador) e vendas.html (supervisor de vendas), com o status de
     entrega de TODAS as rotas do dia, atualizando sozinha em tempo real
     (Firestore onSnapshot) conforme os motoristas forem marcando. Escrita
     tanto na copia "de hoje" (docs/) quanto arquivada
     (docs/historico/<data>/), por isso recebe os mesmos parametros de
     caminho relativo que _gerar_paginas ja usa pro filtro de data."""
-    html_painel = _PAINEL_TEMPLATE.format(
-        estilo=_ESTILO,
-        numero_min=NUMERO_MOTORISTA_MIN,
-        numero_max=NUMERO_MOTORISTA_MAX,
-        icones=_icones(_raiz_rel(hoje_rel), instalavel=False),
-        raiz_rel=_raiz_rel(hoje_rel),
-        marca=MARCA,
-        data_atual_iso=data_iso,
-        data_atual_br=data_br,
-        rotas_json=_json_script(_rotas_hoje_json(resultados)),
-        origem_json=json.dumps({"lat": origem_lat, "lon": origem_lon}),
-        firebase_config_json=json.dumps(FIREBASE_CONFIG),
-        firestore_colecao=FIRESTORE_COLECAO_STATUS,
-        firestore_colecao_ajustes=FIRESTORE_COLECAO_AJUSTES,
-        firestore_colecao_localizacao=FIRESTORE_COLECAO_LOCALIZACAO,
-        manifest_rel=manifest_rel,
-        historico_base_rel=historico_base_rel,
-        hoje_rel=hoje_rel,
-        arquivo_destino="painel.html",
-    )
-    with open(os.path.join(docs_dir, "painel.html"), "w", encoding="utf-8") as f:
-        f.write(html_painel)
+    # Os dois paineis: o do controlador (muda motorista, placa e avisos) e o do
+    # supervisor de vendas (so' acompanha).
+    for arquivo, titulo, template in (
+        ("painel.html", "Painel do controlador", _PAINEL_TEMPLATE),
+        ("vendas.html", "Painel do supervisor de vendas", _VENDAS_TEMPLATE),
+    ):
+        pagina = template.format(
+            titulo_painel=titulo,
+            estilo=_ESTILO,
+            numero_min=NUMERO_MOTORISTA_MIN,
+            numero_max=NUMERO_MOTORISTA_MAX,
+            icones=_icones(_raiz_rel(hoje_rel), instalavel=False),
+            raiz_rel=_raiz_rel(hoje_rel),
+            marca=MARCA,
+            data_atual_iso=data_iso,
+            data_atual_br=data_br,
+            rotas_json=_json_script(_rotas_hoje_json(resultados)),
+            origem_json=json.dumps({"lat": origem_lat, "lon": origem_lon}),
+            firebase_config_json=json.dumps(FIREBASE_CONFIG),
+            firestore_colecao=FIRESTORE_COLECAO_STATUS,
+            firestore_colecao_ajustes=FIRESTORE_COLECAO_AJUSTES,
+            firestore_colecao_localizacao=FIRESTORE_COLECAO_LOCALIZACAO,
+            manifest_rel=manifest_rel,
+            historico_base_rel=historico_base_rel,
+            hoje_rel=_raiz_rel(hoje_rel) + arquivo,
+            arquivo_destino=arquivo,
+        )
+        with open(os.path.join(docs_dir, arquivo), "w", encoding="utf-8") as f:
+            f.write(pagina)
 
 
 _CODIGO_MOTORISTA_RE = re.compile(r"(\d+)")
@@ -2163,7 +2188,8 @@ def _gerar_paginas(
         )
 
     link_painel_index = (
-        '<a class="link-painel" href="painel.html">Ver painel do supervisor (todas as rotas)</a>'
+        '<a class="link-painel" href="painel.html">Painel do controlador</a>'
+        '<a class="link-painel" href="vendas.html">Painel do supervisor de vendas</a>'
         if painel_rel else ""
     )
     html_index = _INDEX_TEMPLATE.format(
@@ -2289,7 +2315,7 @@ def gerar_site(
             historico_base_rel="historico/",
             hoje_rel="painel.html",
         )
-        arquivos_gerados.append("painel.html")
+        arquivos_gerados += ["painel.html", "vendas.html"]
 
         gerar_admin(
             resultados, docs_dir, data_iso, data_br, origem_lat, origem_lon,
@@ -2330,7 +2356,7 @@ def gerar_site(
         historico_base_rel="../",
         hoje_rel="../../painel.html",
     )
-    arquivos_gerados.append(os.path.join("historico", data_iso, "painel.html"))
+    arquivos_gerados += [os.path.join("historico", data_iso, a) for a in ("painel.html", "vendas.html")]
 
     gerar_admin(
         resultados, dia_dir, data_iso, data_br, origem_lat, origem_lon,

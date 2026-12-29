@@ -5,8 +5,8 @@
 import postgres from 'npm:postgres@3.4.5';
 
 const ORIGEM = 'https://alvarodyego.github.io';
-const PERFIS = ['motorista', 'supervisor', 'analista', 'adm'];
-const DIAS_SESSAO: Record<string, number> = { motorista: 180, supervisor: 7, analista: 7, adm: 7 };
+const PERFIS = ['motorista', 'controlador', 'supervisor', 'analista', 'adm'];
+const DIAS_SESSAO: Record<string, number> = { motorista: 180, controlador: 7, supervisor: 7, analista: 7, adm: 7 };
 const ERROS_POR_ORIGEM = 5;   // mesmo codigo, mesma internet, em 15 minutos
 const ERROS_POR_CODIGO = 30;  // mesmo codigo, de qualquer lugar
 const ERROS_DA_ORIGEM = 60;   // a mesma internet tentando varios codigos
@@ -119,7 +119,7 @@ async function ativar(p: any) {
 async function lista() {
   const usuarios = await sql`select codigo, nome, perfil, gestor, ativo, senha is not null as tem_senha, senha_em, ultimo_acesso,
       (select count(*)::int from acesso.sessoes s where s.codigo = u.codigo and s.expira_em > now()) as aparelhos
-    from acesso.usuarios u order by array_position(array['adm','supervisor','analista','motorista'], perfil), codigo`;
+    from acesso.usuarios u order by array_position(array['adm','controlador','supervisor','analista','motorista'], perfil), codigo`;
   const registro = await sql`select em, quem, acao, alvo from acesso.registro order by id desc limit 30`;
   return { usuarios, registro, config: await config() };
 }
@@ -155,7 +155,7 @@ async function gerir(eu: any, p: any) {
         await anotar(sql, 'criou o acesso', codigo);
       } else {
         const u = await alvo();
-        if (u.gestor && p.perfil !== 'adm') throw new Recusa(400, 'O gestor das senhas precisa continuar na administração.');
+        if (u.gestor && p.perfil !== 'adm') throw new Recusa(400, 'O gestor das senhas precisa continuar como ADM Geral.');
         const mudou = u.perfil !== p.perfil;
         await sql.begin(async (tx: any) => {
           await tx`update acesso.usuarios set nome = ${nome}, perfil = ${p.perfil} where codigo = ${codigo}`;
@@ -216,7 +216,7 @@ async function gerir(eu: any, p: any) {
       } else if (p.grupo === 'gestao') {
         await sql`update acesso.config set exigir_gestao = ${ligar}`;
       } else throw new Recusa(400, 'Pedido inválido.');
-      await anotar(sql, (ligar ? 'ligou' : 'desligou') + ' a senha individual', p.grupo === 'motorista' ? 'motoristas' : 'painel e administração');
+      await anotar(sql, (ligar ? 'ligou' : 'desligou') + ' a senha individual', p.grupo === 'motorista' ? 'motoristas' : 'painéis da gestão');
       return await lista();
     }
   }

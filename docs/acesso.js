@@ -6,18 +6,22 @@
 window.Acesso = (function () {
   // A regiao e' a do banco (Sao Paulo): longe dele cada consulta demora mais.
   const SERVICO = 'https://nehrokxgytzigccwmtru.supabase.co/functions/v1/acesso?forceFunctionRegion=sa-east-1';
+  // 'supervisor' e' o supervisor de vendas: so' acompanha, por isso nao abre
+  // nem a rota, onde da' para marcar entrega.
   const PODE = {
-    motorista: ['motorista', 'supervisor', 'analista', 'adm'],
-    painel: ['supervisor', 'adm'],
+    motorista: ['motorista', 'controlador', 'analista', 'adm'],
+    painel: ['controlador', 'adm'],
+    vendas: ['supervisor', 'controlador', 'adm'],
     analista: ['analista', 'adm'],
     admin: ['adm'],
     senhas: ['adm'],
   };
-  const TITULO = { motorista: 'Rota Certa', painel: 'Painel do supervisor', analista: 'Painel do analista',
-    admin: 'Administração', senhas: 'Senhas e acessos' };
+  const CASA = { motorista: 'index.html', supervisor: 'vendas.html', controlador: 'painel.html', analista: 'analista.html', adm: 'admin.html' };
+  const TITULO = { motorista: 'Rota Certa', painel: 'Painel do controlador', vendas: 'Painel do supervisor de vendas',
+    analista: 'Painel do analista', admin: 'Painel ADM Geral', senhas: 'Senhas e acessos' };
   // Tela -> documento da senha antiga e marca de ja' desbloqueado nesta aba.
-  const ANTIGA = { painel: ['admin', 'painel_desbloqueado'], admin: ['admin', 'painel_desbloqueado'],
-    analista: ['analista', 'analista_desbloqueado'] };
+  const ANTIGA = { painel: ['admin', 'painel_desbloqueado'], vendas: ['admin', 'painel_desbloqueado'],
+    admin: ['admin', 'painel_desbloqueado'], analista: ['analista', 'analista_desbloqueado'] };
   const RAIZ = new URL('./', document.currentScript.src);
   const RECONFERIR_MS = 5 * 60000;
 
@@ -26,6 +30,8 @@ window.Acesso = (function () {
     if (valor) localStorage.setItem(chave, JSON.stringify(valor)); else localStorage.removeItem(chave);
   };
   const login = () => ler('acesso_login');  // { sessao, usuario }
+  const abre = qual => { const eu = login(); return !!eu && PODE[qual].includes(eu.usuario.perfil); };
+  const irParaCasa = () => { location.href = RAIZ + CASA[login().usuario.perfil]; };
 
   // Erro com .status = o servico recusou; sem .status = sem internet.
   async function pedir(corpo) {
@@ -143,10 +149,15 @@ window.Acesso = (function () {
       enviar: async v => {
         const r = await pedir({ acao: 'entrar', codigo: v.codigo, senha: v.senha });
         gravar('acesso_login', { sessao: r.sessao, usuario: r.usuario });
-        if (!PODE[qual].includes(r.usuario.perfil)) throw recusa('O seu acesso não abre esta tela.');
-        pronto();
+        if (abre(qual)) pronto(); else irParaCasa();
       },
     });
+  }
+
+  // Entrou, mas com um perfil que nao abre esta tela.
+  function pedirOutro(qual, pronto) {
+    pedirLogin(qual, pronto, 'O acesso ' + login().usuario.codigo + ' não abre esta tela. Entre com outro ou vá para o seu painel.',
+      { texto: 'Ir para o meu painel', acao: irParaCasa });
   }
 
   function pedirSenhaAntiga(qual, pronto) {
@@ -182,8 +193,9 @@ window.Acesso = (function () {
     let ultima = 0;
     const aplicar = () => {
       const c = ler('acesso_config');
-      if (c && c.motorista && !login()) {
-        if (!tela) pedirLogin('motorista', () => { fechar(); mostrarQuem(); });
+      if (c && c.motorista && !abre('motorista')) {
+        const pronto = () => { fechar(); mostrarQuem(); };
+        if (!tela) (login() ? pedirOutro : pedirLogin)('motorista', pronto);
       } else if (tela) fechar();
       mostrarQuem();
     };
@@ -205,9 +217,12 @@ window.Acesso = (function () {
       const tentar = async () => {
         await conferir();
         const eu = login();
-        if (eu && PODE[qual].includes(eu.usuario.perfil)) pronto();
+        if (abre(qual)) pronto();
+        // O link antigo do painel, ja' distribuido, leva o supervisor ao dele.
+        else if (eu && eu.usuario.perfil === 'supervisor' && qual === 'painel') location.replace(location.href.replace(/painel\.html.*$/, 'vendas.html'));
         else if (qual !== 'senhas' && !ler('acesso_config').gestao) pedirSenhaAntiga(qual, pronto);
-        else pedirLogin(qual, pronto, eu && 'O acesso ' + eu.usuario.codigo + ' não abre esta tela. Entre com outro.');
+        else if (eu) pedirOutro(qual, pronto);
+        else pedirLogin(qual, pronto);
       };
       tentar().catch(err => {
         console.error(err);
