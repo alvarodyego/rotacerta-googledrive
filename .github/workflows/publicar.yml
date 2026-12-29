@@ -102,6 +102,17 @@ jobs:
           WHATSAPP_SITUACOES: ${{ vars.WHATSAPP_SITUACOES || 'Devolução' }}
         run: python avisar_vendedores.py
 
+      # Desligado enquanto nao houver o Secret INFLEET_TOKEN.
+      - name: Guardar no SharePoint a localizacao dos caminhoes
+        if: always() && inputs.origem != 'google-drive'
+        env:
+          MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+          SP_SITE_ID: ${{ secrets.SP_SITE_ID }}
+          SP_LISTA_CONFIRMACOES: ${{ secrets.SP_LISTA_CONFIRMACOES }}
+          INFLEET_TOKEN: ${{ secrets.INFLEET_TOKEN }}
+        run: python localizar_caminhoes.py
+
       # Reserva: so' roda se escolhida a' mao em "Run workflow".
       - name: Rodar o vigia do Google Drive (reserva)
         if: inputs.origem == 'google-drive'
