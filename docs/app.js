@@ -95,21 +95,54 @@
   addEventListener('offline', conferir);
 
   // ---- pesquisa de cliente ----
+  const limpar = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const palavrasDe = t => limpar(t).split(/\s+/).filter(Boolean);
+  const LUPA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>';
   if (lista) montarPesquisa();
   else {
+    if (document.getElementById('listaParadas')) montarFiltroDaRota();
     mostrarCliente();
     montarFotos().catch(err => console.error('Foto do local indisponivel:', err));
+  }
+
+  // Dentro da rota: o que for digitado deixa na tela so' as paradas que combinam.
+  function montarFiltroDaRota() {
+    const caixa = criar('div', 'campo-pesquisa');
+    caixa.innerHTML = LUPA;
+    const campo = criar('input', '');
+    campo.type = 'search';
+    campo.placeholder = 'Pesquisar cliente nesta rota';
+    campo.setAttribute('aria-label', campo.placeholder);
+    caixa.append(campo);
+    const situacao = criar('p', 'pesquisa-situacao');
+    situacao.setAttribute('role', 'status');
+    situacao.hidden = true;
+    document.querySelector('header').after(caixa, situacao);
+    campo.addEventListener('input', () => {
+      const palavras = palavrasDe(campo.value);
+      let total = 0;
+      document.querySelectorAll('.parada').forEach(li => {
+        const texto = limpar([...li.querySelectorAll('.cliente, .codigo, .endereco')].map(e => e.textContent).join(' '));
+        const combina = palavras.every(w => texto.includes(w));
+        li.classList.toggle('fora-da-pesquisa', !combina);
+        if (combina) total++;
+      });
+      situacao.hidden = !palavras.length;
+      situacao.textContent = total ? total + ' encontrada(s) nesta rota.' : 'Nenhum cliente encontrado nesta rota.';
+      // Sem o mapa na frente, o resultado aparece logo abaixo do campo.
+      document.documentElement.classList.toggle('pesquisando', palavras.length > 0);
+      if (!palavras.length) dispatchEvent(new Event('resize'));  // o mapa se redesenha
+    });
+    campo.addEventListener('keydown', e => { if (e.key === 'Enter') campo.blur(); });
   }
 
   // Procura em todas as rotas da lista aberta, pelas proprias paginas das
   // rotas (que ja' ficam guardadas no celular, entao funciona sem internet).
   function montarPesquisa() {
-    const limpar = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const abrir = criar('button', 'btn-pesquisa');
+    const abrir = criar('button', 'campo-pesquisa');
     abrir.type = 'button';
-    abrir.setAttribute('aria-label', 'Pesquisar cliente');
-    abrir.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>';
-    document.querySelector('header').append(abrir);
+    abrir.innerHTML = LUPA + '<span>Pesquisar cliente, código ou pedido</span>';
+    document.querySelector('header').after(abrir);
 
     const tela = criar('dialog', 'pesquisa');
     const topo = criar('div', 'pesquisa-topo');
@@ -150,7 +183,7 @@
 
     function procurar() {
       achados.textContent = '';
-      const palavras = limpar(campo.value).split(/\s+/).filter(Boolean);
+      const palavras = palavrasDe(campo.value);
       if (!clientes) { situacao.textContent = 'Carregando os clientes...'; return; }
       const aviso = falhas ? ' ' + falhas + ' rota(s) não carregaram; confira a internet.' : '';
       // Rota excluida pelo administrativo fica escondida na lista.
