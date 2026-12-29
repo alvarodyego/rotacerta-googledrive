@@ -107,6 +107,8 @@ disparado na mão em **Actions** → **Publicar rotas** → **Run workflow**.
   no filtro de data, mas só vira a tela inicial às 17h. Estado em
   `.pedidos_state.json`.
 - `pedidos_parser.py` — monta as cargas a partir dos Pedidos.
+  As placas CEV-1234 e XXX-4444 não viram rota. A OLL-3030 só entra com os
+  clientes que têm venda (coluna `Ocorr` = 001).
 - `sharepoint_client.py` — leitura do SharePoint, sem senha guardada. Usa os
   Secrets `MS_TENANT_ID`, `MS_CLIENT_ID` e `SP_SITE_ID` (identificadores).
 - `enviar_confirmacoes.py` — grava na biblioteca **Confirmações de Entrega** do
