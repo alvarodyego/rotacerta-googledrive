@@ -54,7 +54,6 @@ jobs:
           MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}
           MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
           SP_SITE_ID: ${{ secrets.SP_SITE_ID }}
-          SP_LISTA_CONFIRMACOES: ${{ secrets.SP_LISTA_CONFIRMACOES }}  # guarda a chave dos telefones
           ORIGEM_LAT: ${{ vars.ORIGEM_LAT }}
           ORIGEM_LON: ${{ vars.ORIGEM_LON }}
         run: |
