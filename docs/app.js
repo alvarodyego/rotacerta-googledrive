@@ -94,6 +94,108 @@
   addEventListener('online', conferir);
   addEventListener('offline', conferir);
 
+  // ---- pesquisa de cliente ----
+  if (lista) montarPesquisa();
+  else mostrarCliente();
+
+  // Procura em todas as rotas da lista aberta, pelas proprias paginas das
+  // rotas (que ja' ficam guardadas no celular, entao funciona sem internet).
+  function montarPesquisa() {
+    const limpar = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const abrir = criar('button', 'btn-pesquisa');
+    abrir.type = 'button';
+    abrir.setAttribute('aria-label', 'Pesquisar cliente');
+    abrir.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>';
+    document.querySelector('header').append(abrir);
+
+    const tela = criar('dialog', 'pesquisa');
+    const topo = criar('div', 'pesquisa-topo');
+    const campo = criar('input', '');
+    campo.type = 'search';
+    campo.placeholder = 'Nome, código ou pedido';
+    campo.setAttribute('aria-label', 'Pesquisar cliente');
+    const fechar = criar('button', '', 'Fechar');
+    fechar.type = 'button';
+    const situacao = criar('p', 'pesquisa-situacao');
+    situacao.setAttribute('role', 'status');
+    const achados = criar('ul', 'pesquisa-achados');
+    topo.append(campo, fechar);
+    tela.append(topo, situacao, achados);
+    document.body.append(tela);
+
+    let clientes = null;
+    let falhas = 0;
+    async function carregar() {
+      falhas = 0;
+      const partes = await Promise.all([...lista.querySelectorAll('li')].map(async li => {
+        const a = li.querySelector('a');
+        try {
+          const r = await fetch(a.href);
+          if (!r.ok) throw new Error(r.status);
+          const paradas = JSON.parse((await r.text()).match(/const PARADAS = (\[.*\]);/)[1]);
+          const rota = a.querySelector('.placa').textContent + ' · ' + a.querySelector('.nome').firstChild.textContent;
+          return paradas.map(p => ({ li, p, rota, href: a.href,
+            texto: limpar([p.cliente, p.codigo, p.pedido, p.endereco].join(' ')) }));
+        } catch (err) {
+          falhas++;
+          return [];
+        }
+      }));
+      clientes = partes.flat();
+      procurar();
+    }
+
+    function procurar() {
+      achados.textContent = '';
+      const palavras = limpar(campo.value).split(/\s+/).filter(Boolean);
+      if (!clientes) { situacao.textContent = 'Carregando os clientes...'; return; }
+      const aviso = falhas ? ' ' + falhas + ' rota(s) não carregaram; confira a internet.' : '';
+      // Rota excluida pelo administrativo fica escondida na lista.
+      const visiveis = clientes.filter(c => c.li.style.display !== 'none');
+      if (!palavras.length) { situacao.textContent = visiveis.length + ' entregas nesta data.' + aviso; return; }
+      const encontrados = visiveis.filter(c => palavras.every(w => c.texto.includes(w)));
+      // Quem tem a palavra no nome vem antes de quem so' tem no endereco.
+      const noNome = c => palavras.every(w => limpar(c.p.cliente).includes(w));
+      encontrados.sort((a, b) => noNome(b) - noNome(a));
+      situacao.textContent = (encontrados.length ? encontrados.length + ' encontrada(s).' +
+        (encontrados.length > 50 ? ' Mostrando as 50 primeiras.' : '') : 'Nenhum cliente encontrado nesta data.') + aviso;
+      encontrados.slice(0, 50).forEach(c => {
+        const li = document.createElement('li');
+        const a = criar('a', '');
+        a.href = c.href + '#cliente=' + encodeURIComponent(c.p.codigo);
+        a.append(criar('b', '', c.p.cliente), criar('span', '', c.p.endereco),
+          criar('small', '', c.rota + ' · código ' + c.p.codigo));
+        li.append(a);
+        achados.append(li);
+      });
+    }
+
+    abrir.addEventListener('click', () => {
+      tela.showModal();
+      campo.focus();
+      procurar();
+      if (!clientes || falhas) carregar();
+    });
+    fechar.addEventListener('click', () => tela.close());
+    campo.addEventListener('input', procurar);
+  }
+
+  // Na rota aberta pela pesquisa, vai ate' o cliente e destaca o cartao.
+  function mostrarCliente() {
+    if (!location.hash.startsWith('#cliente=')) return;
+    const codigo = decodeURIComponent(location.hash.slice(9));
+    let tentativas = 0;
+    const relogio = setInterval(() => {
+      const el = [...document.querySelectorAll('.parada .codigo')].find(c => c.textContent.trim().endsWith(' ' + codigo));
+      if (el) {
+        const parada = el.closest('.parada');
+        parada.classList.add('destaque');
+        parada.scrollIntoView({ block: 'start' });
+      }
+      if (el || ++tentativas > 100) clearInterval(relogio);
+    }, 200);
+  }
+
   // ---- instalar ----
   if (!lista) return;
   const main = document.querySelector('main');
