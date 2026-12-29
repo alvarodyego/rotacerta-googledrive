@@ -85,7 +85,7 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .status-btn.devolucao.ativo { background: var(--devolucao); border-color: var(--devolucao); color: #fff; }
 .status-btn.fechado.ativo { background: var(--fechado); border-color: var(--fechado); color: #fff; }
 .avisar-vendedor { display: none; }
-.parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor, .parada.status-fechado .avisar-vendedor { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .btn-whats { flex: 1 1 90px; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 38px; padding: 4px; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: clamp(0.68rem, 3.5vw, 0.8rem); font-weight: 600; white-space: nowrap; }
 .btn-whats svg { flex: none; width: 14px; height: 14px; }
 .parada.status-entregue .num { background: var(--entregue); }
@@ -197,7 +197,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>TVA-5A26 - Motorista 729</h1>
-    <div class="sub">Atualizado em 29/12/2026 15:11</div>
+    <div class="sub">Atualizado em 29/12/2026 15:17</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -368,7 +368,7 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {
   }
 }
 
-// Aviso ao vendedor e ao supervisor (mesmo botao na devolucao e na entrega):
+// Aviso ao vendedor e ao supervisor (mesmo botao nas tres situacoes):
 // abre o WhatsApp do motorista com a mensagem pronta, e ele
 // toca em enviar. Os telefones nao estao nesta pagina, que e' publica: ficam
 // guardados no celular por um link feito na administracao. Sem o telefone, o
@@ -383,6 +383,11 @@ function telefoneContato(codigo) {
 const ICONE_WHATS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">' +
   '<path d="M3 21l1.6-4.8A9 9 0 1 1 8 19.6z"/><path fill="currentColor" stroke="none" d="M9 7.2c-.9.3-1.4 1.2-1.1 2.3.7 2.9 3 5.3 6 6.1 1.1.3 2.1-.2 2.4-1.1l.1-.7-2.3-1.2-1 1.1c-1.3-.5-2.3-1.5-2.9-2.8l1-1.1-1.1-2.5z"/></svg>';
 const ICONE_FEITO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>';
+const TEXTOS_AVISO = {
+  entregue: ['entrega', 'ENTREGUE'],
+  devolucao: ['devolução', 'DEVOLUÇÃO'],
+  fechado: ['entrega não feita', 'VOLTAR DEPOIS / FECHADO']
+};
 const SUPERVISOR = '400';  // por enquanto, o mesmo para todas as rotas
 function montarAvisoVendedor(li, p) {
   const caixa = li.querySelector('.avisar-vendedor');
@@ -406,9 +411,10 @@ function montarAvisoVendedor(li, p) {
     a.href = 'https://wa.me/';
     a.addEventListener('click', () => {
       const situacao = lerStatus(p.codigo);
-      const texto = 'Olá! Aviso de ' + (situacao === 'devolucao' ? 'devolução' : 'entrega') +
+      const [assunto, titulo] = TEXTOS_AVISO[situacao];
+      const texto = 'Olá! Aviso de ' + assunto +
         ' para o ' + cargo + ' ' + codigo + ':\n' +
-        (situacao === 'devolucao' ? '*DEVOLUÇÃO*' : '*ENTREGUE*') + '\n' +
+        '*' + titulo + '*\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
