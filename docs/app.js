@@ -15,6 +15,12 @@
     return el;
   }
 
+  // Codigo e senha do motorista, quando ligados no painel de senhas (acesso.js).
+  const acesso = document.createElement('script');
+  acesso.src = RAIZ + 'acesso.js';
+  acesso.onload = () => Acesso.exigir('motorista');
+  document.head.append(acesso);
+
   if (instalado) {
     document.documentElement.classList.add('instalado');
     const voltar = document.querySelector('.voltar');

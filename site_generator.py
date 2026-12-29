@@ -9,9 +9,8 @@ grava uma copia arquivada em docs/historico/<AAAA-MM-DD>/, para permitir o
 filtro por data na pagina inicial. O historico nunca é apagado
 automaticamente; ele so cresce um dia por vez.
 
-As paginas dos motoristas NAO tem senha: qualquer pessoa com o link de uma
-rota consegue abri-la (decisao do usuario). So' as telas de gestao (painel,
-admin e analista) pedem senha, conferida no proprio navegador. Por isso os arquivos
+O codigo e a senha (docs/acesso.js) seguram a tela, nao os arquivos: o site e o
+repositorio sao publicos, com senha ligada ou nao. Por isso os arquivos
 NAO devem conter nada alem do que e necessario para a entrega (sem dados financeiros da
 empresa, por exemplo, alem do que ja constava no relatorio original).
 """
@@ -47,7 +46,6 @@ FIREBASE_CONFIG = {
     "appId": "1:1048075742585:web:424f99f9a29fa0f23593a8",
 }
 FIRESTORE_COLECAO_STATUS = "status_entregas"
-FIRESTORE_COLECAO_MOTORISTAS = "motoristas"
 FIRESTORE_COLECAO_AJUSTES = "ajustes_rotas"
 FIRESTORE_COLECAO_LOCALIZACAO = "localizacao_motoristas"
 
@@ -1139,16 +1137,6 @@ _PAINEL_TEMPLATE = """<!doctype html>
 <style>{estilo}</style>
 </head>
 <body class="bloqueado">
-<div class="bloqueio"><div class="bloqueio-caixa">
-  <img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas">
-  <h2>Painel do supervisor</h2>
-  <p>Digite a senha administrativa pra continuar.</p>
-  <form id="formSenhaAdmin">
-    <input type="password" id="campoSenhaAdmin" placeholder="Senha administrativa" autocomplete="current-password" required>
-    <button type="submit">Entrar</button>
-  </form>
-  <div class="bloqueio-erro" id="bloqueioErroAdmin"></div>
-</div></div>
 <header>
   <a class="topo-logo" href="{raiz_rel}index.html"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
@@ -1180,6 +1168,7 @@ _PAINEL_TEMPLATE = """<!doctype html>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="{raiz_rel}acesso.js"></script>
 <script>
 const ROTAS = {rotas_json};
 const DATA_ISO = '{data_atual_iso}';
@@ -1196,35 +1185,7 @@ try {{
   console.error(e);
 }}
 
-// Controle de acesso: pede a senha administrativa (guardada no Firestore,
-// colecao "{firestore_colecao_motoristas}", documento "admin"). Fica
-// desbloqueado so' durante esta aba/sessao (sessionStorage), nao para
-// sempre -- ao fechar o navegador, pede a senha de novo.
-if (sessionStorage.getItem('painel_desbloqueado') === 'sim') {{
-  document.body.classList.remove('bloqueado');
-}} else {{
-  document.getElementById('formSenhaAdmin').addEventListener('submit', ev => {{
-    ev.preventDefault();
-    const erroEl = document.getElementById('bloqueioErroAdmin');
-    if (!db) {{
-      erroEl.textContent = 'Sem conexão. Confira sua internet e tente de novo.';
-      return;
-    }}
-    const senhaDigitada = document.getElementById('campoSenhaAdmin').value;
-    erroEl.textContent = 'Verificando...';
-    db.collection('{firestore_colecao_motoristas}').doc('admin').get().then(doc => {{
-      if (doc.exists && doc.data().senha === senhaDigitada) {{
-        sessionStorage.setItem('painel_desbloqueado', 'sim');
-        document.body.classList.remove('bloqueado');
-      }} else {{
-        erroEl.textContent = 'Senha incorreta.';
-      }}
-    }}).catch(err => {{
-      erroEl.textContent = 'Erro ao verificar a senha.';
-      console.error(err);
-    }});
-  }});
-}}
+Acesso.exigir('painel');
 
 const RESPOSTA_STATUS = {{ entregue: 'Entregue', devolucao: 'Devolução', fechado: 'Fechado', '': 'Pendente' }};
 
@@ -1674,16 +1635,6 @@ _ADMIN_TEMPLATE = """<!doctype html>
 <style>{estilo}</style>
 </head>
 <body class="bloqueado">
-<div class="bloqueio"><div class="bloqueio-caixa">
-  <img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas">
-  <h2>Administração</h2>
-  <p>Digite a senha administrativa pra continuar.</p>
-  <form id="formSenhaAdmin">
-    <input type="password" id="campoSenhaAdmin" placeholder="Senha administrativa" autocomplete="current-password" required>
-    <button type="submit">Entrar</button>
-  </form>
-  <div class="bloqueio-erro" id="bloqueioErroAdmin"></div>
-</div></div>
 <header>
   <a class="topo-logo" href="{raiz_rel}index.html"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
@@ -1714,26 +1665,21 @@ _ADMIN_TEMPLATE = """<!doctype html>
   </p>
   <div id="listaAjustes"></div>
 
-  <h2 class="secao-titulo">Senha administrativa</h2>
-  <div class="admin-msg" id="adminMsg"></div>
-  <div class="admin-linha">
-    <span>Admin</span>
-    <input type="text" id="novaSenhaAdmin" placeholder="Nova senha administrativa">
-    <button id="btnSalvarAdmin">Salvar</button>
-  </div>
+  <h2 class="secao-titulo">Senhas e acessos</h2>
+  <p class="secao-ajuda"><a href="{raiz_rel}senhas.html">Abrir o painel de senhas</a> de motoristas, supervisores, analistas e administração.</p>
 </main>
 <footer><a href="painel.html">Painel do supervisor</a> &middot; <a href="index.html">Ver lista de rotas</a><div class="marca">{marca}</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="{raiz_rel}acesso.js"></script>
 <script>
 const NUMERO_MIN = {numero_min};
 const NUMERO_MAX = {numero_max};
 const DATA_ISO = '{data_atual_iso}';
 const ROTAS_HOJE = {rotas_hoje_json};
 const ORIGEM_GERAL = {origem_json};
-const adminMsgEl = document.getElementById('adminMsg');
 
 let db = null;
 try {{
@@ -1756,11 +1702,6 @@ function gruposParaMapa(idFiltro) {{
   return ROTAS_HOJE.filter(r => !paginasExcluidas.has(r.pagina) && (!idFiltro || r.id === idFiltro)).map(r => ({{ rotulo: r.rotulo, paradas: r.paradas }}));
 }}
 popularFiltroMotorista(ROTAS_HOJE);
-
-function mensagem(texto, ehErro) {{
-  adminMsgEl.textContent = texto;
-  adminMsgEl.style.color = ehErro ? '#c81e1e' : '#15803d';
-}}
 
 {js_ajuste_rotas}
 
@@ -1825,41 +1766,7 @@ function abrirAdministracao() {{
   acompanharExclusoes(montarListaExclusao);
 }}
 
-document.getElementById('btnSalvarAdmin').addEventListener('click', () => {{
-  const valor = document.getElementById('novaSenhaAdmin').value.trim();
-  if (!valor) {{ mensagem('Digite a nova senha administrativa antes de salvar.', true); return; }}
-  db.collection('{firestore_colecao_motoristas}').doc('admin').set({{ senha: valor }})
-    .then(() => {{ mensagem('Senha administrativa atualizada.', false); document.getElementById('novaSenhaAdmin').value = ''; }})
-    .catch(err => {{ mensagem('Erro ao salvar a senha administrativa.', true); console.error(err); }});
-}});
-
-if (sessionStorage.getItem('painel_desbloqueado') === 'sim') {{
-  document.body.classList.remove('bloqueado');
-  abrirAdministracao();
-}} else {{
-  document.getElementById('formSenhaAdmin').addEventListener('submit', ev => {{
-    ev.preventDefault();
-    const erroEl = document.getElementById('bloqueioErroAdmin');
-    if (!db) {{
-      erroEl.textContent = 'Sem conexão. Confira sua internet e tente de novo.';
-      return;
-    }}
-    const senhaDigitada = document.getElementById('campoSenhaAdmin').value;
-    erroEl.textContent = 'Verificando...';
-    db.collection('{firestore_colecao_motoristas}').doc('admin').get().then(doc => {{
-      if (doc.exists && doc.data().senha === senhaDigitada) {{
-        sessionStorage.setItem('painel_desbloqueado', 'sim');
-        document.body.classList.remove('bloqueado');
-        abrirAdministracao();
-      }} else {{
-        erroEl.textContent = 'Senha incorreta.';
-      }}
-    }}).catch(err => {{
-      erroEl.textContent = 'Erro ao verificar a senha.';
-      console.error(err);
-    }});
-  }});
-}}
+Acesso.exigir('admin').then(abrirAdministracao);
 """ + _JS_FILTRO_DATA + _JS_FILTRO_MOTORISTA + _JS_MAPA_GERAL + """
 </script>
 </body>
@@ -1878,16 +1785,6 @@ _ANALISTA_TEMPLATE = """<!doctype html>
 <style>{estilo}</style>
 </head>
 <body class="bloqueado">
-<div class="bloqueio"><div class="bloqueio-caixa">
-  <img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas">
-  <h2>Painel do analista</h2>
-  <p>Digite a senha pra continuar.</p>
-  <form id="formSenhaAnalista">
-    <input type="password" id="campoSenhaAnalista" placeholder="Senha" autocomplete="current-password" required>
-    <button type="submit">Entrar</button>
-  </form>
-  <div class="bloqueio-erro" id="bloqueioErroAnalista"></div>
-</div></div>
 <header>
   <a class="topo-logo" href="{raiz_rel}index.html"><img src="{raiz_rel}assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
@@ -1910,6 +1807,7 @@ _ANALISTA_TEMPLATE = """<!doctype html>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="{raiz_rel}acesso.js"></script>
 <script>
 const NUMERO_MIN = {numero_min};
 const NUMERO_MAX = {numero_max};
@@ -1937,35 +1835,10 @@ popularFiltroMotorista(ROTAS_HOJE);
 
 {js_ajuste_rotas}
 
-if (sessionStorage.getItem('analista_desbloqueado') === 'sim') {{
-  document.body.classList.remove('bloqueado');
+Acesso.exigir('analista').then(() => {{
   carregarAjustes();
   acompanharExclusoes();
-}} else {{
-  document.getElementById('formSenhaAnalista').addEventListener('submit', ev => {{
-    ev.preventDefault();
-    const erroEl = document.getElementById('bloqueioErroAnalista');
-    if (!db) {{
-      erroEl.textContent = 'Sem conexão. Confira sua internet e tente de novo.';
-      return;
-    }}
-    const senhaDigitada = document.getElementById('campoSenhaAnalista').value;
-    erroEl.textContent = 'Verificando...';
-    db.collection('{firestore_colecao_motoristas}').doc('analista').get().then(doc => {{
-      if (doc.exists && doc.data().senha === senhaDigitada) {{
-        sessionStorage.setItem('analista_desbloqueado', 'sim');
-        document.body.classList.remove('bloqueado');
-        carregarAjustes();
-        acompanharExclusoes();
-      }} else {{
-        erroEl.textContent = 'Senha incorreta.';
-      }}
-    }}).catch(err => {{
-      erroEl.textContent = 'Erro ao verificar a senha.';
-      console.error(err);
-    }});
-  }});
-}}
+}});
 """ + _JS_FILTRO_DATA + _JS_FILTRO_MOTORISTA + _JS_MAPA_GERAL + """
 </script>
 </body>
@@ -2030,8 +1903,8 @@ def gerar_admin(
     historico_base_rel: str,
     hoje_rel: str,
 ) -> None:
-    """Gera admin.html: pagina protegida pela senha administrativa, onde da
-    pra excluir e recolocar rotas, trocar a senha administrativa e ajustar
+    """Gera admin.html: pagina so' para o perfil adm, onde da
+    pra excluir e recolocar rotas e ajustar
     manualmente (motorista, veiculo, ordem de visita, exclusao de parada, mensagem) as rotas do dia. Escrita tanto na
     copia "de hoje" quanto arquivada, por isso recebe os mesmos parametros
     de caminho relativo que _gerar_paginas ja usa pro filtro de data."""
@@ -2047,7 +1920,6 @@ def gerar_admin(
         rotas_hoje_json=_json_script(_rotas_hoje_json(resultados)),
         origem_json=json.dumps({"lat": origem_lat, "lon": origem_lon}),
         firebase_config_json=json.dumps(FIREBASE_CONFIG),
-        firestore_colecao_motoristas=FIRESTORE_COLECAO_MOTORISTAS,
         js_ajuste_rotas=_JS_AJUSTE_ROTAS_RENDERED,
         manifest_rel=manifest_rel,
         historico_base_rel=historico_base_rel,
@@ -2070,9 +1942,8 @@ def gerar_analista(
     hoje_rel: str,
 ) -> None:
     """Gera analista.html: mesma tela de ajuste de rotas do admin.html
-    (motorista, veiculo, ordem, exclusao, mensagem), protegida por uma senha
-    separada (colecao de motoristas, documento "analista"), sem acesso a
-    gestao de senhas. Escrita tanto na copia "de hoje" quanto arquivada,
+    (motorista, veiculo, ordem, exclusao, mensagem), para os perfis analista
+    e adm. Escrita tanto na copia "de hoje" quanto arquivada,
     mesmo padrao de _gerar_paginas."""
     html_analista = _ANALISTA_TEMPLATE.format(
         estilo=_ESTILO,
@@ -2086,7 +1957,6 @@ def gerar_analista(
         rotas_hoje_json=_json_script(_rotas_hoje_json(resultados)),
         origem_json=json.dumps({"lat": origem_lat, "lon": origem_lon}),
         firebase_config_json=json.dumps(FIREBASE_CONFIG),
-        firestore_colecao_motoristas=FIRESTORE_COLECAO_MOTORISTAS,
         js_ajuste_rotas=_JS_AJUSTE_ROTAS_RENDERED,
         manifest_rel=manifest_rel,
         historico_base_rel=historico_base_rel,
@@ -2128,7 +1998,6 @@ def gerar_painel(
         origem_json=json.dumps({"lat": origem_lat, "lon": origem_lon}),
         firebase_config_json=json.dumps(FIREBASE_CONFIG),
         firestore_colecao=FIRESTORE_COLECAO_STATUS,
-        firestore_colecao_motoristas=FIRESTORE_COLECAO_MOTORISTAS,
         firestore_colecao_ajustes=FIRESTORE_COLECAO_AJUSTES,
         firestore_colecao_localizacao=FIRESTORE_COLECAO_LOCALIZACAO,
         manifest_rel=manifest_rel,
