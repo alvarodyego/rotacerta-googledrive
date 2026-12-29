@@ -500,10 +500,11 @@ function pedirTelefones(nome, codigo, abrir) {{
   clicar('.guardar', () => {{
     const telefones = {{}};
     const inicio = campo.value.indexOf('#tel=');
-    if (inicio >= 0) for (const m of campo.value.slice(inicio + 5).matchAll(/(\\d+)-(55\\d{{10,11}})(?!\\d)/g)) telefones[m[1]] = m[2];
+    if (inicio >= 0) for (const m of campo.value.slice(inicio + 5).split('&')[0].matchAll(/(\\d+)-(55\\d{{10,11}})(?!\\d)/g)) telefones[m[1]] = m[2];
     if (!Object.keys(telefones).length) {{ erro.textContent = 'Este não é o link dos telefones, ou veio incompleto. Copie de novo e cole aqui.'; return; }}
     try {{
       localStorage.setItem('telefones_vendedores', JSON.stringify(telefones));
+      guardarChaveClientes(campo.value);
     }} catch (e) {{
       erro.textContent = 'Este aparelho não deixou guardar os telefones.';
       return;
@@ -590,6 +591,18 @@ function abrirChaveTelefones() {{
 }}
 function deBase64(texto) {{
   return Uint8Array.from(atob(texto.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+}}
+// O mesmo link pode trazer a chave dos clientes (#tel=...&clientes=...).
+function guardarChaveClientes(link) {{
+  const chave = (link.match(/[#&]clientes=([\\w-]{{43}})(?![\\w-])/) || [])[1];
+  if (!chave) return;
+  localStorage.setItem('chave_telefones_clientes', chave);
+  chaveTelefones = null;
+  document.getElementById('semTelefones').style.display = 'none';
+  document.querySelectorAll('.parada').forEach((li, i) => {{
+    li.querySelector('.telefones').textContent = '';
+    mostrarTelefones(li, paradasEfetivas[i]);
+  }});
 }}
 async function mostrarTelefones(li, p) {{
   if (!p.tel) return;
@@ -1121,7 +1134,7 @@ _INDEX_TEMPLATE = """<!doctype html>
 (function () {{
   if (!location.hash.startsWith('#tel=')) return;
   const telefones = {{}};
-  for (const m of location.hash.slice(5).matchAll(/(\\d+)-(55\\d{{10,11}})(?!\\d)/g)) telefones[m[1]] = m[2];
+  for (const m of location.hash.slice(5).split('&')[0].matchAll(/(\\d+)-(55\\d{{10,11}})(?!\\d)/g)) telefones[m[1]] = m[2];
   history.replaceState(null, '', location.pathname + location.search);
   const total = Object.keys(telefones).length;
   const el = document.getElementById('telefonesSalvos');
