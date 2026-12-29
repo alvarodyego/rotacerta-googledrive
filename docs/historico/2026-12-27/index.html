@@ -92,15 +92,6 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor, .parada.status-fechado .avisar-vendedor { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .btn-whats { flex: 1 1 90px; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 38px; padding: 4px; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: clamp(0.68rem, 3.5vw, 0.8rem); font-weight: 600; white-space: nowrap; }
 .btn-whats svg { flex: none; width: 14px; height: 14px; }
-.pedir-telefones { width: calc(100% - 32px); max-width: 420px; padding: 18px; border: 0; border-radius: 14px; color: #17211c; }
-.pedir-telefones::backdrop { background: rgba(0,0,0,.5); }
-.pedir-telefones h2 { margin: 0 0 8px; font-size: 1.1rem; }
-.pedir-telefones p { margin: 0 0 12px; font-size: 0.92rem; }
-.pedir-telefones .erro { margin: 8px 0 0; color: #c81e1e; font-weight: 600; }
-.pedir-telefones input, .pedir-telefones button { width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid #c3ccc7; border-radius: 8px; background: #fff; font: inherit; }
-.pedir-telefones button { margin-top: 10px; color: #0a6b41; font-weight: 600; }
-.pedir-telefones .guardar { background: #0b7a55; border-color: #0b7a55; color: #fff; }
-.pedir-telefones .fechar { border-color: transparent; color: #55625b; }
 .parada.status-entregue .num { background: var(--entregue); }
 .parada.status-devolucao .num { background: var(--devolucao); }
 .parada.status-fechado .num { background: var(--fechado); }
@@ -176,7 +167,6 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 .exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir, .ajuste-botoes button.btn-limpar { background: #fff; border-color: var(--devolucao); color: var(--devolucao); }
 .admin-topo { display: flex; gap: 8px; padding: 4px 0; flex-wrap: wrap; }
 .admin-topo button:disabled { opacity: 0.4; cursor: default; }
-#telefonesVendedores, #linkTelefones { width: 100%; min-height: 44px; padding: 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; font: inherit; }
 .exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .exclusao-linha b { display: block; font-size: 0.95rem; }
 .exclusao-linha small { color: var(--texto-2); font-size: 0.82rem; }
@@ -210,7 +200,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../index.html"><img src="../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>Rotas de 27/12/2026</h1>
-    <div class="sub">Atualizado em 29/12/2026 16:07</div>
+    <div class="sub">Atualizado em 29/12/2026 16:11</div>
   </div>
 </header>
 <div class="filtro-data">
@@ -220,7 +210,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <select id="seletorData"><option value="2026-12-27">27/12/2026 (hoje)</option></select>
   <a href="../../index.html">Ir para hoje</a>
 </div>
-<div class="aviso-ajuste" id="telefonesSalvos" style="display:none;"></div>
+
 <main>
   <ul class="lista-rotas">
     <li data-pagina="TVA-5A26-Motorista-729"><a href="rotas/TVA-5A26-Motorista-729.html"><span class="placa">TVA-5A26</span><span class="nome">Motorista 729<small>31 paradas &middot; 53.4 km</small></span></a></li>
@@ -307,25 +297,6 @@ fetch('../manifest.json').then(r => r.json()).then(dias => {
   });
   selDia.addEventListener('change', navegarParaDiaSelecionado);
 }).catch(() => {});
-
-// Link de telefones dos vendedores, feito na administracao: os numeros vem
-// depois do "#", que o navegador nao manda para o site, e ficam so' no celular.
-(function () {
-  if (!location.hash.startsWith('#tel=')) return;
-  const telefones = {};
-  for (const m of location.hash.slice(5).matchAll(/(\d+)-(55\d{10,11})(?!\d)/g)) telefones[m[1]] = m[2];
-  history.replaceState(null, '', location.pathname + location.search);
-  const total = Object.keys(telefones).length;
-  const el = document.getElementById('telefonesSalvos');
-  el.style.display = '';
-  if (!total) { el.textContent = 'O link dos telefones veio incompleto. Peça outro ao administrativo.'; return; }
-  try {
-    localStorage.setItem('telefones_vendedores', JSON.stringify(telefones));
-    el.textContent = 'Pronto! Telefones de ' + total + ' contato(s) guardados neste celular.';
-  } catch (e) {
-    el.textContent = 'Não foi possível guardar os telefones neste celular.';
-  }
-})();
 
 // Esconde da lista as rotas excluidas no painel administrativo.
 try {
