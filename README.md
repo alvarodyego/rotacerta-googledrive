@@ -151,6 +151,23 @@ vendedores e do supervisor", o administrativo gera um link; cada motorista abre 
 vez e os números ficam guardados no celular. Sem isso, o botão pede para colar
 o link na hora (ou seguir e escolher o contato à mão).
 
+## Telefone do cliente na rota
+
+Ao lado do nome de cada cliente há um botão para ligar, com os números das
+colunas `Fone(1)` (CB) e `Fone(2)` (CC) da base de clientes. Número incompleto
+ou sem DDD não aparece.
+
+Como o site e este repositório são públicos, os números saem **embaralhados**
+(AES-256-GCM, `telefones.py`). A chave fica no arquivo
+`LINK TELEFONES DOS CLIENTES.txt`, na raiz da biblioteca restrita Confirmações
+de Entrega: é um link que o administrativo manda aos motoristas e cada um abre
+uma vez no celular. **Nunca** colocar esse link neste repositório ou em issue.
+
+Para trocar a chave (celular perdido, motorista que saiu), apague o arquivo: o
+robô cria outro na próxima execução e refaz as rotas recentes. Mande o link
+novo aos motoristas. As páginas antigas, já publicadas, continuam abrindo com a
+chave antiga.
+
 ## Aviso automático ao vendedor pelo WhatsApp (desligado até ter a conta da Meta)
 
 `avisar_vendedores.py` avisa o vendedor quando o motorista marca **Devolução**:
