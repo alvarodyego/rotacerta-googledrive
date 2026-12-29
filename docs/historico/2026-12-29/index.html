@@ -209,7 +209,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../index.html"><img src="../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>Rotas de 29/12/2026</h1>
-    <div class="sub">Atualizado em 29/12/2026 15:55</div>
+    <div class="sub">Atualizado em 29/12/2026 15:57</div>
   </div>
 </header>
 <div class="filtro-data">
@@ -219,7 +219,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <select id="seletorData"><option value="2026-12-29">29/12/2026 (hoje)</option></select>
   <a href="../../index.html">Ir para hoje</a>
 </div>
-<div class="aviso-ajuste" id="telefonesClientesSalvos" style="display:none;"></div><div class="aviso-ajuste" id="telefonesSalvos" style="display:none;"></div>
+<div class="aviso-ajuste" id="telefonesSalvos" style="display:none;"></div>
 <main>
   <ul class="lista-rotas">
     <li data-pagina="RMB-6G37-Motorista-723"><a href="rotas/RMB-6G37-Motorista-723.html"><span class="placa">RMB-6G37</span><span class="nome">Motorista 723<small>21 paradas &middot; 44.6 km</small></span></a></li>
@@ -306,29 +306,12 @@ fetch('../manifest.json').then(r => r.json()).then(dias => {
   selDia.addEventListener('change', navegarParaDiaSelecionado);
 }).catch(() => {});
 
-// Link dos telefones dos clientes, feito pelo robo (ver telefones.py).
-(function () {
-  if (!/[#&]clientes=/.test(location.hash)) return;
-  const chave = (location.hash.match(/[#&]clientes=([\w-]{43})(?![\w-])/) || [])[1];
-  // O mesmo link pode trazer os vendedores (#tel=...&clientes=...), lidos a seguir.
-  history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/[#&]clientes=[^&]*/, ''));
-  const el = document.getElementById('telefonesClientesSalvos');
-  el.style.display = '';
-  if (!chave) { el.textContent = 'O link dos telefones dos clientes veio incompleto. Peça outro ao administrativo.'; return; }
-  try {
-    localStorage.setItem('chave_telefones_clientes', chave);
-    el.textContent = 'Pronto! O telefone dos clientes já aparece nas rotas deste celular.';
-  } catch (e) {
-    el.textContent = 'Não foi possível guardar os telefones neste celular.';
-  }
-})();
-
 // Link de telefones dos vendedores, feito na administracao: os numeros vem
 // depois do "#", que o navegador nao manda para o site, e ficam so' no celular.
 (function () {
   if (!location.hash.startsWith('#tel=')) return;
   const telefones = {};
-  for (const m of location.hash.slice(5).split('&')[0].matchAll(/(\d+)-(55\d{10,11})(?!\d)/g)) telefones[m[1]] = m[2];
+  for (const m of location.hash.slice(5).matchAll(/(\d+)-(55\d{10,11})(?!\d)/g)) telefones[m[1]] = m[2];
   history.replaceState(null, '', location.pathname + location.search);
   const total = Object.keys(telefones).length;
   const el = document.getElementById('telefonesSalvos');
