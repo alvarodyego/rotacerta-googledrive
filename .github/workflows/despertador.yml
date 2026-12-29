@@ -1,0 +1,57 @@
+name: Despertador (10 em 10 minutos)
+
+# O agendamento do GitHub sozinho atrasa horas. Aqui cada execucao espera 10
+# minutos, aciona o robo e deixa a proxima marcada.
+#
+# A espera e' o "Wait timer" do ambiente espera-10-minutos (Settings >
+# Environments): enquanto espera, nenhuma maquina fica ligada. SEM esse tempo
+# configurado o despertador nao pode ser ligado, porque rodaria sem parar; a
+# primeira etapa confere isso.
+#
+# Para desligar: Actions > Despertador > "..." > Disable workflow.
+
+on:
+  schedule:
+    - cron: "13,43 * * * *"  # religa a corrente se ela quebrar
+  workflow_dispatch:
+    inputs:
+      marcado_em:
+        description: Preenchido pelo proprio despertador
+        required: false
+
+# So' existe uma corrente: uma nova substitui a que estava esperando.
+concurrency:
+  group: despertador
+  cancel-in-progress: true
+
+permissions:
+  actions: write
+
+jobs:
+  acordar:
+    runs-on: ubuntu-latest
+    environment: espera-10-minutos
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TZ: America/Araguaina
+    steps:
+      - name: Conferir se a espera aconteceu
+        id: espera
+        env:
+          MARCADO_EM: ${{ inputs.marcado_em }}
+        run: |
+          case "$MARCADO_EM" in
+            "") exit 0 ;;
+            *[!0-9]*) echo "marcado_em invalido"; exit 1 ;;
+          esac
+          if [ $(( $(date +%s) - MARCADO_EM )) -lt 540 ]; then
+            echo "O ambiente espera-10-minutos esta sem o Wait timer. Parando."
+            exit 1
+          fi
+      - name: Acionar o robo, das 5h a meia-noite
+        run: |
+          if [ "$(date +%-H)" -ge 5 ]; then gh workflow run publicar.yml --ref main; fi
+      - name: Marcar a proxima
+        if: (!cancelled()) && steps.espera.outcome == 'success'
+        run: gh workflow run despertador.yml --ref main -f marcado_em="$(date +%s)"
