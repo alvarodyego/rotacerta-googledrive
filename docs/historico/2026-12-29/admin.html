@@ -82,6 +82,7 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor { display: block; }
 .btn-whats { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 46px; margin-top: 8px; padding: 6px 12px; border: 1px solid #0b7a55; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: 0.92rem; font-weight: 600; }
 .btn-whats.aberto { background: #fff; color: #0b7a55; }
+.parada.status-entregue .btn-whats { justify-content: flex-start; margin-top: 2px; padding: 6px 0; border-color: transparent; background: none; color: #0b7a55; font-weight: 400; text-decoration: underline; }
 .parada.status-entregue .num { background: var(--entregue); }
 .parada.status-devolucao .num { background: var(--devolucao); }
 .parada.status-fechado .num { background: var(--fechado); }
@@ -243,10 +244,10 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   </p>
   <div id="listaAjustes"></div>
 
-  <h2 class="secao-titulo">Telefones dos vendedores</h2>
+  <h2 class="secao-titulo">Telefones dos vendedores e do supervisor</h2>
   <p class="secao-ajuda">
-    Para o botão "Avisar o vendedor" abrir direto na conversa certa. Escreva um
-    por linha: código do vendedor e celular com DDD. Depois mande o link aos
+    Para os botões "Avisar o vendedor" e "Avisar o supervisor" abrirem direto na
+    conversa certa. Escreva um por linha: código (o supervisor é o 400) e celular com DDD. Depois mande o link aos
     motoristas; cada um abre uma vez no celular da rota. Os telefones não vão
     para o site: ficam neste computador e no celular de quem abrir o link.
   </p>
@@ -558,13 +559,13 @@ document.getElementById('btnLinkTelefones').addEventListener('click', () => {
   });
   linkEl.style.display = 'none';
   msgEl.style.color = '#c81e1e';
-  if (ruins.length) { msgEl.textContent = 'Confira esta linha (número incompleto ou vendedor repetido): ' + ruins[0]; return; }
+  if (ruins.length) { msgEl.textContent = 'Confira esta linha (número incompleto ou código repetido): ' + ruins[0]; return; }
   if (!partes.length) { msgEl.textContent = 'Escreva pelo menos um vendedor.'; return; }
   localStorage.setItem('telefones_admin', telefonesEl.value);
   linkEl.value = new URL('../../index.html', location.href).href.split('#')[0] + '#tel=' + partes.join('.');
   linkEl.style.display = '';
   linkEl.select();
-  const pronto = texto => { msgEl.style.color = '#15803d'; msgEl.textContent = 'Link com ' + partes.length + ' vendedor(es) ' + texto; };
+  const pronto = texto => { msgEl.style.color = '#15803d'; msgEl.textContent = 'Link com ' + partes.length + ' contato(s) ' + texto; };
   (navigator.clipboard ? navigator.clipboard.writeText(linkEl.value) : Promise.reject())
     .then(() => pronto('copiado. Cole no grupo dos motoristas.'))
     .catch(() => pronto('pronto. Copie o endereço abaixo.'));

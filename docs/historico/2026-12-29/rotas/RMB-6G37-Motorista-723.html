@@ -86,6 +86,7 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor { display: block; }
 .btn-whats { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 46px; margin-top: 8px; padding: 6px 12px; border: 1px solid #0b7a55; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: 0.92rem; font-weight: 600; }
 .btn-whats.aberto { background: #fff; color: #0b7a55; }
+.parada.status-entregue .btn-whats { justify-content: flex-start; margin-top: 2px; padding: 6px 0; border-color: transparent; background: none; color: #0b7a55; font-weight: 400; text-decoration: underline; }
 .parada.status-entregue .num { background: var(--entregue); }
 .parada.status-devolucao .num { background: var(--devolucao); }
 .parada.status-fechado .num { background: var(--fechado); }
@@ -195,7 +196,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>RMB-6G37 - Motorista 723</h1>
-    <div class="sub">Atualizado em 29/12/2026 13:26</div>
+    <div class="sub">Atualizado em 29/12/2026 13:45</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -363,38 +364,46 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {
   }
 }
 
-// Aviso ao vendedor: abre o WhatsApp do motorista com a mensagem pronta, e ele
+// Aviso ao vendedor e ao supervisor (botao em destaque na devolucao, link discreto na entrega):
+// abre o WhatsApp do motorista com a mensagem pronta, e ele
 // toca em enviar. Os telefones nao estao nesta pagina, que e' publica: ficam
 // guardados no celular por um link feito na administracao. Sem o telefone, o
 // WhatsApp abre pedindo para escolher o contato.
-function telefoneVendedor(vendedor) {
+function telefoneContato(codigo) {
   try {
-    return (JSON.parse(localStorage.getItem('telefones_vendedores')) || {})[vendedor] || '';
+    return (JSON.parse(localStorage.getItem('telefones_vendedores')) || {})[codigo] || '';
   } catch (e) {
     return '';
   }
 }
+const SUPERVISOR = '400';  // por enquanto, o mesmo para todas as rotas
 function montarAvisoVendedor(li, p) {
   const caixa = li.querySelector('.avisar-vendedor');
-  Object.entries(p.vendedores || {}).forEach(([vendedor, pedidos]) => {
+  const vendedores = Object.keys(p.vendedores || {});
+  if (!vendedores.length) return;
+  const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
+  avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
+  avisos.forEach(([cargo, codigo, pedidos]) => {
     const a = document.createElement('a');
-    const chave = 'aviso_' + DATA_ISO + '_' + p.codigo + '_' + vendedor;
+    const chave = 'aviso_' + DATA_ISO + '_' + p.codigo + '_' + codigo;
     const pintar = () => {
       const aberto = !!lerStatus(p.codigo) && localStorage.getItem(chave) === lerStatus(p.codigo);
       a.className = 'btn-whats' + (aberto ? ' aberto' : '');
-      a.textContent = (aberto ? 'Avisar de novo o vendedor ' : 'Avisar o vendedor ') + vendedor + ' no WhatsApp';
+      a.textContent = (aberto ? 'Avisar de novo o ' : 'Avisar o ') + cargo + ' ' + codigo + ' no WhatsApp';
     };
     a.target = '_blank';
     a.rel = 'noopener';
     a.href = 'https://wa.me/';
     a.addEventListener('click', () => {
       const situacao = lerStatus(p.codigo);
-      const texto = 'Olá! Aviso de entrega para o vendedor ' + vendedor + ':\n' +
+      const texto = 'Olá! Aviso de ' + (situacao === 'devolucao' ? 'devolução' : 'entrega') +
+        ' para o ' + cargo + ' ' + codigo + ':\n' +
         (situacao === 'devolucao' ? '*DEVOLUÇÃO*' : '*ENTREGUE*') + '\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
         'Rota: ' + ROTULO_ROTA + ', ' + DATA_ISO.split('-').reverse().join('/');
-      a.href = 'https://wa.me/' + telefoneVendedor(vendedor) + '?text=' + encodeURIComponent(texto);
+      a.href = 'https://wa.me/' + telefoneContato(codigo) + '?text=' + encodeURIComponent(texto);
       localStorage.setItem(chave, situacao);
       setTimeout(pintar, 500);
     });
