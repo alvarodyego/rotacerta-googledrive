@@ -311,7 +311,7 @@ function montarCardAjuste(rota) {
     linha.dataset.codigo = p.codigo;
     linha.innerHTML =
       '<input type="number" class="ap-pos" value="' + p.seq + '">' +
-      '<span class="ap-nome">' + p.seq + '. ' + p.cliente + ' <small>(' + p.codigo + ')</small></span>' +
+      '<span class="ap-nome">' + p.seq + '. ' + escaparHtml(p.cliente) + ' <small>(' + p.codigo + ')</small></span>' +
       '<label><input type="checkbox" class="ap-excluir"> excluir</label>' +
       '<input type="text" class="ap-mensagem" placeholder="Mensagem pro motorista sobre esse pedido (opcional)">';
     linha.querySelector('.ap-excluir').addEventListener('change', ev => {
@@ -367,7 +367,7 @@ function limparAjuste(rota) {
   const statusEl = document.getElementById('ajusteStatus-' + rota.id);
   db.collection('ajustes_rotas').doc(DATA_ISO + '_' + rota.id).delete()
     .then(() => {
-      statusEl.textContent = 'Ajustes removidos, rota voltou ao original do PathFind.';
+      statusEl.textContent = 'Ajustes removidos, rota voltou ao original.';
       statusEl.style.color = '#15803d';
       document.getElementById('ajusteMotorista-' + rota.id).value = '';
       document.getElementById('ajusteVeiculo-' + rota.id).value = '';
@@ -652,13 +652,13 @@ function construirMapaGeral(grupos) {
     const cor = corMotorista(i);
     const item = document.createElement('div');
     item.className = 'legenda-item';
-    item.innerHTML = '<span class="legenda-cor" style="background:' + cor + '"></span>' + grupo.rotulo;
+    item.innerHTML = '<span class="legenda-cor" style="background:' + cor + '"></span>' + escaparHtml(grupo.rotulo);
     legendaEl.appendChild(item);
     grupo.paradas.forEach(p => {
       pontos.push([p.lat, p.lon]);
       L.circleMarker([p.lat, p.lon], {
         radius: 7, color: '#fff', weight: 1.5, fillColor: cor, fillOpacity: 0.9
-      }).bindPopup('<b>' + grupo.rotulo + '</b><br>' + p.seq + '. ' + p.cliente).addTo(mapa);
+      }).bindPopup('<b>' + escaparHtml(grupo.rotulo) + '</b><br>' + p.seq + '. ' + escaparHtml(p.cliente)).addTo(mapa);
     });
   });
 
