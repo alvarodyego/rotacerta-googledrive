@@ -141,6 +141,19 @@ main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(au
 .painel-linha.status-fechado .p-status { color: var(--fechado); }
 .painel-linha.status-pendente .p-status { color: var(--pendente); font-weight: 400; }
 .btn-aviso { min-height: 34px; padding: 4px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; font-size: 0.78rem; white-space: nowrap; }
+.btn-troca { min-height: 40px; margin: 0 0 10px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--verde); background: #fff; color: var(--verde); font-size: 0.85rem; font-weight: 600; }
+.troca { width: min(420px, calc(100vw - 32px)); border: 0; border-radius: 14px; padding: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.troca::backdrop { background: rgba(0,0,0,.45); }
+.troca h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.troca p { margin: 0 0 10px; font-size: 0.85rem; color: var(--texto-2); }
+.troca label { display: block; margin: 8px 0 4px; font-size: 0.85rem; font-weight: 600; }
+.troca input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 8px 12px; border: 1px solid #c3ccc7; border-radius: 10px; font-size: 1rem; }
+.troca .troca-erro { margin: 10px 0 0; color: #c81e1e; font-weight: 600; }
+.troca .troca-erro:empty { display: none; }
+.troca-botoes { display: grid; gap: 8px; margin-top: 14px; }
+.troca-botoes button { min-height: 46px; border-radius: 10px; border: 1px solid #c3ccc7; background: #fff; font-size: 0.95rem; }
+.troca-botoes .troca-salvar { border: 0; background: var(--verde); color: #fff; font-weight: 600; }
+.troca-botoes button:disabled { opacity: .6; }
 .btn-aviso:hover { border-color: var(--aviso); color: var(--aviso); }
 .painel-atualizado { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 8px; }
 
@@ -203,7 +216,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>OLL-3030 - Motorista 799</h1>
-    <div class="sub">Rota de 29/12/2026 &middot; Atualizado em 29/12/2026 19:22</div>
+    <div class="sub">Rota de 29/12/2026 &middot; Atualizado em 29/12/2026 19:25</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -234,6 +247,8 @@ const NUMERO_MOTORISTA = "799";
 const ROTA_ID = "20261229003";
 const PAGINA = "OLL-3030-Motorista-799";
 const VEICULO_ORIGINAL = "OLL-3030";
+// Mudam com a troca feita no painel do supervisor (aplicarTroca).
+let rotuloAtual = ROTULO_ROTA, motoristaAtual = NUMERO_MOTORISTA, veiculoAtual = VEICULO_ORIGINAL;
 
 // Status de entrega marcado pelo motorista (Entregue / Devolucao / Voltar
 // depois-Fechado). Fica salvo em 2 lugares: localStorage (instantaneo,
@@ -300,7 +315,7 @@ function registrarLocalizacao() {
   try {
     navigator.geolocation.getCurrentPosition(function(pos) {
       try {
-        const chave = String(NUMERO_MOTORISTA || ROTA_ID);
+        const chave = String(motoristaAtual || ROTA_ID);
         const ref = db.collection('localizacao_motoristas').doc(chave);
         const lat = pos.coords.latitude, lon = pos.coords.longitude, precisao = pos.coords.accuracy;
         const aparelho = String(navigator.userAgent || '').slice(0, 200);
@@ -312,9 +327,9 @@ function registrarLocalizacao() {
             tx.set(ref, {
               data: DATA_ISO,
               rota_id: ROTA_ID,
-              rotulo: ROTULO_ROTA,
-              numero_motorista: NUMERO_MOTORISTA,
-              veiculo: VEICULO_ORIGINAL,
+              rotulo: rotuloAtual,
+              numero_motorista: motoristaAtual,
+              veiculo: veiculoAtual,
               lat: lat,
               lon: lon,
               precisao_m: precisao,
@@ -346,7 +361,7 @@ function salvarStatusRemoto(p, status) {
   if (status) {
     ref.set({
       data: DATA_ISO,
-      rotulo: ROTULO_ROTA,
+      rotulo: rotuloAtual,
       codigo: p.codigo,
       cliente: p.cliente,
       seq: p.seq,
@@ -427,7 +442,7 @@ function montarAvisoVendedor(li, p) {
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
-        'Rota: ' + ROTULO_ROTA + ', ' + DATA_ISO.split('-').reverse().join('/');
+        'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);
       localStorage.setItem(chave, situacao);
       setTimeout(pintar, 500);
@@ -572,17 +587,25 @@ dispatchEvent(new Event('mapa-pronto'));
 // Antes de montar a pagina, busca se ha algum ajuste manual salvo pelo
 // administrador pra essa rota+dia (troca de motorista/veiculo, ordem ou
 // paradas removidas). Se houver, ele manda.
+function aplicarTroca(ajuste) {
+  motoristaAtual = (ajuste && ajuste.motorista_numero) || NUMERO_MOTORISTA;
+  veiculoAtual = (ajuste && ajuste.veiculo) || VEICULO_ORIGINAL;
+  rotuloAtual = (veiculoAtual || 'Veiculo') + (motoristaAtual ? ' - Motorista ' + motoristaAtual : ' - Sem motorista definido');
+  document.title = rotuloAtual + ' - Rota de entrega';
+  const h1 = document.querySelector('header h1');
+  if (h1) h1.textContent = rotuloAtual;
+}
+
+// Mudou algo que o motorista ve (nao conta um ajuste desfeito).
+function temAjuste(ajuste) {
+  return !!ajuste && !!(ajuste.motorista_numero || ajuste.veiculo || (ajuste.removidos || []).length ||
+    (ajuste.ordem || []).length || Object.values(ajuste.mensagens || {}).some(Boolean));
+}
+
 function iniciarComAjuste(ajuste) {
   paradasEfetivas = aplicarAjustePartadas(PARADAS, ajuste);
-  const numeroEfetivo = (ajuste && ajuste.motorista_numero) || NUMERO_MOTORISTA;
-  const placaEfetiva = (ajuste && ajuste.veiculo) || VEICULO_ORIGINAL;
-  if (ajuste) {
-    const rotuloEfetivo = numeroEfetivo
-      ? (placaEfetiva || 'Veiculo') + ' - Motorista ' + numeroEfetivo
-      : (placaEfetiva || 'Veiculo') + ' - Sem motorista definido';
-    document.title = rotuloEfetivo + ' - Rota de entrega';
-    const h1 = document.querySelector('header h1');
-    if (h1) h1.textContent = rotuloEfetivo;
+  if (temAjuste(ajuste)) {
+    aplicarTroca(ajuste);
     const avisoEl = document.getElementById('avisoAjuste');
     if (avisoEl) {
       avisoEl.className = 'aviso-ajuste';
@@ -621,7 +644,8 @@ if (db) {
     excluida = !!(exclusao && exclusao.exists);
     if (excluida) mostrarRotaExcluida();
     else if (!aberta) iniciarComAjuste(dados);
-    else if (dados) {
+    else if (temAjuste(dados)) {
+      aplicarTroca(dados);
       const avisoEl = document.getElementById('avisoAjuste');
       avisoEl.className = 'aviso-ajuste';
       avisoEl.innerHTML = '<b>O administrativo ajustou esta rota.</b> <a href="">Toque aqui para ver a ordem certa.</a>';
@@ -635,6 +659,16 @@ if (db) {
     refExclusao.onSnapshot(doc => {
       if (!doc.metadata.fromCache && doc.exists !== excluida) window.location.reload();
     }, err => console.error('Falha ao acompanhar exclusao:', err));
+    // Troca de motorista ou de placa com a pagina aberta: o titulo muda na hora.
+    db.collection('ajustes_rotas').doc(DATA_ISO + '_' + ROTA_ID).onSnapshot(doc => {
+      if (excluida || doc.metadata.fromCache) return;
+      const antes = rotuloAtual;
+      aplicarTroca(doc.exists ? doc.data() : null);
+      if (rotuloAtual === antes) return;
+      const avisoEl = document.getElementById('avisoAjuste');
+      avisoEl.className = 'aviso-ajuste';
+      avisoEl.textContent = 'O supervisor mudou esta rota para ' + rotuloAtual + '.';
+    }, err => console.error('Falha ao acompanhar a troca:', err));
   });
 } else {
   iniciarComAjuste(null);
