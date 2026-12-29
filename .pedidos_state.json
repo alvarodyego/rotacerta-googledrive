@@ -1,13 +1,13 @@
 {
   "dias": {
-    "2026-12-27": "93aa166ad399a80d",
-    "2026-12-29": "81f1e15299770aa4"
+    "2026-12-27": "b98d4258d7a321ef",
+    "2026-12-29": "bc84171a4aac3f55"
   },
   "versoes": {
     "00 - Base de Dados - OG/Pedidos/PEDIDOS 3674 122026.CSV": "2026-12-29T15:37:28Z",
     "00 - Base de Dados - OG/Base Clientes/CLIENTES 3674.CSV": "2026-12-29T15:35:47Z"
   },
-  "momento": "2026-12-29 True v17",
+  "momento": "2026-12-29 True v18",
   "contatos": {
     "400": "5563991111981",
     "101": "5563992202354",
