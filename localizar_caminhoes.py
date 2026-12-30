@@ -5,7 +5,9 @@ Infleet):
   <revenda>/GERAL/LOCALIZACAO/<mmaaaa>/POSICOES <aaaa-mm-dd>.csv
 
 Uma linha por veiculo a cada execucao do robo (perto de 10 minutos). O caminhao
-em rota sai ligado ao romaneio e ao motorista pela PLACA dos Pedidos; o veiculo
+em rota sai ligado ao romaneio e ao motorista pela PLACA, com todas as rotas que
+ainda nao terminaram: ha' rota que leva 2 a 3 dias. Quem diz quais estao abertas
+e' a coluna SituacaoRota que enviar_confirmacoes.py acabou de gravar. O veiculo
 sem rota sai com DataRota, Romaneio e Motorista vazios (pedido da empresa em
 29/12/2026: a gestao acompanha a frota inteira).
 
@@ -23,14 +25,12 @@ import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
-from pedidos_parser import (
-    Carga, PedidosError, _placa, dias_com_pedido, montar_cargas, separar_ignoradas,
-)
-from publicar_pedidos import BRASILIA, REVENDA, arquivos_de_pedidos
+from enviar_confirmacoes import DIAS_ROTA_ABERTA, EM_ANDAMENTO
+from pedidos_parser import _placa
+from publicar_pedidos import BRASILIA, REVENDA
 from sharepoint_client import (
-    ArquivoNaoEncontrado, SharePointError, baixar, gravar_na_biblioteca, ler_da_biblioteca, obter_token,
+    ArquivoNaoEncontrado, SharePointError, gravar_na_biblioteca, ler_da_biblioteca, obter_token,
 )
-from trocas_de_rota import Trocas, aplicar_trocas, ler_trocas
 
 API = "https://api.infleet.com.br/v1/graphql"
 POR_PAGINA = 100
@@ -41,7 +41,6 @@ CONSULTA = """query ($limite: Int, $pular: Int) {
   }
 }"""
 HORA_INICIO, HORA_FIM = 5, 22  # fora disso nao registra
-DIAS_ROTA = 4  # a rota de sexta ou sabado ainda vale na segunda
 COLUNAS = ("DataRota", "Revenda", "Romaneio", "Placa", "Motorista", "PosicaoEm", "Latitude",
            "Longitude", "VelocidadeKmH", "Ignicao", "Endereco", "Mapa")
 
@@ -82,28 +81,27 @@ def ler_posicoes(chave: str) -> dict[str, dict]:
         pular += POR_PAGINA
 
 
-def rota_em_andamento(textos: list[str], hoje: date,
-                      trocas: Trocas | None = None) -> tuple[date | None, dict[str, list[Carga]]]:
-    """Placa -> cargas que estao na rua hoje. A carga de um dia e' entregue no
-    dia seguinte: vale a do ultimo dia com pedido ANTES de hoje. Placa e
-    motorista ja' saem com a troca feita no painel do supervisor."""
-    dias = {d: t for t in textos for d in dias_com_pedido(t) if hoje - timedelta(days=DIAS_ROTA) <= d < hoje}
-    for dia in sorted(dias, reverse=True):
-        # Sem a base de clientes: aqui so' interessam placa, motorista e romaneio.
-        validas, _ = separar_ignoradas(montar_cargas(dias[dia], {}, dia))
-        if validas:
-            por_placa: dict[str, list[Carga]] = {}
-            validas = aplicar_trocas(validas, (trocas or {}).get(dia.isoformat(), {}))
-            for _, c in sorted(validas.items()):
-                por_placa.setdefault(c.placa, []).append(c)
-            return dia, por_placa
-    return None, {}
+def rotas_em_andamento(textos: list[str]) -> dict[str, list[dict]]:
+    """Placa -> rotas ainda nao terminadas, da mais antiga para a mais nova."""
+    rotas: dict[tuple[str, str], dict] = {}
+    for texto in textos:
+        for l in csv.DictReader(io.StringIO(texto), delimiter=";"):
+            if l.get("SituacaoRota") == EM_ANDAMENTO:
+                rotas.setdefault((l["DataRota"], l["Romaneio"]), l)
+    por_placa: dict[str, list[dict]] = {}
+    for _, l in sorted(rotas.items()):
+        por_placa.setdefault(_placa(l["Placa"]), []).append(l)
+    return por_placa
 
 
-def montar_linhas(dia: date | None, cargas: dict[str, list[Carga]], posicoes: dict[str, dict], hoje: date) -> list[dict]:
+def _juntar(rotas: list[dict], coluna: str) -> str:
+    return " / ".join(dict.fromkeys(r[coluna] for r in rotas if r[coluna]))
+
+
+def montar_linhas(rotas: dict[str, list[dict]], posicoes: dict[str, dict], hoje: date) -> list[dict]:
     linhas = []
     for placa, p in sorted(posicoes.items()):
-        lista = cargas.get(placa, [])
+        lista = rotas.get(placa, [])
         quando = datetime.fromisoformat(p["fixTime"].replace("Z", "+00:00"))
         if quando.tzinfo is None:
             quando = quando.replace(tzinfo=timezone.utc)
@@ -112,8 +110,8 @@ def montar_linhas(dia: date | None, cargas: dict[str, list[Carga]], posicoes: di
             continue  # rastreador sem sinal: a posicao e' de outro dia
         lat, lon = float(p["latitude"]), float(p["longitude"])
         linhas.append(dict(zip(COLUNAS, (
-            dia.isoformat() if lista else "", REVENDA if lista else "", " / ".join(c.romaneio for c in lista), placa,
-            " / ".join(dict.fromkeys(c.motorista for c in lista if c.motorista)),
+            _juntar(lista, "DataRota"), REVENDA if lista else "", _juntar(lista, "Romaneio"), placa,
+            _juntar(lista, "Motorista"),
             f"{quando:%Y-%m-%d %H:%M:%S}", f"{lat:.6f}", f"{lon:.6f}", str(round(float(p.get("speed") or 0))),
             {True: "Ligada", False: "Desligada"}.get(p.get("ignition"), ""),
             " ".join(str(p.get("address") or "").split()).lstrip("=+-@"),
@@ -147,13 +145,14 @@ def main() -> None:
     try:
         token = obter_token()
         textos = []
-        for caminho in arquivos_de_pedidos(hoje):
+        # O mes anterior ainda pode ter rota na rua na virada do mes.
+        for mes in sorted({f"{d:%m%Y}" for d in (hoje, hoje - timedelta(days=DIAS_ROTA_ABERTA))}):
             try:
-                textos.append(baixar(token, caminho)[0].decode("latin-1"))
+                textos.append(ler_da_biblioteca(token, biblioteca, f"{REVENDA}/GERAL/ENTREGAS {mes}.csv").decode("utf-8-sig"))
             except ArquivoNaoEncontrado:
                 continue
-        dia, cargas = rota_em_andamento(textos, hoje, ler_trocas(hoje - timedelta(days=DIAS_ROTA)))
-        linhas = montar_linhas(dia, cargas, ler_posicoes(chave), hoje)
+        rotas = rotas_em_andamento(textos)
+        linhas = montar_linhas(rotas, ler_posicoes(chave), hoje)
         novas = 0
         if linhas:
             destino = f"{REVENDA}/GERAL/LOCALIZACAO/{hoje:%m%Y}/POSICOES {hoje.isoformat()}.csv"
@@ -164,9 +163,9 @@ def main() -> None:
             conteudo, novas = juntar(anterior, linhas)
             if novas:
                 gravar_na_biblioteca(token, biblioteca, destino, conteudo)
-    except (SharePointError, PedidosError, InfleetError) as exc:
+    except (SharePointError, InfleetError) as exc:
         sys.exit(f"NAO DEU CERTO: {exc}")
-    print(f"Localizacao: {len(cargas)} caminhoes em rota, {len(linhas)} veiculos com posicao de hoje, {novas} nova(s)")
+    print(f"Localizacao: {len(rotas)} caminhoes em rota, {len(linhas)} veiculos com posicao de hoje, {novas} nova(s)")
 
 
 if __name__ == "__main__":

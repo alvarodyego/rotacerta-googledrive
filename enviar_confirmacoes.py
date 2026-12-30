@@ -32,25 +32,27 @@ from sharepoint_client import (
     ArquivoNaoEncontrado, SharePointError, _abrir, baixar, consultar, gravar_na_biblioteca,
     ler_da_biblioteca, obter_token,
 )
-from site_generator import FIREBASE_CONFIG, FIRESTORE_COLECAO_STATUS
+from site_generator import FIREBASE_CONFIG, FIRESTORE_COLECAO_FIM, FIRESTORE_COLECAO_STATUS
 from trocas_de_rota import aplicar_trocas, ler_trocas
 
 DIAS_RECENTES = 3    # relidos a cada novidade
 DIAS_CONFERENCIA = 7  # relidos uma vez por dia
 DIAS_TROCA = 7  # trocas de motorista e placa relidas a cada execucao; as mais antigas ficam no CONTROLE
+DIAS_ROTA_ABERTA = 5  # a rota pode levar 2 ou 3 dias, mais o fim de semana; depois disso deixa de contar como aberta
 DIAS_ACERTO = 15  # do mes seguinte em que o acerto do mes anterior ainda pode chegar
-FORMATO = 3  # mudar quando mudarem as colunas, para regravar tudo
+FORMATO = 4  # mudar quando mudarem as colunas, para regravar tudo
 CONTROLE = "controle-do-robo.json"
 SITUACOES = {"entregue": "Entregue", "devolucao": "Devolução", "fechado": "Voltar depois / Fechado"}
 SEM_MARCACAO = "Sem marcação"
 COLUNAS = ("DataRota", "Revenda", "Romaneio", "Placa", "Motorista", "Vendedor", "CodigoCliente",
-           "Cliente", "Pedido", "NotaFiscal", "Situacao", "MarcadoEm", "DataAcerto", "Acerto", "EmRota")
+           "Cliente", "Pedido", "NotaFiscal", "Situacao", "MarcadoEm", "DataAcerto", "Acerto", "EmRota", "SituacaoRota")
+EM_ANDAMENTO = "Em andamento"
 FIRESTORE = (f"https://firestore.googleapis.com/v1/projects/{FIREBASE_CONFIG['projectId']}"
              "/databases/(default)/documents:runQuery")
 
 
-def _consultar_marcacoes(consulta: dict) -> list[dict]:
-    consulta = {"from": [{"collectionId": FIRESTORE_COLECAO_STATUS}], **consulta}
+def _consultar_marcacoes(consulta: dict, colecao: str = FIRESTORE_COLECAO_STATUS) -> list[dict]:
+    consulta = {"from": [{"collectionId": colecao}], **consulta}
     req = urllib.request.Request(FIRESTORE, data=json.dumps({"structuredQuery": consulta}).encode(),
                                  headers={"Content-Type": "application/json"})
     return [r["document"] for r in json.loads(_abrir(req, "Ler marcacoes do aplicativo")) if "document" in r]
@@ -63,31 +65,81 @@ def ultima_marcacao() -> str:
     return docs[0]["updateTime"] if docs else ""
 
 
-def ler_marcacoes(dia: date) -> dict[str, list[str]]:
-    """Codigo do cliente -> [situacao, horario UTC] marcados no aplicativo."""
-    marcacoes = {}
-    for doc in _consultar_marcacoes({"where": {"fieldFilter": {
-            "field": {"fieldPath": "data"}, "op": "EQUAL", "value": {"stringValue": dia.isoformat()}}}}):
+def _por_dia(docs: list[dict]) -> dict[str, dict[str, list[str]]]:
+    """Dia -> codigo do cliente -> [situacao, horario UTC]."""
+    marcacoes: dict[str, dict[str, list[str]]] = {}
+    for doc in docs:
         campos = doc.get("fields", {})
         codigo = campos.get("codigo", {}).get("stringValue", "")
         situacao = SITUACOES.get(campos.get("status", {}).get("stringValue", ""))
         # O banco e' aberto: registro fora do padrao nao pode parar o envio.
         if situacao and codigo:
             quando = campos.get("atualizado_em", {}).get("timestampValue") or doc["updateTime"]
-            marcacoes[codigo] = [situacao, quando[:19] + "Z"]
+            dia = campos.get("data", {}).get("stringValue", "")
+            marcacoes.setdefault(dia, {})[codigo] = [situacao, quando[:19] + "Z"]
     return marcacoes
+
+
+def ler_marcacoes(dia: date) -> dict[str, list[str]]:
+    """Tudo o que esta' marcado na rota de um dia."""
+    iso = dia.isoformat()
+    return _por_dia(_consultar_marcacoes({"where": {"fieldFilter": {
+        "field": {"fieldPath": "data"}, "op": "EQUAL", "value": {"stringValue": iso}}}})).get(iso, {})
+
+
+def ler_novas(desde: str) -> dict[str, dict[str, list[str]]]:
+    """So' o que foi marcado de "desde" em diante, de qualquer dia: mostra na
+    hora a entrega de uma rota de 3 a 5 dias atras sem reler o dia inteiro."""
+    inicio = datetime.fromisoformat(desde[:19]) - timedelta(minutes=10)  # folga entre os relogios
+    return _por_dia(_consultar_marcacoes({"where": {"fieldFilter": {
+        "field": {"fieldPath": "atualizado_em"}, "op": "GREATER_THAN_OR_EQUAL",
+        "value": {"timestampValue": f"{inicio:%Y-%m-%dT%H:%M:%SZ}"}}}}))
+
+
+def ler_finalizadas(dias: list[date]) -> dict[str, list[str]]:
+    """Dia -> romaneios que o motorista finalizou no aplicativo. A rota
+    reaberta pelo controlador volta a contar como aberta."""
+    finalizadas: dict[str, list[str]] = {}
+    # Lista de dias, e nao "a partir de": o dia das outras revendas tem sufixo
+    # e gastaria leituras a' toa.
+    for doc in _consultar_marcacoes({"where": {"fieldFilter": {
+            "field": {"fieldPath": "data"}, "op": "IN",
+            "value": {"arrayValue": {"values": [{"stringValue": d.isoformat()} for d in dias]}}}}},
+            FIRESTORE_COLECAO_FIM):
+        campos = doc.get("fields", {})
+        dia, rota = (campos.get(c, {}).get("stringValue", "") for c in ("data", "rota"))
+        if dia and rota and "timestampValue" not in campos.get("reaberta_em", {}):
+            finalizadas.setdefault(dia, []).append(rota)
+    return {d: sorted(r) for d, r in finalizadas.items()}
+
+
+def situacao_da_rota(dia: date, linhas: list[dict], finalizada: bool, hoje: date) -> str:
+    """Em que pe' esta' a rota. Rota antiga nunca teve o "finalizar", e nem todo
+    motorista marca: por isso tambem fecha quando cada pedido tem Entregue,
+    Devolucao ou o acerto do financeiro."""
+    if finalizada:
+        return "Finalizada"
+    if all(l["DataAcerto"] or l["Situacao"] in (SITUACOES["entregue"], SITUACOES["devolucao"]) for l in linhas):
+        return "Concluída"
+    if dia >= hoje:
+        return "Programada"  # a carga de um dia sai para entrega no dia seguinte
+    return EM_ANDAMENTO if dia >= hoje - timedelta(days=DIAS_ROTA_ABERTA) else "Sem conclusão"
 
 
 def linhas_do_dia(dia: date, cargas: dict[str, Carga], marcacoes: dict[str, list[str]],
                   acertos: dict[str, tuple[str, str]] | None = None,
-                  trocas: dict[str, list[str]] | None = None) -> list[dict]:
+                  trocas: dict[str, list[str]] | None = None, finalizadas: list[str] | None = None,
+                  hoje: date | None = None) -> list[dict]:
     """Situacao e MarcadoEm sao do motorista; DataAcerto e Acerto, do financeiro.
     EmRota diz se o pedido foi para o app do motorista (ver separar_ignoradas).
+    SituacaoRota e' da rota inteira (ver situacao_da_rota); vazia fora de rota.
     Motorista e Placa ja' saem com a troca feita no painel do supervisor."""
+    hoje = hoje or datetime.now(BRASILIA).date()
     em_rota = {(r, e.codigo_cliente) for r, c in separar_ignoradas(cargas)[0].items()
                for e in c.entregas + c.sem_coordenada}
     linhas = []
     for _, c in sorted(aplicar_trocas(cargas, trocas or {}).items()):
+        inicio = len(linhas)
         for e in c.entregas + c.sem_coordenada:
             situacao, quando = marcacoes.get(e.codigo_cliente, (SEM_MARCACAO, ""))
             for pedido in c.pedidos[e.codigo_cliente]:
@@ -96,7 +148,12 @@ def linhas_do_dia(dia: date, cargas: dict[str, Carga], marcacoes: dict[str, list
                     c.vendedores[pedido].lstrip("0"), e.codigo_cliente, e.cliente, pedido,
                     ", ".join(c.notas.get(pedido, [])), situacao, quando,
                     *(acertos or {}).get(pedido, ("", "")),
-                    "Sim" if (c.romaneio, e.codigo_cliente) in em_rota else "Não"))))
+                    "Sim" if (c.romaneio, e.codigo_cliente) in em_rota else "Não", ""))))
+        da_rota = [l for l in linhas[inicio:] if l["EmRota"] == "Sim"]
+        if da_rota:
+            situacao = situacao_da_rota(dia, da_rota, c.romaneio in (finalizadas or []), hoje)
+            for l in da_rota:
+                l["SituacaoRota"] = situacao
     return linhas
 
 
@@ -145,7 +202,11 @@ def main() -> None:
         limite = (hoje - timedelta(days=DIAS_TROCA)).isoformat()
         trocas = {d: t for d, t in controle.get("trocas", {}).items() if d < limite}
         trocas.update(ler_trocas(date.fromisoformat(limite)))
-        agora = {"versoes": versoes, "ultima": ultima, "trocas": trocas, "conferido": hoje.isoformat(), "formato": FORMATO}
+        dias_abertos = [hoje - timedelta(days=n) for n in range(DIAS_ROTA_ABERTA + 1)]
+        finalizadas = {d: f for d, f in controle.get("finalizadas", {}).items() if d < dias_abertos[-1].isoformat()}
+        finalizadas.update(ler_finalizadas(dias_abertos))
+        agora = {"versoes": versoes, "ultima": ultima, "trocas": trocas, "finalizadas": finalizadas,
+                 "conferido": hoje.isoformat(), "formato": FORMATO}
         if all(controle.get(k) == v for k, v in agora.items()):
             print("Nenhuma confirmacao nova.")
             return
@@ -154,6 +215,7 @@ def main() -> None:
         clientes = ler_clientes(baixar(token, base)[0].decode("latin-1"))
         reler = DIAS_RECENTES if controle.get("conferido") == hoje.isoformat() else DIAS_CONFERENCIA
         limite = (hoje - timedelta(days=reler)).isoformat()
+        novas = ler_novas(controle["ultima"]) if controle.get("ultima", ultima) != ultima else {}
         marcacoes, linhas = {}, []
         for texto in textos:
             acertos = ler_acertos(texto)
@@ -162,10 +224,10 @@ def main() -> None:
                 if iso not in controle["marcacoes"] or iso > limite:
                     marcacoes[iso] = ler_marcacoes(dia) if dia <= hoje else {}
                 else:
-                    marcacoes[iso] = controle["marcacoes"][iso]
+                    marcacoes[iso] = {**controle["marcacoes"][iso], **novas.get(iso, {})}
                 # Placa ignorada entra: o pedido existe e o vendedor vai procurar.
                 linhas += linhas_do_dia(dia, montar_cargas(texto, clientes, dia), marcacoes[iso], acertos,
-                                       trocas.get(iso))
+                                       trocas.get(iso), finalizadas.get(iso), hoje)
 
         gravados = 0
         assinaturas = {}
