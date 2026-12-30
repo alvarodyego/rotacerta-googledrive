@@ -60,10 +60,14 @@ def _abrir(req: urllib.request.Request, etapa: str) -> bytes:
         raise SharePointError(f"{etapa}: {exc.reason}") from None
 
 
-def obter_token() -> str:
-    url = _env("ACTIONS_ID_TOKEN_REQUEST_URL") + "&audience=" + urllib.parse.quote(PUBLICO, safe="")
+def identidade_do_github(publico: str) -> str:
+    url = _env("ACTIONS_ID_TOKEN_REQUEST_URL") + "&audience=" + urllib.parse.quote(publico, safe="")
     req = urllib.request.Request(url, headers={"Authorization": "Bearer " + _env("ACTIONS_ID_TOKEN_REQUEST_TOKEN")})
-    identidade = json.loads(_abrir(req, "Identidade do GitHub"))["value"]
+    return json.loads(_abrir(req, "Identidade do GitHub"))["value"]
+
+
+def obter_token() -> str:
+    identidade = identidade_do_github(PUBLICO)
     dados = urllib.parse.urlencode({
         "client_id": _env("MS_CLIENT_ID"),
         "scope": "https://graph.microsoft.com/.default",

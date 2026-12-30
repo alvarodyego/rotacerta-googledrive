@@ -9,7 +9,7 @@ cifrada: o celular usa a chave publica (docs/foto-chave.json) e so' quem tem a
 privada abre. A privada fica na propria biblioteca restrita e e' criada aqui na
 primeira execucao. Depois de gravada, a foto e' apagada do Firestore.
 
-Qualquer pessoa pode escrever naquele banco: nada do que chega e' confiavel.
+Qualquer pessoa pode mandar foto para aquele banco: nada do que chega e' confiavel.
 O log e' publico: imprime so' totais.
 """
 from __future__ import annotations
@@ -30,8 +30,10 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from enviar_confirmacoes import _consultar_marcacoes
 from publicar_pedidos import BRASILIA
 from revendas import ARAGUAINA, OUTRAS
+from site_generator import FIREBASE_CONFIG
 from sharepoint_client import (
-    ArquivoNaoEncontrado, SharePointError, _abrir, gravar_na_biblioteca, ler_da_biblioteca, obter_token,
+    ArquivoNaoEncontrado, SharePointError, _abrir, gravar_na_biblioteca, ler_da_biblioteca, identidade_do_github,
+    obter_token,
 )
 
 CHAVE_PRIVADA = "chave-das-fotos.pem"
@@ -42,6 +44,7 @@ REVENDAS = {r.pasta: r.codigo for r in (ARAGUAINA, *OUTRAS)}
 MESES = ("Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto",
          "Setembro", "Outubro", "Novembro", "Dezembro")
 POR_VEZ = 10  # ate' 1 MB cada
+BANCO = "https://nehrokxgytzigccwmtru.supabase.co/functions/v1/banco"
 MAXIMO = 200  # por execucao; o resto fica para a proxima
 OAEP = padding.OAEP(padding.MGF1(hashes.SHA256()), hashes.SHA256(), None)
 
@@ -94,8 +97,19 @@ def buscar_fotos() -> list[dict]:
         "field": {"fieldPath": "tipo"}, "op": "EQUAL", "value": {"stringValue": "foto"}}}, "limit": POR_VEZ})
 
 
-def apagar(doc: dict) -> None:
-    _abrir(urllib.request.Request(f"https://firestore.googleapis.com/v1/{doc['name']}", method="DELETE"),
+def entrar_no_banco() -> dict:
+    """Cabecalho que identifica o robo: as regras (firestore.rules) so' deixam ele apagar foto."""
+    def enviar(url: str, dados: dict, etapa: str) -> dict:
+        return json.loads(_abrir(urllib.request.Request(url, json.dumps(dados).encode(), {"Content-Type": "application/json"}), etapa))
+    token = enviar(BANCO, {"github": identidade_do_github("rota-certa-banco")}, "Entrada no banco")["token"]
+    if not token:  # o servico ainda nao foi ligado
+        return {}
+    url = f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key={FIREBASE_CONFIG['apiKey']}"
+    return {"Authorization": "Bearer " + enviar(url, {"token": token, "returnSecureToken": True}, "Entrada no Firebase")["idToken"]}
+
+
+def apagar(doc: dict, entrada: dict) -> None:
+    _abrir(urllib.request.Request(f"https://firestore.googleapis.com/v1/{doc['name']}", headers=entrada, method="DELETE"),
            "Apagar foto ja' gravada")
 
 
@@ -105,11 +119,13 @@ def main() -> None:
         print("Fotos ainda nao liberadas (falta SP_LISTA_CONFIRMACOES).")
         return
     gravadas = invalidas = 0
+    entrada = None
     try:
         token = obter_token()
         chave = obter_chave(token, biblioteca)
         publicar_chave(chave, CHAVE_PUBLICA)
         while gravadas + invalidas < MAXIMO and (docs := buscar_fotos()):
+            entrada = entrar_no_banco() if entrada is None else entrada
             for doc in docs:
                 try:
                     caminho, jpeg = abrir_foto(chave, doc["fields"])
@@ -118,7 +134,7 @@ def main() -> None:
                 else:
                     gravar_na_biblioteca(token, biblioteca, caminho, jpeg)
                     gravadas += 1
-                apagar(doc)
+                apagar(doc, entrada)
     except SharePointError as exc:
         sys.exit(f"NAO DEU CERTO: {exc}")
     print(f"Fotos do local: {gravadas} gravada(s), {invalidas} descartada(s)")
