@@ -3,7 +3,7 @@ Robo do Rota Certa: le os PEDIDOS e os CLIENTES no SharePoint, monta as rotas
 de cada dia e atualiza docs/ (quem faz o commit e' o workflow publicar.yml).
 
 - So' refaz um dia quando algo daquele dia mudou (carga, cliente, coordenada).
-- Dias publicados antes pelo Google Drive ficam como estao.
+- Dias anteriores a INICIO, publicados pelo Google Drive, ficam como estao.
 - As cargas de um dia sao entregues no dia seguinte. Por isso o dia corrente
   entra logo no filtro de data, mas so' vira a tela inicial depois das
   HORA_VIRADA: antes disso os motoristas ainda estao na rua com a rota
@@ -41,7 +41,7 @@ INICIO = date(2026, 12, 27)  # primeiro dia montado pelos Pedidos
 HORA_VIRADA = 17
 # Aumente ao mudar o visual ou os botoes da rota, para o robo refazer as
 # paginas ja' publicadas mesmo sem arquivo novo.
-VERSAO_PAGINAS = 19
+VERSAO_PAGINAS = 20
 # Na virada do mes o ultimo dia do mes anterior ainda pode mudar.
 DIAS_MES_ANTERIOR = 5
 ARQUIVO_ESTADO = ".pedidos_state.json"
@@ -119,9 +119,7 @@ def atualizar(textos: list[str], texto_clientes: str, docs_dir: str, estado: dic
     dias = {}
     for texto in textos:
         for dia in dias_com_pedido(texto):
-            iso = dia.isoformat()
-            do_drive = iso in publicados and iso not in marcas
-            if dia < INICIO or dia > agora.date() or do_drive:
+            if dia < INICIO or dia > agora.date():
                 continue
             validas, suspeitas = separar_ignoradas(montar_cargas(texto, clientes, dia))
             if rotas_das_cargas(validas):
