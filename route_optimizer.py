@@ -2,8 +2,8 @@
 Otimizacao de sequencia de entrega por proximidade geografica.
 
 AVISO IMPORTANTE: este algoritmo otimiza SOMENTE por distancia (nearest
-neighbor sobre a distancia real de estrada, nao linha reta -- ver mais
-abaixo), partindo da coordenada fixa de saida do caminhao. Ele NAO considera
+neighbor e depois troca de posicoes enquanto encurtar a ida e volta, sobre a
+distancia real de estrada, nao linha reta -- ver mais abaixo), partindo da coordenada fixa de saida do caminhao. Ele NAO considera
 janela de horario, prazo de entrega combinado com o cliente, prioridade de
 cliente, capacidade do veiculo por trecho, nem transito em tempo real. Se a
 operacao precisar respeitar horarios de entrega combinados, essa restricao
@@ -65,41 +65,57 @@ class ResultadoRota:
     ordem_otimizada: list[ParadaOtimizada]
     distancia_origem_primeira_km: float  # saida do caminhao ate a 1a parada (ordem otimizada)
     distancia_retorno_km: float  # ultima parada de volta ate o ponto de partida (ordem otimizada)
-    distancia_total_original_km: float  # ida (saida->1a...ultima) + volta, na ordem original do plano
     distancia_total_otimizada_km: float  # ida (saida->1a...ultima) + volta, na ordem otimizada
     usou_distancia_real: bool  # False se caiu para linha reta por falha do OSRM
     tracado_ida: list[tuple[float, float]] | None  # geometria real (lat,lon) da saida ate a ultima parada
     tracado_volta: list[tuple[float, float]] | None  # geometria real (lat,lon) da ultima parada de volta a saida
 
-    @property
-    def economia_km(self) -> float:
-        return self.distancia_total_original_km - self.distancia_total_otimizada_km
 
-    @property
-    def economia_percentual(self) -> float:
-        if self.distancia_total_original_km == 0:
-            return 0.0
-        return (self.economia_km / self.distancia_total_original_km) * 100
+def _comprimento(ordem: list[int], matriz: list[list[float]]) -> float:
+    """Ida e volta: saida (indice 0), paradas na ordem dada e saida de novo."""
+    volta = [0, *ordem, 0]
+    return sum(matriz[a][b] for a, b in zip(volta, volta[1:]))
 
 
-def _ordem_original(entregas: list[Entrega]) -> list[Entrega]:
-    """Ordem real do plano original do PathFind.
+def _mais_proximo(matriz: list[list[float]]) -> list[int]:
+    """Nearest neighbor: a cada passo, a parada mais perto de onde o caminhao esta."""
+    restantes, atual, ordem = set(range(1, len(matriz))), 0, []
+    while restantes:
+        atual = min(restantes, key=lambda j: (matriz[atual][j], j))
+        restantes.remove(atual)
+        ordem.append(atual)
+    return ordem
 
-    NAO usa a ordem em que as linhas aparecem no arquivo (essa ordem e'
-    essencialmente arbitraria pro proposito de rota -- na pratica alterna
-    entre bairros/cidades distantes sem nenhum criterio geografico, gerando
-    uma distancia "original" absurdamente inflada). O PathFind grava a
-    sequencia real de visita colada ao codigo do veiculo (ver parsing.py:
-    Entrega.sequencia_original). Aqui so ordenamos por esse numero; entregas
-    sem essa informacao (arquivo em formato diferente) vao para o final,
-    mantendo a ordem relativa entre si.
-    """
 
-    def chave(e: Entrega) -> tuple[int, int]:
-        se = e.sequencia_original
-        return (0, se) if se is not None else (1, 0)
+def _encurtar(ordem: list[int], matriz: list[list[float]]) -> list[int]:
+    """Melhora a ordem enquanto a ida e volta encurtar: inverte um trecho
+    (2-opt) ou muda de lugar ate' 3 paradas seguidas (or-opt). Nunca devolve
+    ordem mais longa que a recebida. A distancia de A ate' B pode ser diferente
+    da de B ate' A (mao unica), por isso compara o total."""
+    n, atual = len(ordem), _comprimento(ordem, matriz)
+    while True:
+        melhor = None
+        for i in range(n):
+            for j in range(i + 1, n):
+                candidatos = [ordem[:i] + ordem[i:j + 1][::-1] + ordem[j + 1:]]
+                if j - i < 3:
+                    trecho, resto = ordem[i:j], ordem[:i] + ordem[j:]
+                    candidatos += [resto[:k] + trecho + resto[k:] for k in range(len(resto) + 1) if k != i]
+                for c in candidatos:
+                    total = _comprimento(c, matriz)
+                    if total < atual - 1e-6:
+                        melhor, atual = c, total
+        if melhor is None:
+            return ordem
+        ordem = melhor
 
-    return sorted(entregas, key=chave)
+
+def _melhor_ordem(matriz: list[list[float]]) -> list[int]:
+    """O mais proximo sozinho costuma deixar uma parada longe para o fim, e
+    por isso podia sair pior que a ordem do arquivo. Aqui os dois pontos de
+    partida sao melhorados e fica o mais curto."""
+    partidas = [_mais_proximo(matriz), list(range(1, len(matriz)))]
+    return min((_encurtar(p, matriz) for p in partidas), key=lambda o: _comprimento(o, matriz))
 
 
 def _matriz_haversine(pontos: list[tuple[float, float]]) -> list[list[float]]:
@@ -190,12 +206,10 @@ def otimizar_rota(
     origem_lat: float,
     origem_lon: float,
 ) -> ResultadoRota:
-    """Aplica nearest neighbor (sobre distancia real de estrada, via OSRM) a
-    uma rota, partindo da coordenada de saida do caminhao e voltando a ela no
-    final, e compara com o plano original (a sequencia de visita que o
-    proprio PathFind calculou)."""
+    """Ordena as paradas pela menor ida e volta que encontrar (ver
+    _melhor_ordem), partindo da saida do caminhao e voltando a ela no final."""
     if not entregas:
-        return ResultadoRota(rota, [], 0.0, 0.0, 0.0, 0.0, True, None, None)
+        return ResultadoRota(rota, [], 0.0, 0.0, 0.0, True, None, None)
 
     # indice 0 = origem; indices 1..N = entregas, na mesma ordem da lista
     # recebida (a otimizacao trabalha com indices para nao perder a
@@ -208,24 +222,7 @@ def otimizar_rota(
     def dist(i: int, j: int) -> float:
         return matriz[i][j]
 
-    # --- distancia na ordem ORIGINAL (sequencia real do PathFind) ---
-    ordem_original = _ordem_original(entregas)
-    indice_por_entrega = {id(e): i + 1 for i, e in enumerate(entregas)}
-    indices_originais = [IDX_ORIGEM] + [indice_por_entrega[id(e)] for e in ordem_original] + [IDX_ORIGEM]
-    distancia_original = sum(
-        dist(a, b) for a, b in zip(indices_originais, indices_originais[1:])
-    )
-
-    # --- nearest neighbor sobre a matriz real, partindo da origem ---
-    restantes = set(range(1, len(entregas) + 1))
-    atual = IDX_ORIGEM
-    ordem_indices: list[int] = []
-    while restantes:
-        proximo = min(restantes, key=lambda j: dist(atual, j))
-        restantes.remove(proximo)
-        ordem_indices.append(proximo)
-        atual = proximo
-
+    ordem_indices = _melhor_ordem(matriz)
     caminho = [entregas[i - 1] for i in ordem_indices]
 
     distancia_origem_primeira = dist(IDX_ORIGEM, ordem_indices[0])
@@ -246,10 +243,7 @@ def otimizar_rota(
             distancia_ate_proxima_km=d_proxima,
         ))
 
-    indices_otimizados = [IDX_ORIGEM] + ordem_indices + [IDX_ORIGEM]
-    distancia_otimizada = sum(
-        dist(a, b) for a, b in zip(indices_otimizados, indices_otimizados[1:])
-    )
+    distancia_otimizada = _comprimento(ordem_indices, matriz)
 
     # Tracado real pro mapa (nao apenas a distancia): pede ao OSRM o caminho
     # que realmente segue as ruas, separado em ida (saida -> ... -> ultima
@@ -265,7 +259,6 @@ def otimizar_rota(
         ordem_otimizada=paradas,
         distancia_origem_primeira_km=distancia_origem_primeira,
         distancia_retorno_km=distancia_retorno,
-        distancia_total_original_km=distancia_original,
         distancia_total_otimizada_km=distancia_otimizada,
         usou_distancia_real=usou_distancia_real,
         tracado_ida=tracado_ida,

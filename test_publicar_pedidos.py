@@ -1,5 +1,6 @@
 import json
 import os
+import random
 import tempfile
 import unittest
 from datetime import date, datetime
@@ -81,9 +82,15 @@ class TestAtualizar(unittest.TestCase):
         self.estado["contatos"] = {"101": "5563999990009"}
         self.assertEqual(len(self.rodar(20)), 1)
 
-    def test_dia_publicado_pelo_drive_fica_como_esta(self):
+    def test_dia_que_saiu_pelo_drive_e_refeito_pelos_pedidos(self):
         self.manifesto("2026-12-28")
+        self.assertEqual(len(self.rodar(20)), 1)
         self.assertEqual(self.rodar(20), [])
+
+    def test_dia_anterior_ao_inicio_fica_como_esta(self):
+        self.manifesto("2026-12-28")
+        with mock.patch.object(pp, "INICIO", date(2026, 12, 29)):
+            self.assertEqual(self.rodar(20), [])
 
     def test_mudanca_de_motorista_refaz_o_dia(self):
         self.rodar(20)
@@ -99,6 +106,21 @@ class TestAtualizar(unittest.TestCase):
     def test_mes_anterior_so_nos_primeiros_dias(self):
         self.assertEqual([c[-10:-4] for c in pp.arquivos_de_pedidos(date(2027, 1, 1))], ["012027", "122026"])
         self.assertEqual(len(pp.arquivos_de_pedidos(date(2027, 1, 6))), 1)
+
+
+class TestOrdemDasParadas(unittest.TestCase):
+    def test_nunca_mais_longa_que_a_do_arquivo_nem_que_a_mais_proxima(self):
+        sorteio = random.Random(1)
+        for n in (1, 2, 3, 7, 12):
+            pontos = [(sorteio.uniform(-8, -7), sorteio.uniform(-49, -48)) for _ in range(n + 1)]
+            matriz = route_optimizer._matriz_haversine(pontos)
+            # ida e volta diferentes, como na rua de mao unica
+            matriz = [[d * sorteio.uniform(1, 1.3) for d in linha] for linha in matriz]
+            ordem = route_optimizer._melhor_ordem(matriz)
+            self.assertEqual(sorted(ordem), list(range(1, n + 1)))
+            total = route_optimizer._comprimento(ordem, matriz)
+            for outra in (list(range(1, n + 1)), route_optimizer._mais_proximo(matriz)):
+                self.assertLessEqual(total, route_optimizer._comprimento(outra, matriz) + 1e-6)
 
 
 if __name__ == "__main__":
