@@ -17,6 +17,8 @@ import csv
 import re
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
+from math import dist
+from statistics import median
 
 from parsing import Entrega
 
@@ -29,10 +31,12 @@ COLUNAS_TELEFONE = ("Fone(1)", "Fone(2)")  # CB e CC; sem elas a rota sai sem te
 
 # Placas usadas so' para fechar carga no sistema, sem caminhao na rua (definido
 # em 29/12/2026). O motorista 799 NAO entra aqui: as vezes ele faz rota.
-PLACAS_IGNORADAS = frozenset({"CEV-1234", "XXX-4444"})
+PLACAS_IGNORADAS = frozenset({"CEV-1234", "XXX-4444", "QKA-BALC"})  # a ultima e' o balcao de Araguatins
 # Placa que faz rota so' quando e' venda: comodato, remessa e outras operacoes
-# lancadas nela nao saem para entrega (definido em 29/12/2026).
-PLACAS_SO_VENDA = frozenset({"OLL-3030"})
+# lancadas nela nao saem para entrega (definido em 29/12/2026). A RAS-6161, de
+# Guarai, e a QKA-2010, de Araguatins, seguem a mesma regra porque tem o mesmo
+# uso nos Pedidos de dezembro de 2026: dezenas de cargas de uma parada so'.
+PLACAS_SO_VENDA = frozenset({"OLL-3030", "RAS-6161", "QKA-2010"})
 OCORRENCIA_VENDA = "001"
 # Carga ignorada com tantas paradas parece rota de verdade lancada na placa
 # errada (aconteceu em 15/12/2026, com 42 pedidos); quem chama deve avisar.
@@ -42,6 +46,8 @@ MINIMO_PARADAS_SUSPEITA = 10
 # esta' zerada) e levaria o caminhao, e o calculo da rota, para longe.
 LAT_MIN, LAT_MAX = -13.5, -5.0
 LON_MIN, LON_MAX = -51.0, -45.0
+MINIMO_VIZINHOS = 3
+MAXIMO_GRAUS = 0.3  # perto de 33 km do centro do municipio
 
 
 class PedidosError(ValueError):
@@ -111,6 +117,26 @@ def normalizar_telefone(texto: str) -> str:
     return "55" + ddd + numero
 
 
+def _recuperar_cortadas(clientes: dict[str, Cliente], cortadas: dict[str, tuple[float, float]],
+                        municipios: dict[str, str]) -> None:
+    """Na base de Araguatins, 93 clientes perderam o primeiro algarismo das duas
+    coordenadas (-5.648, -48.107 virou -0.648, -8.107). O que falta sai dos
+    outros clientes do municipio, e so' vale se cair perto deles."""
+    vizinhos: dict[str, list[tuple[float, float]]] = {}
+    for c in clientes.values():
+        if c.latitude is not None and c.longitude is not None:
+            vizinhos.setdefault(municipios[c.codigo], []).append((c.latitude, c.longitude))
+    for codigo, (lat, lon) in cortadas.items():
+        perto = vizinhos.get(municipios[codigo], [])
+        if len(perto) < MINIMO_VIZINHOS:
+            continue
+        centro = median(p[0] for p in perto), median(p[1] for p in perto)
+        candidatas = [(lat - graus, lon - 40) for graus in range(5, 14)]
+        melhor = min(candidatas, key=lambda p: dist(p, centro))
+        if dist(melhor, centro) <= MAXIMO_GRAUS:
+            clientes[codigo].latitude, clientes[codigo].longitude = (round(v, 6) for v in melhor)
+
+
 def ler_clientes(texto: str) -> dict[str, Cliente]:
     cab, linhas = _ler_csv(texto, COLUNAS_CLIENTES, "Base de clientes")
     ix = {nome: cab.index(nome) for nome in COLUNAS_CLIENTES}
@@ -124,6 +150,8 @@ def ler_clientes(texto: str) -> dict[str, Cliente]:
     bloco = {nome: i for i, nome in reversed(list(enumerate(cab))) if i > ent}
 
     clientes: dict[str, Cliente] = {}
+    cortadas: dict[str, tuple[float, float]] = {}
+    municipios: dict[str, str] = {}
     for l in linhas:
         def campo(nome: str) -> str:
             i = bloco.get(nome)
@@ -135,6 +163,9 @@ def ler_clientes(texto: str) -> dict[str, Cliente]:
             lat is not None and lon is not None
             and LAT_MIN <= lat <= LAT_MAX and LON_MIN <= lon <= LON_MAX
         )
+        municipios[codigo] = campo("Municipio").upper()
+        if lat and lon and -1 < lat < 0 and -10 < lon < -5:
+            cortadas[codigo] = (lat, lon)
         rua = " ".join(p for p in (l[ent].strip("| "), campo("Logradouro"), campo("Nº").lstrip("0")) if p)
         cidade = "/".join(p for p in (campo("Municipio"), campo("UF")) if p)
         cep = campo("CEP")
@@ -147,6 +178,7 @@ def ler_clientes(texto: str) -> dict[str, Cliente]:
             longitude=lon if valida else None,
             telefones=list(dict.fromkeys(t for i in fones if (t := normalizar_telefone(l[i])))),
         )
+    _recuperar_cortadas(clientes, cortadas, municipios)
     return clientes
 
 

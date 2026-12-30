@@ -28,7 +28,8 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from enviar_confirmacoes import _consultar_marcacoes
-from publicar_pedidos import BRASILIA, REVENDA
+from publicar_pedidos import BRASILIA
+from revendas import ARAGUAINA, OUTRAS
 from sharepoint_client import (
     ArquivoNaoEncontrado, SharePointError, _abrir, gravar_na_biblioteca, ler_da_biblioteca, obter_token,
 )
@@ -36,6 +37,8 @@ from sharepoint_client import (
 CHAVE_PRIVADA = "chave-das-fotos.pem"
 CHAVE_PUBLICA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "foto-chave.json")
 SITUACOES = {"devolucao": "Devolução", "fechado": "Fechado"}
+# O celular manda a pasta da revenda ("" ou nada = Araguaina).
+REVENDAS = {r.pasta: r.codigo for r in (ARAGUAINA, *OUTRAS)}
 MESES = ("Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto",
          "Setembro", "Outubro", "Novembro", "Dezembro")
 POR_VEZ = 10  # ate' 1 MB cada
@@ -74,6 +77,7 @@ def abrir_foto(chave: rsa.RSAPrivateKey, campos: dict) -> tuple[str, bytes]:
         quando = datetime.fromisoformat(dados["tirada_em"].replace("Z", "+00:00")).astimezone(BRASILIA)
         # Sem situacao: celular ainda com a versao que so' tinha Fechado.
         situacao = SITUACOES[dados.get("situacao", "fechado")]
+        revenda = REVENDAS[dados.get("revenda") or ""]
         motorista = re.search(r"Motorista ([0-9]{1,6})$", dados["rota"].strip())
     except (KeyError, TypeError, AttributeError, OverflowError, InvalidTag) as exc:
         raise ValueError("foto invalida") from exc
@@ -82,7 +86,7 @@ def abrir_foto(chave: rsa.RSAPrivateKey, campos: dict) -> tuple[str, bytes]:
     # O dia e' o da foto: a carga costuma ser entregue depois da data da rota.
     nome = " - ".join([f"{codigo} {cliente}".strip(), f"Motorista {motorista[1]}" if motorista else "Sem motorista",
                        f"{quando:%Hh%Mm%S}", situacao])
-    return f"{REVENDA}/GERAL/FOTOS/{MESES[quando.month - 1]} {quando.year}/{quando:%d-%m-%Y}/{nome}.jpg", jpeg
+    return f"{revenda}/GERAL/FOTOS/{MESES[quando.month - 1]} {quando.year}/{quando:%d-%m-%Y}/{nome}.jpg", jpeg
 
 
 def buscar_fotos() -> list[dict]:
