@@ -258,12 +258,13 @@ e na aba Caminhões, porque há rota que leva 2 a 3 dias.
 
 ## Caminhão ao vivo para a gestão
 
-Os painéis do controlador e do supervisor de vendas e a rota aberta mostram o caminhão pelo rastreador, a
+O painel do controlador e a rota aberta mostram o caminhão pelo rastreador, a
 cada 20 segundos, e dizem se ele está no cliente (até 150 m da coordenada do
 cadastro) e há quanto tempo está parado (`docs/caminhoes.js`). O painel do
 controlador mostra também os veículos fora das rotas dele, em uma lista à parte. Só funciona no
 aparelho **liberado**: a chave vem do botão "Ver com a rota dos pedidos", na aba
-Caminhões do SharePoint, que vendedor não abre, e fica só naquele aparelho. A
+Caminhões do SharePoint, que vendedor e supervisor de vendas não abrem (o painel
+do supervisor também não mostra), e fica só naquele aparelho. A
 senha do painel não protege isso. A chave e as posições nunca podem ir para este
 repositório nem para o Firestore. Quem consulta a Infleet é a função `posicoes`
 do Supabase.
