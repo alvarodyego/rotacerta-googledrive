@@ -223,25 +223,22 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="index.html"><img src="../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>Rotas do dia</h1>
-    <div class="sub">Atualizado em 30/12/2026 14:45</div>
+    <div class="sub">Atualizado em 30/12/2026 17:09</div>
   </div>
 </header>
 <div class="filtro-data">
   <label for="seletorAno">Ver rotas de:</label>
   <select id="seletorAno" class="compacta"></select>
   <select id="seletorMes" class="compacta"></select>
-  <select id="seletorData"><option value="2026-12-29">29/12/2026 (hoje)</option></select>
+  <select id="seletorData"><option value="2026-12-30">30/12/2026 (hoje)</option></select>
   <a href="index.html">Ir para hoje</a>
 </div>
+<div class="aviso-linha-reta"><b>MVX-7A14, sem localização no mapa:</b> HOTEL FAZENDA (02070071, pedido 0019)</div>
 <a class="link-painel" href="painel.html">Painel do controlador</a><a class="link-painel" href="vendas.html">Painel do supervisor de vendas</a>
 <main>
   <ul class="lista-rotas">
-    <li data-pagina="RAS-6161-Motorista-786" data-rota="20261229001"><a href="rotas/RAS-6161-Motorista-786.html"><span class="placa">RAS-6161</span><span class="nome"><span class="quem">Motorista 786</span><small>1 parada &middot; 67.3 km</small></span></a></li>
-    <li data-pagina="RAS-6161-Motorista-786-2" data-rota="20261229003"><a href="rotas/RAS-6161-Motorista-786-2.html"><span class="placa">RAS-6161</span><span class="nome"><span class="quem">Motorista 786</span><small>1 parada &middot; 4.6 km</small></span></a></li>
-    <li data-pagina="TVA-5A28-Motorista-781" data-rota="20261229004"><a href="rotas/TVA-5A28-Motorista-781.html"><span class="placa">TVA-5A28</span><span class="nome"><span class="quem">Motorista 781</span><small>38 paradas &middot; 197.5 km</small></span></a></li>
-    <li data-pagina="RMB-6G41-Motorista-782" data-rota="20261229005"><a href="rotas/RMB-6G41-Motorista-782.html"><span class="placa">RMB-6G41</span><span class="nome"><span class="quem">Motorista 782</span><small>38 paradas &middot; 130.7 km</small></span></a></li>
-    <li data-pagina="MVX-7A14-Motorista-784" data-rota="20261229006"><a href="rotas/MVX-7A14-Motorista-784.html"><span class="placa">MVX-7A14</span><span class="nome"><span class="quem">Motorista 784</span><small>29 paradas &middot; 377.0 km</small></span></a></li>
-    <li data-pagina="TVA-5A30-Motorista-780" data-rota="20261229007"><a href="rotas/TVA-5A30-Motorista-780.html"><span class="placa">TVA-5A30</span><span class="nome"><span class="quem">Motorista 780</span><small>78 paradas &middot; 309.3 km</small></span></a></li>
+    <li data-pagina="MVX-7A14-Motorista-783" data-rota="20261230002"><a href="rotas/MVX-7A14-Motorista-783.html"><span class="placa">MVX-7A14</span><span class="nome"><span class="quem">Motorista 783</span><small>13 paradas &middot; 120.3 km</small></span></a></li>
+    <li data-pagina="MVX-7A14-Motorista-783-2" data-rota="20261230003"><a href="rotas/MVX-7A14-Motorista-783-2.html"><span class="placa">MVX-7A14</span><span class="nome"><span class="quem">Motorista 783</span><small>1 parada &middot; 3.3 km</small></span></a></li>
   </ul>
   <p class="rota-excluida" id="semRotas" style="display:none;">Nenhuma rota disponível nesta data.</p>
 </main>
@@ -297,12 +294,12 @@ fetch('historico/manifest.json').then(r => r.json()).then(dias => {
     if (diasDoMes.length) selDia.value = diasDoMes[0].data;
   }
 
-  const anoAtual = '2026-12-29'.slice(0, 4);
-  const mesAtual = '2026-12-29'.slice(5, 7);
+  const anoAtual = '2026-12-30'.slice(0, 4);
+  const mesAtual = '2026-12-30'.slice(5, 7);
   popularAnos(anoAtual);
   popularMeses(selAno.value, mesAtual);
   popularDias(selAno.value, selMes.value);
-  selDia.value = '2026-12-29';
+  selDia.value = '2026-12-30';
 
   function navegarParaDiaSelecionado() {
     if (selDia.value) window.location.href = 'historico/' + selDia.value + '/index.html';
@@ -327,7 +324,7 @@ fetch('historico/manifest.json').then(r => r.json()).then(dias => {
 // Esconde da lista as rotas excluidas no painel administrativo.
 try {
   firebase.initializeApp({"apiKey": "AIzaSyDZpcc1GgdbknHdkuI4dOx1myDR6PsLPic", "authDomain": "rotacertaog.firebaseapp.com", "projectId": "rotacertaog", "storageBucket": "rotacertaog.firebasestorage.app", "messagingSenderId": "1048075742585", "appId": "1:1048075742585:web:424f99f9a29fa0f23593a8"});
-  firebase.firestore().collection('ajustes_rotas').where('data', '==', '2026-12-29_3675')
+  firebase.firestore().collection('ajustes_rotas').where('data', '==', '2026-12-30_3675')
     .onSnapshot(snapshot => {
       const excluidas = new Set();
       const trocas = new Map();
