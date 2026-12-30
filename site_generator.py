@@ -48,7 +48,6 @@ FIREBASE_CONFIG = {
 }
 FIRESTORE_COLECAO_STATUS = "status_entregas"
 FIRESTORE_COLECAO_AJUSTES = "ajustes_rotas"
-FIRESTORE_COLECAO_LOCALIZACAO = "localizacao_motoristas"
 
 _ESTILO = """
 :root {
@@ -396,51 +395,6 @@ try {{
   console.error('Firebase nao inicializou (marcacao vai funcionar so neste aparelho):', e);
 }}
 
-// Registra a localizacao do aparelho quando a rota e' aberta (chamada no
-// inicio de iniciarPagina). Como a rota nao tem senha, qualquer aparelho que
-// abrir o link e autorizar a localizacao gera ponto no mapa. Guarda tambem os ultimos acessos (data,
-// precisao e aparelho) no mesmo documento, para dar para investigar um
-// ponto estranho depois. Falha em silencio: nunca atrapalha a rota.
-const LIMITE_ACESSOS_GUARDADOS = 30;
-function registrarLocalizacao() {{
-  if (!db || !navigator.geolocation) return;
-  try {{
-    navigator.geolocation.getCurrentPosition(function(pos) {{
-      try {{
-        const chave = String(motoristaAtual || ROTA_ID);
-        const ref = db.collection('{firestore_colecao_localizacao}').doc(chave);
-        const lat = pos.coords.latitude, lon = pos.coords.longitude, precisao = pos.coords.accuracy;
-        const aparelho = String(navigator.userAgent || '').slice(0, 200);
-        const acesso = {{ em: new Date().toISOString(), data: DATA_ISO, rota_id: ROTA_ID,
-                          lat: lat, lon: lon, precisao_m: precisao, aparelho: aparelho }};
-        db.runTransaction(function(tx) {{
-          return tx.get(ref).then(function(doc) {{
-            const anteriores = (doc.exists && Array.isArray(doc.data().acessos)) ? doc.data().acessos : [];
-            tx.set(ref, {{
-              data: DIA_BANCO,
-              rota_id: ROTA_ID,
-              rotulo: rotuloAtual,
-              numero_motorista: motoristaAtual,
-              veiculo: veiculoAtual,
-              lat: lat,
-              lon: lon,
-              precisao_m: precisao,
-              aparelho: aparelho,
-              maps_url: 'https://www.google.com/maps?q=' + lat + ',' + lon,
-              atualizado_em: firebase.firestore.FieldValue.serverTimestamp(),
-              acessos: anteriores.concat([acesso]).slice(-LIMITE_ACESSOS_GUARDADOS)
-            }});
-          }});
-        }}).catch(function(err) {{ console.error('Falha ao registrar localizacao:', err); }});
-      }} catch (e) {{ console.error('Falha ao registrar localizacao:', e); }}
-    }}, function(err) {{
-      console.warn('Localizacao indisponivel ou nao autorizada:', err.message);
-    }}, {{ enableHighAccuracy: false, timeout: 8000, maximumAge: 120000 }});
-  }} catch (e) {{
-    console.error('Geolocalizacao indisponivel neste navegador:', e);
-  }}
-}}
-
 function chaveStatus(codigo) {{
   return 'status_' + DIA_BANCO + '_' + codigo;
 }}
@@ -562,7 +516,8 @@ function mostrarTelefones(li, p) {{
 }}
 
 function iniciarPagina() {{
-registrarLocalizacao();
+window.rotaAberta = true;
+if (window.registrarLocalizacao) registrarLocalizacao();  // app.js
 const listaEl = document.getElementById('listaParadas');
 const mapa = L.map('mapa', {{ preferCanvas: true }});
 L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{
@@ -878,9 +833,9 @@ _JS_MAPA_GERAL = """
 const PALETA_CORES = ['#1f4e78','#c00000','#15803d','#a16207','#6a1b9a','#008b8b','#d2691e','#4169e1','#a0522d','#2e8b57','#dc143c','#4682b4','#8b008b','#556b2f'];
 var mapaGeralInstancia = null;
 
-// Ultima localizacao conhecida de cada motorista (colecao
-// "localizacao_motoristas" do Firestore), so' preenchida nas paginas que
-// escutam essa colecao (hoje, os paineis do controlador e de vendas). Nas demais
+// Ultima localizacao conhecida de cada motorista (servico de senhas, ver
+// acompanharPosicoes em acesso.js), so' preenchida nas paginas que a
+// pedem (hoje, os paineis do controlador e de vendas). Nas demais
 // paginas que reaproveitam este bloco (admin/analista) fica vazio, e o
 // mapa simplesmente nao desenha nenhum marcador de localizacao -- nao
 // quebra nada.
@@ -902,7 +857,7 @@ function tempoDecorrido(timestamp) {{
 // (GPS desligado ou fraco), e pode cair ate' em outra cidade/estado.
 const LIMITE_PRECISAO_M = 1000;
 
-// Os dados de localizacao vem do Firestore, onde qualquer um pode escrever:
+// Qualquer aparelho com o link da rota grava localizacao:
 // nunca colocar texto deles no HTML sem escapar.
 function escaparHtml(texto) {{
   return String(texto).replace(/[&<>"']/g, c => ({{'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}})[c]);
@@ -1186,7 +1141,7 @@ try {{
   console.error(e);
 }}
 
-Acesso.exigir('[edicao]painel[/edicao][vendas]vendas[/vendas]');
+const liberado = Acesso.exigir('[edicao]painel[/edicao][vendas]vendas[/vendas]');
 
 const RESPOSTA_STATUS = {{ entregue: 'Entregue', devolucao: 'Devolução', fechado: 'Fechado', '': 'Pendente' }};
 
@@ -1412,21 +1367,15 @@ if (db) {{
       renderizar();
       atualizarMapaGeral();
     }}, err => console.error('Falha ao acompanhar ajustes manuais:', err));
-
-  // Ultima localizacao de cada motorista (capturada quando ele abre a rota
-  // no celular -- ver registrarLocalizacao() em _ROTA_TEMPLATE). So'
-  // considera localizacoes do dia sendo visto (DATA_ISO): abrir um painel
-  // de um dia antigo nao deve mostrar a posicao de agora como se fosse
-  // daquele dia.
-  db.collection('{firestore_colecao_localizacao}').where('data', '==', DIA_BANCO)
-    .onSnapshot(snapshot => {{
-      ultimasLocalizacoes = {{}};
-      snapshot.forEach(doc => {{
-        ultimasLocalizacoes[doc.id] = doc.data();
-      }});
-      atualizarMapaGeral();
-    }}, err => console.error('Falha ao acompanhar localizacao dos motoristas:', err));
 }}
+
+// Ultima localizacao de cada motorista, de quando ele abre a rota no celular
+// (registrarLocalizacao em app.js). So' a do dia que esta' na tela: abrir um dia
+// antigo nao deve mostrar a posicao de agora como se fosse daquele dia.
+liberado.then(() => Acesso.acompanharPosicoes(DIA_BANCO, posicoes => {{
+  ultimasLocalizacoes = posicoes;
+  atualizarMapaGeral();
+}}));
 """ + _JS_FILTRO_DATA + _JS_FILTRO_MOTORISTA + _JS_MAPA_GERAL + """
 </script>
 <script src="{site_rel}caminhoes.js"></script>
@@ -2034,7 +1983,6 @@ def gerar_painel(
             firebase_config_json=json.dumps(FIREBASE_CONFIG),
             firestore_colecao=FIRESTORE_COLECAO_STATUS,
             firestore_colecao_ajustes=FIRESTORE_COLECAO_AJUSTES,
-            firestore_colecao_localizacao=FIRESTORE_COLECAO_LOCALIZACAO,
             manifest_rel=manifest_rel,
             historico_base_rel=historico_base_rel,
             hoje_rel=_raiz_rel(hoje_rel) + arquivo,
@@ -2184,7 +2132,6 @@ def _gerar_paginas(
             firebase_config_json=json.dumps(FIREBASE_CONFIG),
             firestore_colecao=FIRESTORE_COLECAO_STATUS,
             firestore_colecao_ajustes=FIRESTORE_COLECAO_AJUSTES,
-            firestore_colecao_localizacao=FIRESTORE_COLECAO_LOCALIZACAO,
             numero_motorista_json=json.dumps(numero_mot),
             rota_id_json=json.dumps(resultado.rota, ensure_ascii=False),
             veiculo_json=json.dumps(veiculo_orig, ensure_ascii=False),

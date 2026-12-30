@@ -55,3 +55,33 @@ alter table acesso.tentativas enable row level security;
 alter table acesso.config enable row level security;
 alter table acesso.registro enable row level security;
 insert into acesso.config default values;
+
+-- Migracao "acesso_localizacao_e_senha_antiga" (30/12/2026): o que saiu do
+-- Firestore, que qualquer pessoa conseguia ler.
+create table acesso.antigas (
+  documento text primary key check (documento in ('admin', 'analista')),
+  senha text not null  -- resumo bcrypt
+);
+create table acesso.sessoes_antigas (
+  resumo text primary key,
+  documento text not null references acesso.antigas on delete cascade,
+  expira_em timestamptz not null
+);
+create table acesso.localizacao (
+  chave text primary key,  -- motorista ou, sem ele, a rota
+  dia text not null,
+  rota_id text not null default '',
+  rotulo text not null default '',
+  numero_motorista text not null default '',
+  veiculo text not null default '',
+  lat float8 not null,
+  lon float8 not null,
+  precisao_m float8 not null,
+  aparelho text not null default '',
+  acessos jsonb not null default '[]',
+  atualizado_em timestamptz not null default now()
+);
+create index on acesso.localizacao (dia);
+alter table acesso.antigas enable row level security;
+alter table acesso.sessoes_antigas enable row level security;
+alter table acesso.localizacao enable row level security;

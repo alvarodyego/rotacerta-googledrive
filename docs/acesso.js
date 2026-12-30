@@ -2,7 +2,8 @@
 // codigo em supabase/acesso/index.ts), so' como resumo: nenhuma tela as le.
 // Enquanto a senha individual estiver desligada no painel de senhas, o
 // motorista entra sem senha e a gestao usa a senha antiga.
-// Isto segura a tela, nao os dados: as paginas e o Firestore sao abertos.
+// Isto segura a tela e a localizacao dos motoristas. As paginas, as marcacoes e
+// os ajustes (Firestore) seguem abertos.
 window.Acesso = (function () {
   // A regiao e' a do banco (Sao Paulo): longe dele cada consulta demora mais.
   const SERVICO = 'https://nehrokxgytzigccwmtru.supabase.co/functions/v1/acesso?forceFunctionRegion=sa-east-1';
@@ -19,7 +20,7 @@ window.Acesso = (function () {
   const CASA = { motorista: 'index.html', supervisor: 'vendas.html', controlador: 'painel.html', analista: 'analista.html', adm: 'admin.html' };
   const TITULO = { motorista: 'Rota Certa', painel: 'Painel do controlador', vendas: 'Painel do supervisor de vendas',
     analista: 'Painel do analista', admin: 'Painel ADM Geral', senhas: 'Senhas e acessos' };
-  // Tela -> documento da senha antiga e marca de ja' desbloqueado nesta aba.
+  // Tela -> qual senha antiga e onde fica a sessao dela, nesta aba.
   const ANTIGA = { painel: ['admin', 'painel_desbloqueado'], vendas: ['admin', 'painel_desbloqueado'],
     admin: ['admin', 'painel_desbloqueado'], analista: ['analista', 'analista_desbloqueado'] };
   const RAIZ = new URL('./', document.currentScript.src);
@@ -178,16 +179,15 @@ window.Acesso = (function () {
 
   function pedirSenhaAntiga(qual, pronto) {
     const [documento, marca] = ANTIGA[qual];
-    if (sessionStorage.getItem(marca) === 'sim') { pronto(); return; }
+    // 'sim' e' de antes de 30/12/2026, sem sessao: pede a senha mais uma vez.
+    if ((sessionStorage.getItem(marca) || 'sim') !== 'sim') { pronto(); return; }
     mostrar({
       titulo: TITULO[qual], texto: 'Digite a senha para continuar.',
       campos: [{ nome: 'senha', rotulo: 'Senha', senha: true }],
       outro: { texto: 'Entrar com código e senha', acao: () => pedirLogin(qual, pronto) },
       enviar: async v => {
-        // "db" e' da propria pagina.
-        const doc = await db.collection('motoristas').doc(documento).get();
-        if (!doc.exists || doc.data().senha !== v.senha) throw recusa('Senha incorreta.');
-        sessionStorage.setItem(marca, 'sim');
+        const { sessao } = await pedir({ acao: 'antiga', documento, senha: v.senha });
+        sessionStorage.setItem(marca, sessao);
         pronto();
       },
     });
@@ -277,7 +277,34 @@ window.Acesso = (function () {
     });
   }
 
-  return { pedir, sair, mostrar, fechar, mostrarQuem, recusa,
+  // Ultima localizacao de cada motorista no dia, para o mapa dos paineis.
+  // Chame depois de liberada a tela; avisa so' quando algo muda.
+  function acompanharPosicoes(dia, aoMudar) {
+    let antes = '', ultima = 0, relogio = null;
+    const buscar = async () => {
+      if (document.hidden || Date.now() - ultima < 55000) return;
+      ultima = Date.now();
+      const sessao = abre('painel') || abre('vendas') ? login().sessao : sessionStorage.getItem('painel_desbloqueado');
+      try {
+        const { posicoes } = await pedir({ acao: 'posicoes', dia, sessao });
+        const texto = JSON.stringify(posicoes);
+        if (texto === antes) return;
+        antes = texto;
+        aoMudar(Object.fromEntries(posicoes.map(p =>
+          [p.chave, Object.assign(p, { atualizado_em: { toDate: () => new Date(p.atualizado_em_iso) }, atualizado_em_iso: p.atualizado_em })])));
+      } catch (err) {
+        console.warn('Localizacao dos motoristas nao respondeu:', err.message);
+        if (err.status !== 401) return;
+        clearInterval(relogio);  // sessao vencida: a tela pede a senha na proxima abertura
+        sessionStorage.removeItem('painel_desbloqueado');
+      }
+    };
+    relogio = setInterval(buscar, 60000);
+    document.addEventListener('visibilitychange', buscar);
+    buscar();
+  }
+
+  return { acompanharPosicoes, pedir, sair, mostrar, fechar, mostrarQuem, recusa,
     guardar: r => gravar('acesso_login', { sessao: r.sessao, usuario: r.usuario }),
     entrarDeNovo: (qual, texto) => new Promise(ok => pedirLogin(qual, () => { fechar(); mostrarQuem(); ok(); }, texto)),
     exigir: qual => qual === 'motorista' ? motorista() : gestao(qual) };

@@ -10,6 +10,11 @@ const DIAS_SESSAO: Record<string, number> = { motorista: 180, controlador: 7, su
 const ERROS_POR_ORIGEM = 5;   // mesmo codigo, mesma internet, em 15 minutos
 const ERROS_POR_CODIGO = 30;  // mesmo codigo, de qualquer lugar
 const ERROS_DA_ORIGEM = 60;   // a mesma internet tentando varios codigos
+const HORAS_SENHA_ANTIGA = 12;
+const ACESSOS_GUARDADOS = 30;
+// No banco, o dia das outras revendas leva o codigo no fim (ver revendas.py).
+const DIA = /^\d{4}-\d\d-\d\d(_3675|_2737)?$/;
+const REVENDA_DO_SUPERVISOR: Record<string, string> = { '100': '', '400': '', '200': '_3675', '300': '_2737' };
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 3, idle_timeout: 20 });
 
@@ -65,10 +70,8 @@ async function config() {
   return { motorista: c.exigir_motorista, gestao: c.exigir_gestao };
 }
 
-async function entrar(p: any, origem: string) {
-  const codigo = codigoDe(p.codigo);
-  const senha = typeof p.senha === 'string' ? p.senha.slice(0, 200) : '';
-  if (!codigo || !senha) throw new Recusa(400, 'Digite o código e a senha.');
+// Conta a tentativa e recusa quem passou do limite. Devolve como apagar a conta depois do acerto.
+async function contarTentativa(codigo: string, origem: string) {
   await sql`delete from acesso.tentativas where em < now() - interval '1 day'`;
   // A tentativa e' contada antes de conferir, para muitas ao mesmo tempo nao passarem do limite.
   const [t] = await sql`insert into acesso.tentativas (codigo, origem) values (${codigo}, ${origem}) returning id`;
@@ -80,11 +83,19 @@ async function entrar(p: any, origem: string) {
   if (n.aqui > ERROS_POR_ORIGEM || n.codigo > ERROS_POR_CODIGO || n.origem > ERROS_DA_ORIGEM) {
     throw new Recusa(429, 'Muitas tentativas. Espere 15 minutos ou peça uma senha nova ao administrativo.');
   }
+  return () => sql`delete from acesso.tentativas where id = ${t.id} or (codigo = ${codigo} and origem = ${origem})`;
+}
+
+async function entrar(p: any, origem: string) {
+  const codigo = codigoDe(p.codigo);
+  const senha = typeof p.senha === 'string' ? p.senha.slice(0, 200) : '';
+  if (!codigo || !senha) throw new Recusa(400, 'Digite o código e a senha.');
+  const acertou = await contarTentativa(codigo, origem);
   const [u] = await sql`select *, senha = extensions.crypt(${senha}, senha) as confere
     from acesso.usuarios where codigo = ${codigo}`;
   if (!u || !u.confere) throw new Recusa(401, 'Código ou senha incorretos.');
   if (!u.ativo) throw new Recusa(403, 'Acesso bloqueado. Fale com o administrativo.');
-  await sql`delete from acesso.tentativas where id = ${t.id} or (codigo = ${codigo} and origem = ${origem})`;
+  await acertou();
   await sql`delete from acesso.sessoes where expira_em < now()`;
   return await abrirSessao(u);
 }
@@ -97,6 +108,71 @@ async function quem(sessao: unknown) {
     where s.resumo = ${await resumo(s)} and s.expira_em > now() and u.ativo`;
   if (!u) throw new Recusa(401, 'Entre de novo.');
   return u;
+}
+
+// Senha unica da gestao, de antes das individuais. Ficava legivel no Firestore;
+// aqui e' so' resumo. Deixa de valer quando a senha individual da gestao e' ligada.
+async function entrarAntiga(p: any, origem: string) {
+  const documento = p.documento === 'analista' ? 'analista' : 'admin';
+  const senha = typeof p.senha === 'string' ? p.senha.slice(0, 200) : '';
+  if (!senha) throw new Recusa(400, 'Digite a senha.');
+  if ((await config()).gestao) throw new Recusa(403, 'Esta senha não vale mais. Entre com o seu código e a sua senha.');
+  const acertou = await contarTentativa('*' + documento, origem);
+  const [a] = await sql`select 1 from acesso.antigas
+    where documento = ${documento} and senha = extensions.crypt(${senha}, senha)`;
+  if (!a) throw new Recusa(401, 'Senha incorreta.');
+  await acertou();
+  await sql`delete from acesso.sessoes_antigas where expira_em < now()`;
+  const sessao = segredo();
+  await sql`insert into acesso.sessoes_antigas (resumo, documento, expira_em)
+    values (${await resumo(sessao)}, ${documento}, now() + ${HORAS_SENHA_ANTIGA} * interval '1 hour')`;
+  return { sessao };
+}
+
+// ---- ultima localizacao de cada motorista, de quando abre a rota ----
+// Gravar e' aberto enquanto o motorista entrar sem senha; ler, so' a gestao.
+async function gravarPosicao(p: any) {
+  if ((await config()).motorista) await quem(p.sessao);
+  const [lat, lon, precisao] = [p.lat, p.lon, p.precisao_m];
+  const motorista = texto(p.numero_motorista, 10);
+  const rota = texto(p.rota_id, 80);
+  const chave = motorista || rota;
+  const dia = texto(p.dia, 20);
+  if (![lat, lon, precisao].every(Number.isFinite) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || precisao < 0 ||
+      !DIA.test(dia) || !/^[\w-]{1,80}$/.test(chave) || (motorista && !/^\d{1,6}$/.test(motorista))) {
+    throw new Recusa(400, 'Pedido inválido.');
+  }
+  const aparelho = texto(p.aparelho, 200);
+  const acesso = [{ em: new Date().toISOString(), data: dia.slice(0, 10), rota_id: rota, lat, lon, precisao_m: precisao, aparelho }];
+  // Chave nova so' ate' um limite: ninguem enche o banco inventando rotas.
+  await sql`insert into acesso.localizacao as l
+      (chave, dia, rota_id, rotulo, numero_motorista, veiculo, lat, lon, precisao_m, aparelho, acessos, atualizado_em)
+    select ${chave}, ${dia}, ${rota}, ${texto(p.rotulo, 80)}, ${motorista}, ${texto(p.veiculo, 20)}, ${lat}::float8, ${lon}::float8,
+      ${precisao}::float8, ${aparelho}, ${sql.json(acesso)}::jsonb, now()
+    where exists (select 1 from acesso.localizacao where chave = ${chave}) or (select count(*) from acesso.localizacao) < 1000
+    on conflict (chave) do update set dia = excluded.dia, rota_id = excluded.rota_id, rotulo = excluded.rotulo,
+      numero_motorista = excluded.numero_motorista, veiculo = excluded.veiculo, lat = excluded.lat, lon = excluded.lon,
+      precisao_m = excluded.precisao_m, aparelho = excluded.aparelho, atualizado_em = excluded.atualizado_em,
+      acessos = (select jsonb_agg(x.e order by x.o) from (
+        select e, o from jsonb_array_elements(l.acessos || excluded.acessos) with ordinality as j(e, o)
+        order by o desc limit ${ACESSOS_GUARDADOS}) x)`;
+  return { ok: true };
+}
+
+async function lerPosicoes(p: any) {
+  const dia = texto(p.dia, 20);
+  if (!DIA.test(dia)) throw new Recusa(400, 'Pedido inválido.');
+  const [antiga] = await sql`select 1 from acesso.sessoes_antigas
+    where resumo = ${await resumo(texto(p.sessao, 100))} and documento = 'admin' and expira_em > now()`;
+  if (!antiga || (await config()).gestao) {
+    const eu = await quem(p.sessao);
+    if (!['controlador', 'supervisor', 'adm'].includes(eu.perfil)) throw new Recusa(403, 'Este acesso não vê a localização.');
+    if (eu.perfil === 'supervisor' && REVENDA_DO_SUPERVISOR[eu.codigo] !== dia.slice(10)) {
+      throw new Recusa(403, 'Este acesso só vê a própria revenda.');
+    }
+  }
+  return { posicoes: await sql`select chave, rota_id, rotulo, numero_motorista, veiculo, lat, lon, precisao_m, aparelho,
+    acessos, atualizado_em from acesso.localizacao where dia = ${dia} order by chave` };
 }
 
 // Primeira senha do gestor, pelo link de uso unico.
@@ -243,6 +319,9 @@ Deno.serve(async (req: Request) => {
     switch (p.acao) {
       case 'config': return responde({ config: await config() });
       case 'entrar': return responde(await entrar(p, origem));
+      case 'antiga': return responde(await entrarAntiga(p, origem));
+      case 'posicao': return responde(await gravarPosicao(p));
+      case 'posicoes': return responde(await lerPosicoes(p));
       case 'ativar': return responde(await ativar(p));
       case 'conferir': {
         const u = await quem(p.sessao);
