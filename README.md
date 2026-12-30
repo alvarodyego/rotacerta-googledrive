@@ -71,10 +71,23 @@ gestor das senhas abre.
 - A última localização de cada motorista fica na tabela `acesso.localizacao`: só
   lê quem entrou como controlador, supervisor de vendas ou ADM Geral.
 
-**Limite:** o site, este repositório e o Firestore são abertos: quem tem
-conhecimento técnico ainda lê as rotas, e lê, grava e apaga marcações e ajustes.
-Fechar isso exige regras no Firestore e tirar as rotas do site público. **Nunca**
-guarde senha nem localização no Firestore.
+### Regras do banco (Firestore)
+
+`firestore.rules` é a cópia do que está publicado no console do Firebase
+(Firestore > Regras). Mudou aqui, publique lá.
+
+- Motorista, sem senha: lê, marca e desmarca entregas de dias recentes (16 dias
+  para trás, 8 para a frente), manda foto e finaliza a rota.
+- Gestão: só com o perfil de controlador, analista ou ADM Geral dá para trocar
+  motorista e placa, mudar ordem, mandar aviso e excluir rota. A tela pega o
+  perfil na função `banco` (`supabase/banco/`), que troca a sessão do painel por
+  um token do Firebase. Ela precisa do Secret `FIREBASE_CONTA` no Supabase.
+- Robô: entra com a identidade do GitHub (sem senha guardada) para apagar as
+  fotos já gravadas no SharePoint.
+
+**Limite:** o site e este repositório são abertos, então as rotas seguem
+visíveis; e, enquanto o motorista entrar sem senha, quem tem o link consegue
+marcar entrega. **Nunca** guarde senha nem localização no Firestore.
 
 ## Finalizar a rota
 

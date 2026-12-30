@@ -77,7 +77,8 @@ class TestFotos(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, mock.patch("builtins.print"), \
                 mock.patch.dict("os.environ", SP_LISTA_CONFIRMACOES="x"), mock.patch.multiple(
                     rf, CHAVE_PUBLICA=os.path.join(d, "c.json"), obter_token=lambda: "t", ler_da_biblioteca=ler,
-                    gravar_na_biblioteca=gravar, buscar_fotos=lambda: banco[:rf.POR_VEZ], apagar=banco.remove):
+                    gravar_na_biblioteca=gravar, buscar_fotos=lambda: banco[:rf.POR_VEZ], entrar_no_banco=lambda: {},
+                    apagar=lambda doc, entrada: banco.remove(doc)):
             rf.main()
             with open(rf.CHAVE_PUBLICA) as f:
                 primeira = f.read()
