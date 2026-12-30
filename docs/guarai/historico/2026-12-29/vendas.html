@@ -496,9 +496,9 @@ function popularFiltroMotorista(rotas) {
 const PALETA_CORES = ['#1f4e78','#c00000','#15803d','#a16207','#6a1b9a','#008b8b','#d2691e','#4169e1','#a0522d','#2e8b57','#dc143c','#4682b4','#8b008b','#556b2f'];
 var mapaGeralInstancia = null;
 
-// Ultima localizacao conhecida de cada motorista (colecao
-// "localizacao_motoristas" do Firestore), so' preenchida nas paginas que
-// escutam essa colecao (hoje, os paineis do controlador e de vendas). Nas demais
+// Ultima localizacao conhecida de cada motorista (servico de senhas, ver
+// acompanharPosicoes em acesso.js), so' preenchida nas paginas que a
+// pedem (hoje, os paineis do controlador e de vendas). Nas demais
 // paginas que reaproveitam este bloco (admin/analista) fica vazio, e o
 // mapa simplesmente nao desenha nenhum marcador de localizacao -- nao
 // quebra nada.
@@ -520,7 +520,7 @@ function tempoDecorrido(timestamp) {
 // (GPS desligado ou fraco), e pode cair ate' em outra cidade/estado.
 const LIMITE_PRECISAO_M = 1000;
 
-// Os dados de localizacao vem do Firestore, onde qualquer um pode escrever:
+// Qualquer aparelho com o link da rota grava localizacao:
 // nunca colocar texto deles no HTML sem escapar.
 function escaparHtml(texto) {
   return String(texto).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);

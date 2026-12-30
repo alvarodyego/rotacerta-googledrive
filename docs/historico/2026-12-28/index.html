@@ -41,6 +41,8 @@ header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
 .filtro-data select, .filtro-motorista select { font-size: 1rem; min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; flex: 1 1 200px; min-width: 0; max-width: 420px; }
 .filtro-data select.compacta { flex: 1 1 100px; }
 .filtro-data a { font-size: 0.85rem; font-weight: 600; text-decoration: none; white-space: nowrap; padding: 10px 4px; }
+.atalhos { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: #fff; border-bottom: 1px solid var(--borda); }
+.atalhos a { display: flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid #c3ccc7; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; }
 .link-painel { display: block; max-width: 720px; margin: 0 auto; padding: 12px 16px; font-size: 0.9rem; font-weight: 600; text-align: center; }
 
 @media (max-width: 560px) {
@@ -70,6 +72,13 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .parada .num { background: #334155; color: #fff; border-radius: 50%; width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: 700; }
 .parada .info { flex: 1; min-width: 0; }
 .parada .cliente { font-weight: 700; font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.parada .topo { display: flex; align-items: flex-start; gap: 10px; }
+.parada .topo .cliente { flex: 1; min-width: 0; }
+.vendedor { display: inline-block; padding: 1px 7px; border-radius: 6px; background: #e8f3ed; border: 1px solid #b9d8c7; color: #07502f; font-size: 0.75rem; font-weight: 700; vertical-align: 2px; white-space: nowrap; }
+.telefones { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.telefones:empty { display: none; }
+.btn-telefone { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 4px 9px; border-radius: 8px; border: 1px solid var(--verde); background: var(--verde-claro); color: var(--verde-escuro); text-decoration: none; font-size: 0.78rem; line-height: 1.15; font-weight: 700; white-space: pre-line; font-variant-numeric: tabular-nums; }
+.btn-telefone svg { flex: none; width: 17px; height: 17px; }
 .parada .endereco { font-size: 0.9rem; margin-top: 3px; }
 .parada .codigo, .parada .meta { font-size: 0.8rem; color: var(--texto-2); margin-top: 4px; }
 .parada .btn-maps { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 12px; padding: 8px 12px; background: var(--verde); color: #fff; border-radius: 8px; text-decoration: none; font-size: 0.95rem; font-weight: 600; }
@@ -81,6 +90,10 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .status-btn.entregue.ativo { background: var(--entregue); border-color: var(--entregue); color: #fff; }
 .status-btn.devolucao.ativo { background: var(--devolucao); border-color: var(--devolucao); color: #fff; }
 .status-btn.fechado.ativo { background: var(--fechado); border-color: var(--fechado); color: #fff; }
+.avisar-vendedor { display: none; }
+.parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor, .parada.status-fechado .avisar-vendedor { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.btn-whats { flex: 1 1 90px; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 38px; padding: 4px; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: clamp(0.68rem, 3.5vw, 0.8rem); font-weight: 600; white-space: nowrap; }
+.btn-whats svg { flex: none; width: 14px; height: 14px; }
 .parada.status-entregue .num { background: var(--entregue); }
 .parada.status-devolucao .num { background: var(--devolucao); }
 .parada.status-fechado .num { background: var(--fechado); }
@@ -108,7 +121,7 @@ ul.lista-rotas .placa { flex: none; min-width: 92px; padding: 6px 8px; border: 1
 footer { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 20px 16px 28px; }
 footer .marca { margin-top: 8px; }
 
-/* painel do supervisor */
+/* paineis de acompanhamento */
 main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 12px; align-items: start; }
 #painel > .rota-excluida { grid-column: 1 / -1; margin: 0; }
 .painel-rota { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px; min-width: 0; }
@@ -127,6 +140,19 @@ main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(au
 .painel-linha.status-fechado .p-status { color: var(--fechado); }
 .painel-linha.status-pendente .p-status { color: var(--pendente); font-weight: 400; }
 .btn-aviso { min-height: 34px; padding: 4px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; font-size: 0.78rem; white-space: nowrap; }
+.btn-troca { min-height: 40px; margin: 0 0 10px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--verde); background: #fff; color: var(--verde); font-size: 0.85rem; font-weight: 600; }
+.troca { width: min(420px, calc(100vw - 32px)); border: 0; border-radius: 14px; padding: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.troca::backdrop { background: rgba(0,0,0,.45); }
+.troca h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.troca p { margin: 0 0 10px; font-size: 0.85rem; color: var(--texto-2); }
+.troca label { display: block; margin: 8px 0 4px; font-size: 0.85rem; font-weight: 600; }
+.troca input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 8px 12px; border: 1px solid #c3ccc7; border-radius: 10px; font-size: 1rem; }
+.troca .troca-erro { margin: 10px 0 0; color: #c81e1e; font-weight: 600; }
+.troca .troca-erro:empty { display: none; }
+.troca-botoes { display: grid; gap: 8px; margin-top: 14px; }
+.troca-botoes button { min-height: 46px; border-radius: 10px; border: 1px solid #c3ccc7; background: #fff; font-size: 0.95rem; }
+.troca-botoes .troca-salvar { border: 0; background: var(--verde); color: #fff; font-weight: 600; }
+.troca-botoes button:disabled { opacity: .6; }
 .btn-aviso:hover { border-color: var(--aviso); color: var(--aviso); }
 .painel-atualizado { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 8px; }
 
@@ -189,7 +215,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../index.html"><img src="../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>Rotas de 28/12/2026</h1>
-    <div class="sub">Atualizado em 29/12/2026 02:19</div>
+    <div class="sub">Atualizado em 29/12/2026 22:10</div>
   </div>
 </header>
 <div class="filtro-data">
@@ -199,16 +225,22 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <select id="seletorData"><option value="2026-12-28">28/12/2026 (hoje)</option></select>
   <a href="../../index.html">Ir para hoje</a>
 </div>
+<div class="aviso-linha-reta"><b>OLL-3030, sem localização no mapa:</b> CAMPELO ARN SUL (01002853, pedido 0128)</div>
+
 <main>
   <ul class="lista-rotas">
-    <li data-pagina="RMB-6G45-Motorista-724"><a href="rotas/RMB-6G45-Motorista-724.html"><span class="placa">RMB-6G45</span><span class="nome">Motorista 724<small>53 paradas &middot; 400.3 km</small></span></a></li>
-    <li data-pagina="TVA-6H37-Motorista-726"><a href="rotas/TVA-6H37-Motorista-726.html"><span class="placa">TVA-6H37</span><span class="nome">Motorista 726<small>48 paradas &middot; 516.1 km</small></span></a></li>
-    <li data-pagina="TVA-6H36-Motorista-720"><a href="rotas/TVA-6H36-Motorista-720.html"><span class="placa">TVA-6H36</span><span class="nome">Motorista 720<small>81 paradas &middot; 377.0 km</small></span></a></li>
-    <li data-pagina="RMB-6G44-Motorista-725"><a href="rotas/RMB-6G44-Motorista-725.html"><span class="placa">RMB-6G44</span><span class="nome">Motorista 725<small>69 paradas &middot; 313.2 km</small></span></a></li>
-    <li data-pagina="RMB-6G43-Motorista-730"><a href="rotas/RMB-6G43-Motorista-730.html"><span class="placa">RMB-6G43</span><span class="nome">Motorista 730<small>38 paradas &middot; 51.2 km</small></span></a></li>
-    <li data-pagina="RMB-6G42-Motorista-728"><a href="rotas/RMB-6G42-Motorista-728.html"><span class="placa">RMB-6G42</span><span class="nome">Motorista 728<small>25 paradas &middot; 36.3 km</small></span></a></li>
-    <li data-pagina="OLL-3030-Sem-motorista-definido"><a href="rotas/OLL-3030-Sem-motorista-definido.html"><span class="placa">OLL-3030</span><span class="nome">Sem motorista definido<small>2 paradas &middot; 18.4 km</small></span></a></li>
-    <li data-pagina="OLL-3030-Sem-motorista-definido-2"><a href="rotas/OLL-3030-Sem-motorista-definido-2.html"><span class="placa">OLL-3030</span><span class="nome">Sem motorista definido<small>1 parada &middot; 12.7 km</small></span></a></li>
+    <li data-pagina="OLL-3030-Motorista-799" data-rota="20261228001"><a href="rotas/OLL-3030-Motorista-799.html"><span class="placa">OLL-3030</span><span class="nome"><span class="quem">Motorista 799</span><small>1 parada &middot; 16.4 km</small></span></a></li>
+    <li data-pagina="OLL-3030-Motorista-799-2" data-rota="20261228006"><a href="rotas/OLL-3030-Motorista-799-2.html"><span class="placa">OLL-3030</span><span class="nome"><span class="quem">Motorista 799</span><small>1 parada &middot; 12.9 km</small></span></a></li>
+    <li data-pagina="OLL-3030-Motorista-799-3" data-rota="20261228007"><a href="rotas/OLL-3030-Motorista-799-3.html"><span class="placa">OLL-3030</span><span class="nome"><span class="quem">Motorista 799</span><small>4 paradas &middot; 20.3 km</small></span></a></li>
+    <li data-pagina="RMB-6G45-Motorista-724" data-rota="20261228013"><a href="rotas/RMB-6G45-Motorista-724.html"><span class="placa">RMB-6G45</span><span class="nome"><span class="quem">Motorista 724</span><small>53 paradas &middot; 397.3 km</small></span></a></li>
+    <li data-pagina="TVA-6H37-Motorista-726" data-rota="20261228014"><a href="rotas/TVA-6H37-Motorista-726.html"><span class="placa">TVA-6H37</span><span class="nome"><span class="quem">Motorista 726</span><small>48 paradas &middot; 511.2 km</small></span></a></li>
+    <li data-pagina="TVA-6H36-Motorista-727" data-rota="20261228015"><a href="rotas/TVA-6H36-Motorista-727.html"><span class="placa">TVA-6H36</span><span class="nome"><span class="quem">Motorista 727</span><small>81 paradas &middot; 357.9 km</small></span></a></li>
+    <li data-pagina="RMB-6G44-Motorista-725" data-rota="20261228016"><a href="rotas/RMB-6G44-Motorista-725.html"><span class="placa">RMB-6G44</span><span class="nome"><span class="quem">Motorista 725</span><small>69 paradas &middot; 292.9 km</small></span></a></li>
+    <li data-pagina="RMB-6G43-Motorista-730" data-rota="20261228017"><a href="rotas/RMB-6G43-Motorista-730.html"><span class="placa">RMB-6G43</span><span class="nome"><span class="quem">Motorista 730</span><small>38 paradas &middot; 41.0 km</small></span></a></li>
+    <li data-pagina="RMB-6G42-Motorista-728" data-rota="20261228018"><a href="rotas/RMB-6G42-Motorista-728.html"><span class="placa">RMB-6G42</span><span class="nome"><span class="quem">Motorista 728</span><small>25 paradas &middot; 30.2 km</small></span></a></li>
+    <li data-pagina="OLL-3030-Motorista-6" data-rota="20261228019"><a href="rotas/OLL-3030-Motorista-6.html"><span class="placa">OLL-3030</span><span class="nome"><span class="quem">Motorista 6</span><small>2 paradas &middot; 18.4 km</small></span></a></li>
+    <li data-pagina="OLL-3030-Sem-motorista-definido" data-rota="20261228020"><a href="rotas/OLL-3030-Sem-motorista-definido.html"><span class="placa">OLL-3030</span><span class="nome"><span class="quem">Sem motorista definido</span><small>2 paradas &middot; 12.7 km</small></span></a></li>
+    <li data-pagina="OLL-3030-Motorista-799-4" data-rota="20261228021"><a href="rotas/OLL-3030-Motorista-799-4.html"><span class="placa">OLL-3030</span><span class="nome"><span class="quem">Motorista 799</span><small>1 parada &middot; 11.9 km</small></span></a></li>
   </ul>
   <p class="rota-excluida" id="semRotas" style="display:none;">Nenhuma rota disponível nesta data.</p>
 </main>
@@ -297,9 +329,23 @@ try {
   firebase.firestore().collection('ajustes_rotas').where('data', '==', '2026-12-28')
     .onSnapshot(snapshot => {
       const excluidas = new Set();
-      snapshot.forEach(doc => { if (doc.data().excluida) excluidas.add(doc.data().pagina); });
+      const trocas = new Map();
+      snapshot.forEach(doc => {
+        const d = doc.data();
+        if (d.excluida) excluidas.add(d.pagina);
+        else trocas.set(d.rota_id, d);
+      });
       let visiveis = 0;
       document.querySelectorAll('.lista-rotas li').forEach(li => {
+        // Troca de motorista ou de placa feita no painel do controlador.
+        const placaEl = li.querySelector('.placa'), quemEl = li.querySelector('.quem');
+        if (placaEl && quemEl) {
+          const troca = trocas.get(li.dataset.rota) || {};
+          placaEl.dataset.original = placaEl.dataset.original || placaEl.textContent;
+          quemEl.dataset.original = quemEl.dataset.original || quemEl.textContent;
+          placaEl.textContent = troca.veiculo || placaEl.dataset.original;
+          quemEl.textContent = troca.motorista_numero ? 'Motorista ' + troca.motorista_numero : quemEl.dataset.original;
+        }
         const fora = excluidas.has(li.dataset.pagina);
         li.style.display = fora ? 'none' : '';
         if (!fora) visiveis++;

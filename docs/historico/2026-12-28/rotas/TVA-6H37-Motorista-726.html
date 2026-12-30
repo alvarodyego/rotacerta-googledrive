@@ -44,6 +44,8 @@ header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
 .filtro-data select, .filtro-motorista select { font-size: 1rem; min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; flex: 1 1 200px; min-width: 0; max-width: 420px; }
 .filtro-data select.compacta { flex: 1 1 100px; }
 .filtro-data a { font-size: 0.85rem; font-weight: 600; text-decoration: none; white-space: nowrap; padding: 10px 4px; }
+.atalhos { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: #fff; border-bottom: 1px solid var(--borda); }
+.atalhos a { display: flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid #c3ccc7; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; }
 .link-painel { display: block; max-width: 720px; margin: 0 auto; padding: 12px 16px; font-size: 0.9rem; font-weight: 600; text-align: center; }
 
 @media (max-width: 560px) {
@@ -73,6 +75,13 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .parada .num { background: #334155; color: #fff; border-radius: 50%; width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: 700; }
 .parada .info { flex: 1; min-width: 0; }
 .parada .cliente { font-weight: 700; font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.parada .topo { display: flex; align-items: flex-start; gap: 10px; }
+.parada .topo .cliente { flex: 1; min-width: 0; }
+.vendedor { display: inline-block; padding: 1px 7px; border-radius: 6px; background: #e8f3ed; border: 1px solid #b9d8c7; color: #07502f; font-size: 0.75rem; font-weight: 700; vertical-align: 2px; white-space: nowrap; }
+.telefones { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.telefones:empty { display: none; }
+.btn-telefone { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 4px 9px; border-radius: 8px; border: 1px solid var(--verde); background: var(--verde-claro); color: var(--verde-escuro); text-decoration: none; font-size: 0.78rem; line-height: 1.15; font-weight: 700; white-space: pre-line; font-variant-numeric: tabular-nums; }
+.btn-telefone svg { flex: none; width: 17px; height: 17px; }
 .parada .endereco { font-size: 0.9rem; margin-top: 3px; }
 .parada .codigo, .parada .meta { font-size: 0.8rem; color: var(--texto-2); margin-top: 4px; }
 .parada .btn-maps { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 12px; padding: 8px 12px; background: var(--verde); color: #fff; border-radius: 8px; text-decoration: none; font-size: 0.95rem; font-weight: 600; }
@@ -84,6 +93,10 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .status-btn.entregue.ativo { background: var(--entregue); border-color: var(--entregue); color: #fff; }
 .status-btn.devolucao.ativo { background: var(--devolucao); border-color: var(--devolucao); color: #fff; }
 .status-btn.fechado.ativo { background: var(--fechado); border-color: var(--fechado); color: #fff; }
+.avisar-vendedor { display: none; }
+.parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor, .parada.status-fechado .avisar-vendedor { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.btn-whats { flex: 1 1 90px; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 38px; padding: 4px; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: clamp(0.68rem, 3.5vw, 0.8rem); font-weight: 600; white-space: nowrap; }
+.btn-whats svg { flex: none; width: 14px; height: 14px; }
 .parada.status-entregue .num { background: var(--entregue); }
 .parada.status-devolucao .num { background: var(--devolucao); }
 .parada.status-fechado .num { background: var(--fechado); }
@@ -111,7 +124,7 @@ ul.lista-rotas .placa { flex: none; min-width: 92px; padding: 6px 8px; border: 1
 footer { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 20px 16px 28px; }
 footer .marca { margin-top: 8px; }
 
-/* painel do supervisor */
+/* paineis de acompanhamento */
 main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 12px; align-items: start; }
 #painel > .rota-excluida { grid-column: 1 / -1; margin: 0; }
 .painel-rota { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px; min-width: 0; }
@@ -130,6 +143,19 @@ main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(au
 .painel-linha.status-fechado .p-status { color: var(--fechado); }
 .painel-linha.status-pendente .p-status { color: var(--pendente); font-weight: 400; }
 .btn-aviso { min-height: 34px; padding: 4px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; font-size: 0.78rem; white-space: nowrap; }
+.btn-troca { min-height: 40px; margin: 0 0 10px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--verde); background: #fff; color: var(--verde); font-size: 0.85rem; font-weight: 600; }
+.troca { width: min(420px, calc(100vw - 32px)); border: 0; border-radius: 14px; padding: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.troca::backdrop { background: rgba(0,0,0,.45); }
+.troca h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.troca p { margin: 0 0 10px; font-size: 0.85rem; color: var(--texto-2); }
+.troca label { display: block; margin: 8px 0 4px; font-size: 0.85rem; font-weight: 600; }
+.troca input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 8px 12px; border: 1px solid #c3ccc7; border-radius: 10px; font-size: 1rem; }
+.troca .troca-erro { margin: 10px 0 0; color: #c81e1e; font-weight: 600; }
+.troca .troca-erro:empty { display: none; }
+.troca-botoes { display: grid; gap: 8px; margin-top: 14px; }
+.troca-botoes button { min-height: 46px; border-radius: 10px; border: 1px solid #c3ccc7; background: #fff; font-size: 0.95rem; }
+.troca-botoes .troca-salvar { border: 0; background: var(--verde); color: #fff; font-weight: 600; }
+.troca-botoes button:disabled { opacity: .6; }
 .btn-aviso:hover { border-color: var(--aviso); color: var(--aviso); }
 .painel-atualizado { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 8px; }
 
@@ -192,7 +218,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>TVA-6H37 - Motorista 726</h1>
-    <div class="sub">Atualizado em 29/12/2026 02:19</div>
+    <div class="sub">Rota de 28/12/2026 &middot; Atualizado em 29/12/2026 22:10</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -200,11 +226,9 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <main>
   <ol class="paradas" id="listaParadas"></ol>
   <div class="resumo">
-    <div><span>Original (ida/volta)</span><b>515.92 km</b></div>
-    <div><span>Otimizada (ida/volta)</span><b>516.07 km</b></div>
-    <div><span>Economia</span><b>-0.15 km (-0.0%)</b></div>
+    <div><span>Rota (ida e volta)</span><b>511.18 km</b></div>
     <div><span>Saída &rarr; 1ª parada</span><b>102.24 km</b></div>
-    <div><span>Última parada &rarr; volta</span><b>251.49 km</b></div>
+    <div><span>Última parada &rarr; volta</span><b>104.13 km</b></div>
   </div>
 </main>
 <footer><div class="marca">Distribuidora OG de Bebidas &middot; Revendedor Autorizado Heineken</div></footer>
@@ -213,16 +237,19 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "01040084", "pedido": "0342", "cliente": "DISTRIBUIDORA SAFRA", "endereco": "RUA RUA ELIAS GOMES S/NCENTROBARRA DO OUROTO - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.711833, "lon": -47.676148, "dist_anterior_km": 102.2355, "dist_proxima_km": 0.0701}, {"seq": 2, "codigo": "01040009", "pedido": "0365", "cliente": "MINI BOX AVENIDA", "endereco": "AV ESPERANCA SN 1 S/NCENTROBARRA DO OUROTO - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.711935, "lon": -47.675521, "dist_anterior_km": 0.0701, "dist_proxima_km": 0.21730000000000002}, {"seq": 3, "codigo": "01040080", "pedido": "0345", "cliente": "ADEGA MIX         02", "endereco": "AV AVENIDA ESPERANCA, 408CENTROBARRA DO OUROTO - CENTRO - BARRA DO OURO/TO - CEP 77650000", "lat": -7.712445, "lon": -47.675008, "dist_anterior_km": 0.21730000000000002, "dist_proxima_km": 0.1657}, {"seq": 4, "codigo": "01040023", "pedido": "0348", "cliente": "GOLD BAR E DISTRIBUI", "endereco": "AV ESPERANCA 589 S/NCENTROBARRA DO OUROTO - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.712133, "lon": -47.67354, "dist_anterior_km": 0.1657, "dist_proxima_km": 0.1891}, {"seq": 5, "codigo": "01040077", "pedido": "0346", "cliente": "SUPERMECADO ROSO", "endereco": "RUI JOSE PEREIRA, 718CENTROBARRA DO OUROTO - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.712753, "lon": -47.672018, "dist_anterior_km": 0.1891, "dist_proxima_km": 0.3767}, {"seq": 6, "codigo": "01040074", "pedido": "0371", "cliente": "TOCA LOUNG BAR", "endereco": "RUA FRANCISCO BALSINHA S/NCENTROBARRA DO OUROTO - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.71322, "lon": -47.674478, "dist_anterior_km": 0.3767, "dist_proxima_km": 0.7517}, {"seq": 7, "codigo": "01040081", "pedido": "0344", "cliente": "BRASILEIRAO", "endereco": "AV ESPERANCA, 1020CENTROBARRA DO OUROTO - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.713278, "lon": -47.669176, "dist_anterior_km": 0.7517, "dist_proxima_km": 0.0928}, {"seq": 8, "codigo": "01040021", "pedido": "0343", "cliente": "RANCHO SERTANEJO", "endereco": "FAZ 1 EUCALIPTO SN S/NRURALBARRA DO OUROTO - RURAL - BARRA DO OURO/TO - CEP 77800000", "lat": -7.714086, "lon": -47.669406, "dist_anterior_km": 0.0928, "dist_proxima_km": 23.1995}, {"seq": 9, "codigo": "01040010", "pedido": "0374", "cliente": "ROLINS SUPERMERCADO", "endereco": "AV TOCANTINS, 467MORRO GRANDEBARRA DO OUROTO - MORRO GRANDE - BARRA DO OURO/TO - CEP 77765000", "lat": -7.850811, "lon": -47.543806, "dist_anterior_km": 23.1995, "dist_proxima_km": 0.0788}, {"seq": 10, "codigo": "01040011", "pedido": "0387", "cliente": "MERCADINHO POPULAR", "endereco": "AV TOCANTINS SN S/N -01569CENTROBARRA DO OUROTO - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.851507, "lon": -47.543601, "dist_anterior_km": 0.0788, "dist_proxima_km": 0.298}, {"seq": 11, "codigo": "01040019", "pedido": "0023", "cliente": "BAR DA JOANA 02", "endereco": "RUA RURS/N -01577MORRO GRANDEBARRA DO OUROTO - MORRO GRANDE - BARRA DO OURO/TO - CEP 77765000", "lat": -7.852386, "lon": -47.542335, "dist_anterior_km": 0.298, "dist_proxima_km": 0.5127999999999999}, {"seq": 12, "codigo": "01040008", "pedido": "0347", "cliente": "COM BOM PRECO 01", "endereco": "AV TOCANTINS SN SN S/N -01566CENTROBARRA DO OUROTO - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.855543, "lon": -47.543249, "dist_anterior_km": 0.5127999999999999, "dist_proxima_km": 33.4371}, {"seq": 13, "codigo": "01090022", "pedido": "0376", "cliente": "CONV PETROLIMA", "endereco": "RUA ARAGUAIA SN S/N -01695CENTROGOIATINSTO - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.714726, "lon": -47.323282, "dist_anterior_km": 33.4371, "dist_proxima_km": 0.4924}, {"seq": 14, "codigo": "01090054", "pedido": "0373", "cliente": "ESCRITORIO BAR    00", "endereco": "RU1 31 DE MARCO, 130CENTROGOIATINSTO - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.715453, "lon": -47.319444, "dist_anterior_km": 0.4924, "dist_proxima_km": 0.3665}, {"seq": 15, "codigo": "01090009", "pedido": "0134", "cliente": "SABOR DA PICANHA", "endereco": "AV SOUSA PORTO 856 S/N -01683CENTROGOIATINSTO - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.712861, "lon": -47.3181, "dist_anterior_km": 0.3665, "dist_proxima_km": 0.1556}, {"seq": 16, "codigo": "01090016", "pedido": "0375", "cliente": "JM CONVENIENCIA", "endereco": "RUA ITACAJA 260 S/N -01690CENTROGOIATINSTO - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.712154, "lon": -47.318262, "dist_anterior_km": 0.1556, "dist_proxima_km": 0.3411}, {"seq": 17, "codigo": "01090086", "pedido": "0372", "cliente": "COMERCIAL J E B", "endereco": "RU1 PARANAIBA, 95CENTROGOIATINSTO - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.71386, "lon": -47.316041, "dist_anterior_km": 0.3411, "dist_proxima_km": 0.2484}, {"seq": 18, "codigo": "01090057", "pedido": "0382", "cliente": "ADEGA BENTIVI", "endereco": "RU1 BENTIVI, 1015CENTROGOIATINSTO - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.715595, "lon": -47.317049, "dist_anterior_km": 0.2484, "dist_proxima_km": 0.5828}, {"seq": 19, "codigo": "01090071", "pedido": "0370", "cliente": "CONVENIENCIA SILVA", "endereco": "AV BERNARDO SAYAO, 440CENTROGOIATINSTO - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.71153, "lon": -47.31411, "dist_anterior_km": 0.5828, "dist_proxima_km": 0.2395}, {"seq": 20, "codigo": "01090025", "pedido": "0368", "cliente": "COMERCIAL MARLON 01", "endereco": "RUA 1 PRIMEIRO DE JA S/N -01698CENTROGOIATINSTO - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.709976, "lon": -47.313868, "dist_anterior_km": 0.2395, "dist_proxima_km": 0.18359999999999999}, {"seq": 21, "codigo": "01090118", "pedido": "0133", "cliente": "BAR DA DAMIANA", "endereco": "RU1 RUA ELIO CORREIA S/NCENTROGOIATINSTO - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.708642, "lon": -47.31297, "dist_anterior_km": 0.18359999999999999, "dist_proxima_km": 0.4018}, {"seq": 22, "codigo": "01090019", "pedido": "0379", "cliente": "ADEGA DO MUAMBA", "endereco": "AV PROFESSOR ALFREDO NASCER S/NCENTROGOIATINSTO - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.710954, "lon": -47.312505, "dist_anterior_km": 0.4018, "dist_proxima_km": 0.2728}, {"seq": 23, "codigo": "01090100", "pedido": "0369", "cliente": "DIST BEBIDAS A HORAS", "endereco": "RU1 GREGORIO DE ASSIS S/NCENTROGOIATINSTO - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.712532, "lon": -47.311391, "dist_anterior_km": 0.2728, "dist_proxima_km": 0.5772999999999999}, {"seq": 24, "codigo": "01090109", "pedido": "0385", "cliente": "LANC E ESP POR D SOL", "endereco": "RU1 OTACILHO ALVES PIRES FUNDEC S/NCENTROGOIATINSTO - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.70945, "lon": -47.315458, "dist_anterior_km": 0.5772999999999999, "dist_proxima_km": 1.493}, {"seq": 25, "codigo": "01090116", "pedido": "0381", "cliente": "JD DISTRIBUIDORA", "endereco": "RU1 RUA 1 COJUNTO AEROPORTO, 9AEROPORTOGOIATINSTO - AEROPORTO - GOIATINS/TO - CEP 77770000", "lat": -7.706895, "lon": -47.325973, "dist_anterior_km": 1.493, "dist_proxima_km": 0.2761}, {"seq": 26, "codigo": "01090110", "pedido": "0366", "cliente": "AREA VERDE", "endereco": "RU1 01 QD 04 S/NAEROPORTOGOIATINSTO - AEROPORTO - GOIATINS/TO - CEP 77770000", "lat": -7.704646, "lon": -47.326061, "dist_anterior_km": 0.2761, "dist_proxima_km": 3.4469000000000003}, {"seq": 27, "codigo": "01090039", "pedido": "0380", "cliente": "CANTINHO DO SABOR", "endereco": "RUA TO 226 KM 2 SEMTIDO AO CAMPOS LINDOS SN - S/NRURALGOIATINSTO - RURAL - GOIATINS/TO - CEP 77770000", "lat": -7.724374, "lon": -47.319697, "dist_anterior_km": 3.4469000000000003, "dist_proxima_km": 27.6945}, {"seq": 28, "codigo": "01090037", "pedido": "0360", "cliente": "MERCEARIA JOAO DA NE", "endereco": "RUA ELOI CORREIA, 140CENTROGOIATINSTO - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.916014, "lon": -47.19033, "dist_anterior_km": 27.6945, "dist_proxima_km": 48.8717}, {"seq": 29, "codigo": "01050126", "pedido": "0354", "cliente": "PORTAL SERRA CANGALH", "endereco": "FAZ FAZENDA PEDRA GRANDE S/NRURALCAMPOS LINDOSTO - RURAL - CAMPOS LINDOS/TO - CEP 77777000", "lat": -8.045715, "lon": -46.868423, "dist_anterior_km": 48.8717, "dist_proxima_km": 11.6014}, {"seq": 30, "codigo": "01050032", "pedido": "0352", "cliente": "ESPETINHO DO ALMIR", "endereco": "AV JOSE DE SOUSA RAMOS0 S/NCENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.977517, "lon": -46.802064, "dist_anterior_km": 11.6014, "dist_proxima_km": 0.147}, {"seq": 31, "codigo": "01050048", "pedido": "0350", "cliente": "ESSENCIAL SUP MERCAD", "endereco": "RU1 005 S/NCENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.976744, "lon": -46.802762, "dist_anterior_km": 0.147, "dist_proxima_km": 0.3856}, {"seq": 32, "codigo": "01050016", "pedido": "0349", "cliente": "BAR DA LATINHA", "endereco": "AV JOSE SOUZA RAMOS S/N -01606CENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.976715, "lon": -46.800055, "dist_anterior_km": 0.3856, "dist_proxima_km": 0.09140000000000001}, {"seq": 33, "codigo": "01050008", "pedido": "0384", "cliente": "MERCADI DA GILVANIA", "endereco": "AV ARAGUAIA SN 15 S/N -01598CENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.976368, "lon": -46.799301, "dist_anterior_km": 0.09140000000000001, "dist_proxima_km": 0.13069999999999998}, {"seq": 34, "codigo": "01050134", "pedido": "0361", "cliente": "ESPETINHO NA BRASA", "endereco": "RU1 06 S/NINDUSTRIALCAMPOS LINDOSTO - INDUSTRIAL - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.977213, "lon": -46.799556, "dist_anterior_km": 0.13069999999999998, "dist_proxima_km": 0.3402}, {"seq": 35, "codigo": "01050003", "pedido": "0359", "cliente": "SUPERMERCADO ROSE", "endereco": "AV ARAGUAIA SN 3 S/N -01593CENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.974643, "lon": -46.800108, "dist_anterior_km": 0.3402, "dist_proxima_km": 0.29610000000000003}, {"seq": 36, "codigo": "01050077", "pedido": "0351", "cliente": "CONVEN OLIVEIRA", "endereco": "RU1 008 SETOR ZONA URBANA, 30CENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77770000", "lat": -7.972518, "lon": -46.799919, "dist_anterior_km": 0.29610000000000003, "dist_proxima_km": 0.2979}, {"seq": 37, "codigo": "01050133", "pedido": "0386", "cliente": "TROPICANAS", "endereco": "RU1 JOAO LEMES DUARTE S/NCENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.973815, "lon": -46.801894, "dist_anterior_km": 0.2979, "dist_proxima_km": 0.31910000000000005}, {"seq": 38, "codigo": "01050103", "pedido": "0053", "cliente": "ACOUGUE E MERC EMPOR", "endereco": "AV AMAZONAS S/N -Q 35 L 17CENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.971574, "lon": -46.80336, "dist_anterior_km": 0.31910000000000005, "dist_proxima_km": 0.4013}, {"seq": 39, "codigo": "01050057", "pedido": "0378", "cliente": "DEPOSITO DO JORGE", "endereco": "RU1 MARANHAO, 7CENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.971497, "lon": -46.805868, "dist_anterior_km": 0.4013, "dist_proxima_km": 0.17930000000000001}, {"seq": 40, "codigo": "01050013", "pedido": "0364", "cliente": "BAR DO ODON", "endereco": "AV ALAMEDA DOS BURIT S/N -01603CENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.971854, "lon": -46.807005, "dist_anterior_km": 0.17930000000000001, "dist_proxima_km": 0.2226}, {"seq": 41, "codigo": "01050031", "pedido": "0054", "cliente": "ADEGA ZERO GRAU 01", "endereco": "RUA 4 SN SN S/N -01621CENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.972703, "lon": -46.805964, "dist_anterior_km": 0.2226, "dist_proxima_km": 0.0591}, {"seq": 42, "codigo": "01050088", "pedido": "0154", "cliente": "IMPERIO CONVENIENCIA", "endereco": "RU1 04 S/NCENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77770000", "lat": -7.97319, "lon": -46.805745, "dist_anterior_km": 0.0591, "dist_proxima_km": 0.1844}, {"seq": 43, "codigo": "01050127", "pedido": "0377", "cliente": "GASTROBAR ROSO", "endereco": "RU1 JESUS RAMOS TORRES S/NCENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.972741, "lon": -46.80429, "dist_anterior_km": 0.1844, "dist_proxima_km": 0.046200000000000005}, {"seq": 44, "codigo": "01050024", "pedido": "0353", "cliente": "CENTRAL DA CERVEJA", "endereco": "RUA 5 11 S/N -01614CENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.973028, "lon": -46.804354, "dist_anterior_km": 0.046200000000000005, "dist_proxima_km": 0.6284}, {"seq": 45, "codigo": "01050089", "pedido": "0155", "cliente": "GURI NINE DISTRIBUID", "endereco": "AV AMAZONAS S/N -QD 85 LT58CENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.97684, "lon": -46.80153, "dist_anterior_km": 0.6284, "dist_proxima_km": 0.3886}, {"seq": 46, "codigo": "01050046", "pedido": "0153", "cliente": "DISTRIB PURO MALTE", "endereco": "AV AMAZONIA SN S/NCENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.978034, "lon": -46.800591, "dist_anterior_km": 0.3886, "dist_proxima_km": 1.2924}, {"seq": 47, "codigo": "01050113", "pedido": "0356", "cliente": "COMECIAL JF", "endereco": "RU1 RUA MANOEL ALVES GRANDE, 4 -CONJCENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.967936, "lon": -46.805003, "dist_anterior_km": 1.2924, "dist_proxima_km": 0.30610000000000004}, {"seq": 48, "codigo": "01050035", "pedido": "0383", "cliente": "RESTAURANTE MUTUCA", "endereco": "RUA MANOEL ALVES S/N -01625CENTROCAMPOS LINDOSTO - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.968806, "lon": -46.802709, "dist_anterior_km": 0.30610000000000004, "dist_proxima_km": null}];
+const PARADAS = [{"seq": 1, "codigo": "01040084", "pedido": "0342", "cliente": "DISTRIBUIDORA SAFRA", "endereco": "RUA RUA ELIAS GOMES - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.711833, "lon": -47.676148, "dist_anterior_km": 102.2355, "dist_proxima_km": 0.0701, "vendedores": {"108": ["0342"]}, "telefones": ["5563992490684", "5563992853234"]}, {"seq": 2, "codigo": "01040009", "pedido": "0365", "cliente": "MINI BOX AVENIDA", "endereco": "AV ESPERANCA SN 1 - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.711935, "lon": -47.675521, "dist_anterior_km": 0.0701, "dist_proxima_km": 0.2701, "vendedores": {"108": ["0365"]}, "telefones": ["5563992114033"]}, {"seq": 3, "codigo": "01040023", "pedido": "0348", "cliente": "GOLD BAR E DISTRIBUI", "endereco": "AV ESPERANCA 589 - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.712133, "lon": -47.67354, "dist_anterior_km": 0.2701, "dist_proxima_km": 0.5591, "vendedores": {"108": ["0348"]}, "telefones": ["5563992594529"]}, {"seq": 4, "codigo": "01040081", "pedido": "0344", "cliente": "BRASILEIRAO", "endereco": "AV ESPERANCA 1020 - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.713278, "lon": -47.669176, "dist_anterior_km": 0.5591, "dist_proxima_km": 0.0928, "vendedores": {"108": ["0344"]}, "telefones": ["5563992993180"]}, {"seq": 5, "codigo": "01040021", "pedido": "0343", "cliente": "RANCHO SERTANEJO", "endereco": "FAZ 1 EUCALIPTO SN - RURAL - BARRA DO OURO/TO - CEP 77800000", "lat": -7.714086, "lon": -47.669406, "dist_anterior_km": 0.0928, "dist_proxima_km": 23.1995, "vendedores": {"108": ["0343"]}, "telefones": ["5563999731329"]}, {"seq": 6, "codigo": "01040010", "pedido": "0374", "cliente": "ROLINS SUPERMERCADO", "endereco": "AV TOCANTINS 467 - MORRO GRANDE - BARRA DO OURO/TO - CEP 77765000", "lat": -7.850811, "lon": -47.543806, "dist_anterior_km": 23.1995, "dist_proxima_km": 0.0788, "vendedores": {"108": ["0374"]}, "telefones": ["5563992659333"]}, {"seq": 7, "codigo": "01040011", "pedido": "0387", "cliente": "MERCADINHO POPULAR", "endereco": "AV TOCANTINS SN - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.851507, "lon": -47.543601, "dist_anterior_km": 0.0788, "dist_proxima_km": 0.4482, "vendedores": {"108": ["0387"]}, "telefones": ["556334991021"]}, {"seq": 8, "codigo": "01040008", "pedido": "0347", "cliente": "COM BOM PRECO 01", "endereco": "AV TOCANTINS SN SN - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.855543, "lon": -47.543249, "dist_anterior_km": 0.4482, "dist_proxima_km": 33.4371, "vendedores": {"108": ["0347"]}, "telefones": ["5563999357288"]}, {"seq": 9, "codigo": "01090022", "pedido": "0376", "cliente": "CONV PETROLIMA", "endereco": "RUA ARAGUAIA SN - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.714726, "lon": -47.323282, "dist_anterior_km": 33.4371, "dist_proxima_km": 0.4924, "vendedores": {"108": ["0376"]}, "telefones": ["556334691130"]}, {"seq": 10, "codigo": "01090054", "pedido": "0373", "cliente": "ESCRITORIO BAR    00", "endereco": "RU1 31 DE MARCO 130 - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.715453, "lon": -47.319444, "dist_anterior_km": 0.4924, "dist_proxima_km": 0.3665, "vendedores": {"108": ["0373"]}, "telefones": ["5563992275734"]}, {"seq": 11, "codigo": "01090009", "pedido": "0134", "cliente": "SABOR DA PICANHA", "endereco": "AV SOUSA PORTO 856 - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.712861, "lon": -47.3181, "dist_anterior_km": 0.3665, "dist_proxima_km": 0.1556, "vendedores": {"108": ["0134"]}, "telefones": ["5563999942828"]}, {"seq": 12, "codigo": "01090016", "pedido": "0375", "cliente": "JM CONVENIENCIA", "endereco": "RUA ITACAJA 260 - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.712154, "lon": -47.318262, "dist_anterior_km": 0.1556, "dist_proxima_km": 1.3379, "vendedores": {"108": ["0375"]}, "telefones": ["556334641243"]}, {"seq": 13, "codigo": "01090116", "pedido": "0381", "cliente": "JD DISTRIBUIDORA", "endereco": "RU1 RUA 1 COJUNTO AEROPORTO 9 - AEROPORTO - GOIATINS/TO - CEP 77770000", "lat": -7.706895, "lon": -47.325973, "dist_anterior_km": 1.3379, "dist_proxima_km": 0.2761, "vendedores": {"108": ["0381"]}, "telefones": ["5563992519844"]}, {"seq": 14, "codigo": "01090110", "pedido": "0366", "cliente": "AREA VERDE", "endereco": "RU1 01 QD 04 - AEROPORTO - GOIATINS/TO - CEP 77770000", "lat": -7.704646, "lon": -47.326061, "dist_anterior_km": 0.2761, "dist_proxima_km": 1.5791, "vendedores": {"108": ["0366"]}, "telefones": ["5563999446571"]}, {"seq": 15, "codigo": "01090109", "pedido": "0385", "cliente": "LANC E ESP POR D SOL", "endereco": "RU1 OTACILHO ALVES PIRES FUNDEC - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.70945, "lon": -47.315458, "dist_anterior_km": 1.5791, "dist_proxima_km": 0.4066, "vendedores": {"108": ["0385"]}, "telefones": ["5563984096867"]}, {"seq": 16, "codigo": "01090118", "pedido": "0133", "cliente": "BAR DA DAMIANA", "endereco": "RU1 RUA ELIO CORREIA - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.708642, "lon": -47.31297, "dist_anterior_km": 0.4066, "dist_proxima_km": 0.2169, "vendedores": {"108": ["0133"]}, "telefones": ["5563984336436"]}, {"seq": 17, "codigo": "01090025", "pedido": "0368", "cliente": "COMERCIAL MARLON 01", "endereco": "RUA 1 PRIMEIRO DE JA - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.709976, "lon": -47.313868, "dist_anterior_km": 0.2169, "dist_proxima_km": 0.1849, "vendedores": {"108": ["0368"]}, "telefones": ["5563999614909", "556334691528"]}, {"seq": 18, "codigo": "01090019", "pedido": "0379", "cliente": "ADEGA DO MUAMBA", "endereco": "AV PROFESSOR ALFREDO NASCER - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.710954, "lon": -47.312505, "dist_anterior_km": 0.1849, "dist_proxima_km": 0.2728, "vendedores": {"108": ["0379"]}, "telefones": ["5563991026093"]}, {"seq": 19, "codigo": "01090100", "pedido": "0369", "cliente": "DIST BEBIDAS A HORAS", "endereco": "RU1 GREGORIO DE ASSIS - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.712532, "lon": -47.311391, "dist_anterior_km": 0.2728, "dist_proxima_km": 0.39139999999999997, "vendedores": {"108": ["0369"]}, "telefones": ["5563992772516"]}, {"seq": 20, "codigo": "01090071", "pedido": "0370", "cliente": "CONVENIENCIA SILVA", "endereco": "AV BERNARDO SAYAO 440 - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.71153, "lon": -47.31411, "dist_anterior_km": 0.39139999999999997, "dist_proxima_km": 0.3344, "vendedores": {"108": ["0370"]}, "telefones": ["5563992688167", "5563992421489"]}, {"seq": 21, "codigo": "01090086", "pedido": "0372", "cliente": "COMERCIAL J E B", "endereco": "RU1 PARANAIBA 95 - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.71386, "lon": -47.316041, "dist_anterior_km": 0.3344, "dist_proxima_km": 0.2484, "vendedores": {"108": ["0372"]}, "telefones": ["5563992581297"]}, {"seq": 22, "codigo": "01090057", "pedido": "0382", "cliente": "ADEGA BENTIVI", "endereco": "RU1 BENTIVI 1015 - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.715595, "lon": -47.317049, "dist_anterior_km": 0.2484, "dist_proxima_km": 1.0946, "vendedores": {"108": ["0382"]}, "telefones": ["5563999493295"]}, {"seq": 23, "codigo": "01090039", "pedido": "0380", "cliente": "CANTINHO DO SABOR", "endereco": "RUA TO 226 KM 2 SEMTIDO AO CAMPOS LINDOS SN - RURAL - GOIATINS/TO - CEP 77770000", "lat": -7.724374, "lon": -47.319697, "dist_anterior_km": 1.0946, "dist_proxima_km": 27.6945, "vendedores": {"108": ["0380"]}, "telefones": ["5563984225224"]}, {"seq": 24, "codigo": "01090037", "pedido": "0360", "cliente": "MERCEARIA JOAO DA NE", "endereco": "RUA ELOI CORREIA 140 - CENTRO - GOIATINS/TO - CEP 77770000", "lat": -7.916014, "lon": -47.19033, "dist_anterior_km": 27.6945, "dist_proxima_km": 48.8717, "vendedores": {"108": ["0360"]}, "telefones": ["5563984706636"]}, {"seq": 25, "codigo": "01050126", "pedido": "0354", "cliente": "PORTAL SERRA CANGALH", "endereco": "FAZ FAZENDA PEDRA GRANDE - RURAL - CAMPOS LINDOS/TO - CEP 77777000", "lat": -8.045715, "lon": -46.868423, "dist_anterior_km": 48.8717, "dist_proxima_km": 11.768799999999999, "vendedores": {"108": ["0354"]}, "telefones": ["5563992075940"]}, {"seq": 26, "codigo": "01050046", "pedido": "0153 / 0340 / 0341 / 0367", "cliente": "DISTRIB PURO MALTE", "endereco": "AV AMAZONIA SN - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.978034, "lon": -46.800591, "dist_anterior_km": 11.768799999999999, "dist_proxima_km": 0.2209, "vendedores": {"108": ["0153", "0340", "0341", "0367"]}, "telefones": ["5563984887539"]}, {"seq": 27, "codigo": "01050016", "pedido": "0349", "cliente": "BAR DA LATINHA", "endereco": "AV JOSE SOUZA RAMOS - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.976715, "lon": -46.800055, "dist_anterior_km": 0.2209, "dist_proxima_km": 0.0943, "vendedores": {"108": ["0349"]}, "telefones": ["5563984388043"]}, {"seq": 28, "codigo": "01050134", "pedido": "0361", "cliente": "ESPETINHO NA BRASA", "endereco": "RU1 06 - INDUSTRIAL - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.977213, "lon": -46.799556, "dist_anterior_km": 0.0943, "dist_proxima_km": 0.13069999999999998, "vendedores": {"108": ["0361"]}, "telefones": ["5563992914743"]}, {"seq": 29, "codigo": "01050008", "pedido": "0384", "cliente": "MERCADI DA GILVANIA", "endereco": "AV ARAGUAIA SN 15 - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.976368, "lon": -46.799301, "dist_anterior_km": 0.13069999999999998, "dist_proxima_km": 0.24230000000000002, "vendedores": {"108": ["0384"]}, "telefones": ["5563984798293"]}, {"seq": 30, "codigo": "01050003", "pedido": "0359", "cliente": "SUPERMERCADO ROSE", "endereco": "AV ARAGUAIA SN 3 - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.974643, "lon": -46.800108, "dist_anterior_km": 0.24230000000000002, "dist_proxima_km": 0.29610000000000003, "vendedores": {"108": ["0359"]}, "telefones": ["5563984171480", "5563984487280"]}, {"seq": 31, "codigo": "01050077", "pedido": "0351", "cliente": "CONVEN OLIVEIRA", "endereco": "RU1 008 SETOR ZONA URBANA 30 - CENTRO - CAMPOS LINDOS/TO - CEP 77770000", "lat": -7.972518, "lon": -46.799919, "dist_anterior_km": 0.29610000000000003, "dist_proxima_km": 0.2979, "vendedores": {"108": ["0351"]}, "telefones": ["5563984501163"]}, {"seq": 32, "codigo": "01050133", "pedido": "0104 / 0386", "cliente": "TROPICANAS", "endereco": "RU1 JOAO LEMES DUARTE - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.973815, "lon": -46.801894, "dist_anterior_km": 0.2979, "dist_proxima_km": 0.31910000000000005, "vendedores": {"108": ["0104", "0386"]}, "telefones": ["5563992754076"]}, {"seq": 33, "codigo": "01050103", "pedido": "0053", "cliente": "ACOUGUE E MERC EMPOR", "endereco": "AV AMAZONAS - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.971574, "lon": -46.80336, "dist_anterior_km": 0.31910000000000005, "dist_proxima_km": 0.5917, "vendedores": {"108": ["0053"]}, "telefones": []}, {"seq": 34, "codigo": "01050035", "pedido": "0383", "cliente": "RESTAURANTE MUTUCA", "endereco": "RUA MANOEL ALVES - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.968806, "lon": -46.802709, "dist_anterior_km": 0.5917, "dist_proxima_km": 0.2708, "vendedores": {"108": ["0383"]}, "telefones": ["5563992976669"]}, {"seq": 35, "codigo": "01050113", "pedido": "0356", "cliente": "COMECIAL JF", "endereco": "RU1 RUA MANOEL ALVES GRANDE 4 - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.967936, "lon": -46.805003, "dist_anterior_km": 0.2708, "dist_proxima_km": 0.572, "vendedores": {"108": ["0356"]}, "telefones": ["5563984307045"]}, {"seq": 36, "codigo": "01050057", "pedido": "0357 / 0378", "cliente": "DEPOSITO DO JORGE", "endereco": "RU1 MARANHAO 7 - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.971497, "lon": -46.805868, "dist_anterior_km": 0.572, "dist_proxima_km": 0.17930000000000001, "vendedores": {"108": ["0357", "0378"]}, "telefones": ["5563992040342"]}, {"seq": 37, "codigo": "01050013", "pedido": "0355 / 0364", "cliente": "BAR DO ODON", "endereco": "AV ALAMEDA DOS BURIT - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.971854, "lon": -46.807005, "dist_anterior_km": 0.17930000000000001, "dist_proxima_km": 0.2226, "vendedores": {"108": ["0355", "0364"]}, "telefones": ["556334841235", "5563985012497"]}, {"seq": 38, "codigo": "01050031", "pedido": "0054 / 0362 / 0363", "cliente": "ADEGA ZERO GRAU 01", "endereco": "RUA 4 SN SN - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.972703, "lon": -46.805964, "dist_anterior_km": 0.2226, "dist_proxima_km": 0.0591, "vendedores": {"108": ["0054", "0362", "0363"]}, "telefones": ["5563984563422"]}, {"seq": 39, "codigo": "01050088", "pedido": "0154", "cliente": "IMPERIO CONVENIENCIA", "endereco": "RU1 04 - CENTRO - CAMPOS LINDOS/TO - CEP 77770000", "lat": -7.97319, "lon": -46.805745, "dist_anterior_km": 0.0591, "dist_proxima_km": 0.1844, "vendedores": {"108": ["0154"]}, "telefones": ["5563999217019"]}, {"seq": 40, "codigo": "01050127", "pedido": "0377", "cliente": "GASTROBAR ROSO", "endereco": "RU1 JESUS RAMOS TORRES - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.972741, "lon": -46.80429, "dist_anterior_km": 0.1844, "dist_proxima_km": 0.046200000000000005, "vendedores": {"108": ["0377"]}, "telefones": ["5563992847406"]}, {"seq": 41, "codigo": "01050024", "pedido": "0353", "cliente": "CENTRAL DA CERVEJA", "endereco": "RUA 5 11 - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.973028, "lon": -46.804354, "dist_anterior_km": 0.046200000000000005, "dist_proxima_km": 0.44689999999999996, "vendedores": {"108": ["0353"]}, "telefones": ["5563984899880", "5563992629971"]}, {"seq": 42, "codigo": "01050048", "pedido": "0350", "cliente": "ESSENCIAL SUP MERCAD", "endereco": "RU1 005 - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.976744, "lon": -46.802762, "dist_anterior_km": 0.44689999999999996, "dist_proxima_km": 0.3987, "vendedores": {"108": ["0350"]}, "telefones": ["5563985007813"]}, {"seq": 43, "codigo": "01050089", "pedido": "0155 / 0358", "cliente": "GURI NINE DISTRIBUID", "endereco": "AV AMAZONAS - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.97684, "lon": -46.80153, "dist_anterior_km": 0.3987, "dist_proxima_km": 0.1675, "vendedores": {"108": ["0155", "0358"]}, "telefones": ["5563984542484"]}, {"seq": 44, "codigo": "01050032", "pedido": "0352", "cliente": "ESPETINHO DO ALMIR", "endereco": "AV JOSE DE SOUSA RAMOS0 - CENTRO - CAMPOS LINDOS/TO - CEP 77777000", "lat": -7.977517, "lon": -46.802064, "dist_anterior_km": 0.1675, "dist_proxima_km": 121.967, "vendedores": {"108": ["0352"]}, "telefones": ["5563984219406"]}, {"seq": 45, "codigo": "01040019", "pedido": "0023", "cliente": "BAR DA JOANA 02", "endereco": "RUA RURS/N - MORRO GRANDE - BARRA DO OURO/TO - CEP 77765000", "lat": -7.852386, "lon": -47.542335, "dist_anterior_km": 121.967, "dist_proxima_km": 23.7085, "vendedores": {"108": ["0023"]}, "telefones": ["5563999282322"]}, {"seq": 46, "codigo": "01040077", "pedido": "0346", "cliente": "SUPERMECADO ROSO", "endereco": "RUI JOSE PEREIRA 718 - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.712753, "lon": -47.672018, "dist_anterior_km": 23.7085, "dist_proxima_km": 0.3767, "vendedores": {"108": ["0346"]}, "telefones": ["5563999521522"]}, {"seq": 47, "codigo": "01040074", "pedido": "0371", "cliente": "TOCA LOUNG BAR", "endereco": "RUA FRANCISCO BALSINHA - CENTRO - BARRA DO OURO/TO - CEP 77765000", "lat": -7.71322, "lon": -47.674478, "dist_anterior_km": 0.3767, "dist_proxima_km": 0.1679, "vendedores": {"108": ["0371"]}, "telefones": ["5563991275904"]}, {"seq": 48, "codigo": "01040080", "pedido": "0345", "cliente": "ADEGA MIX         02", "endereco": "AV AVENIDA ESPERANCA 408 - CENTRO - BARRA DO OURO/TO - CEP 77650000", "lat": -7.712445, "lon": -47.675008, "dist_anterior_km": 0.1679, "dist_proxima_km": null, "vendedores": {"108": ["0345"]}, "telefones": ["5563991289603"]}];
 const ORIGEM = {"lat": -7.22722092594843, "lon": -48.24978544427654};
-const TRACADO_IDA = [[-7.22693, -48.250414], [-7.207152, -48.241101], [-7.201814, -48.215384], [-7.198467, -48.19013], [-7.212659, -48.169838], [-7.316453, -48.095285], [-7.367968, -48.008816], [-7.407673, -48.007772], [-7.491917, -47.928499], [-7.488138, -47.855586], [-7.504801, -47.861376], [-7.544009, -47.84246], [-7.571011, -47.849578], [-7.614808, -47.836246], [-7.624972, -47.819659], [-7.622294, -47.782706], [-7.637466, -47.765618], [-7.637033, -47.730728], [-7.71183, -47.676146], [-7.711872, -47.675593], [-7.712275, -47.674986], [-7.712346, -47.673568], [-7.712675, -47.672007], [-7.713223, -47.674458], [-7.713284, -47.669161], [-7.714066, -47.669466], [-7.714662, -47.64679], [-7.75557, -47.624866], [-7.76251, -47.601916], [-7.787248, -47.59327], [-7.828707, -47.5444], [-7.850806, -47.543761], [-7.851515, -47.543687], [-7.852229, -47.54238], [-7.855545, -47.543273], [-7.810394, -47.469224], [-7.818928, -47.436865], [-7.812663, -47.401386], [-7.775445, -47.383428], [-7.760892, -47.353625], [-7.717116, -47.333444], [-7.714529, -47.323215], [-7.715474, -47.319465], [-7.712886, -47.318066], [-7.712144, -47.318273], [-7.713868, -47.316031], [-7.715582, -47.317036], [-7.711497, -47.314151], [-7.709926, -47.313828], [-7.708634, -47.31298], [-7.710967, -47.312516], [-7.712598, -47.31144], [-7.709434, -47.31548], [-7.706737, -47.326075], [-7.704638, -47.326064], [-7.708855, -47.315167], [-7.724415, -47.319284], [-7.777933, -47.268461], [-7.823594, -47.266253], [-7.844416, -47.242375], [-7.881058, -47.232467], [-7.916204, -47.190457], [-7.937311, -47.156737], [-7.939479, -47.12881], [-7.993859, -47.107042], [-8.069917, -47.022351], [-8.070729, -46.998307], [-8.044571, -46.956884], [-8.012871, -46.930339], [-8.045029, -46.866567], [-8.052173, -46.876817], [-8.045139, -46.86842], [-8.033381, -46.835648], [-7.97759, -46.802033], [-7.97672, -46.802707], [-7.976759, -46.800036], [-7.976442, -46.79927], [-7.977217, -46.799565], [-7.974661, -46.8001], [-7.972605, -46.800129], [-7.97384, -46.801932], [-7.971592, -46.803404], [-7.971459, -46.805778], [-7.971857, -46.807012], [-7.972687, -46.805927], [-7.973182, -46.805725], [-7.972755, -46.804284], [-7.973034, -46.804368], [-7.97674, -46.801296], [-7.97804, -46.800606], [-7.967963, -46.805016], [-7.968878, -46.802738]];
-const TRACADO_VOLTA = [[-7.968878, -46.802738], [-8.022631, -46.827941], [-8.03967, -46.84668], [-8.04474, -46.870565], [-8.012871, -46.930339], [-8.044571, -46.956884], [-8.070729, -46.998307], [-8.064797, -47.034196], [-7.993859, -47.107042], [-7.939479, -47.12881], [-7.937205, -47.156995], [-7.881465, -47.232191], [-7.84474, -47.242185], [-7.823594, -47.266253], [-7.778473, -47.268164], [-7.730402, -47.319202], [-7.714027, -47.323803], [-7.760892, -47.353625], [-7.775445, -47.383428], [-7.812663, -47.401386], [-7.818928, -47.436865], [-7.810394, -47.469224], [-7.852382, -47.543398], [-7.830293, -47.543635], [-7.80781, -47.560315], [-7.787598, -47.592965], [-7.76251, -47.601916], [-7.75557, -47.624866], [-7.714662, -47.64679], [-7.709637, -47.678701], [-7.640256, -47.725605], [-7.614356, -47.836683], [-7.571011, -47.849578], [-7.544009, -47.84246], [-7.504801, -47.861376], [-7.487699, -47.856071], [-7.491917, -47.928499], [-7.407673, -48.007772], [-7.367968, -48.008816], [-7.316453, -48.095285], [-7.198451, -48.188361], [-7.205925, -48.241098], [-7.22693, -48.250414]];
+const TRACADO_IDA = [[-7.22693, -48.250414], [-7.207152, -48.241101], [-7.201814, -48.215384], [-7.198467, -48.19013], [-7.212659, -48.169838], [-7.316453, -48.095285], [-7.367968, -48.008816], [-7.407673, -48.007772], [-7.491917, -47.928499], [-7.488138, -47.855586], [-7.504801, -47.861376], [-7.544009, -47.84246], [-7.571011, -47.849578], [-7.614808, -47.836246], [-7.624972, -47.819659], [-7.622294, -47.782706], [-7.637466, -47.765618], [-7.637033, -47.730728], [-7.71183, -47.676146], [-7.711872, -47.675593], [-7.712346, -47.673568], [-7.713284, -47.669161], [-7.714066, -47.669466], [-7.714662, -47.64679], [-7.75557, -47.624866], [-7.76251, -47.601916], [-7.787248, -47.59327], [-7.828707, -47.5444], [-7.850806, -47.543761], [-7.851515, -47.543687], [-7.855545, -47.543273], [-7.810394, -47.469224], [-7.818928, -47.436865], [-7.812663, -47.401386], [-7.775445, -47.383428], [-7.760892, -47.353625], [-7.717116, -47.333444], [-7.714529, -47.323215], [-7.715474, -47.319465], [-7.712886, -47.318066], [-7.712144, -47.318273], [-7.706737, -47.326075], [-7.704638, -47.326064], [-7.709434, -47.31548], [-7.708634, -47.31298], [-7.709926, -47.313828], [-7.710967, -47.312516], [-7.712598, -47.31144], [-7.711497, -47.314151], [-7.713868, -47.316031], [-7.715582, -47.317036], [-7.724415, -47.319284], [-7.777933, -47.268461], [-7.823594, -47.266253], [-7.844416, -47.242375], [-7.881058, -47.232467], [-7.916204, -47.190457], [-7.937311, -47.156737], [-7.939479, -47.12881], [-7.993859, -47.107042], [-8.069917, -47.022351], [-8.070729, -46.998307], [-8.044571, -46.956884], [-8.012871, -46.930339], [-8.045029, -46.866567], [-8.052173, -46.876817], [-8.045139, -46.86842], [-8.033381, -46.835648], [-7.97804, -46.800606], [-7.976759, -46.800036], [-7.977217, -46.799565], [-7.976442, -46.79927], [-7.974661, -46.8001], [-7.972605, -46.800129], [-7.97384, -46.801932], [-7.971592, -46.803404], [-7.968878, -46.802738], [-7.967963, -46.805016], [-7.971459, -46.805778], [-7.971857, -46.807012], [-7.972687, -46.805927], [-7.973182, -46.805725], [-7.972755, -46.804284], [-7.973034, -46.804368], [-7.97672, -46.802707], [-7.97674, -46.801296], [-7.97759, -46.802033], [-8.03967, -46.84668], [-8.04474, -46.870565], [-8.012871, -46.930339], [-8.044571, -46.956884], [-8.070729, -46.998307], [-8.064797, -47.034196], [-7.993859, -47.107042], [-7.939479, -47.12881], [-7.937205, -47.156995], [-7.881465, -47.232191], [-7.84474, -47.242185], [-7.823594, -47.266253], [-7.778473, -47.268164], [-7.730402, -47.319202], [-7.714027, -47.323803], [-7.760892, -47.353625], [-7.775445, -47.383428], [-7.812663, -47.401386], [-7.818928, -47.436865], [-7.810394, -47.469224], [-7.852229, -47.54238], [-7.828707, -47.5444], [-7.787248, -47.59327], [-7.76251, -47.601916], [-7.75557, -47.624866], [-7.714662, -47.64679], [-7.712675, -47.672007], [-7.713223, -47.674458], [-7.712275, -47.674986]];
+const TRACADO_VOLTA = [[-7.712275, -47.674986], [-7.695262, -47.680227], [-7.673925, -47.705975], [-7.637033, -47.730728], [-7.637466, -47.765618], [-7.622294, -47.782706], [-7.624972, -47.819659], [-7.614808, -47.836246], [-7.596349, -47.846722], [-7.571011, -47.849578], [-7.544009, -47.84246], [-7.504801, -47.861376], [-7.488138, -47.855586], [-7.48449, -47.877072], [-7.487278, -47.905636], [-7.494094, -47.915745], [-7.491917, -47.928499], [-7.479238, -47.941131], [-7.467829, -47.944132], [-7.407673, -48.007772], [-7.394799, -48.012341], [-7.378472, -48.00458], [-7.367968, -48.008816], [-7.35106, -48.044567], [-7.321478, -48.077469], [-7.316453, -48.095285], [-7.212659, -48.169838], [-7.197582, -48.19097], [-7.205925, -48.241098], [-7.232451, -48.252836], [-7.22693, -48.250414]];
 const DATA_ISO = '2026-12-28';
+const DIA_BANCO = '2026-12-28';  // o dia no Firestore, por revenda (ver revendas.py)
 const ROTULO_ROTA = "TVA-6H37 - Motorista 726";
 const NUMERO_MOTORISTA = "726";
-const ROTA_ID = "RT001003";
+const ROTA_ID = "20261228014";
 const PAGINA = "TVA-6H37-Motorista-726";
 const VEICULO_ORIGINAL = "TVA-6H37";
+// Mudam com a troca feita no painel do controlador (aplicarTroca).
+let rotuloAtual = ROTULO_ROTA, motoristaAtual = NUMERO_MOTORISTA, veiculoAtual = VEICULO_ORIGINAL;
 
 // Status de entrega marcado pelo motorista (Entregue / Devolucao / Voltar
 // depois-Fechado). Fica salvo em 2 lugares: localStorage (instantaneo,
@@ -233,6 +260,12 @@ const VEICULO_ORIGINAL = "TVA-6H37";
 const CORES_STATUS = { '': '#334155', entregue: '#15803d', devolucao: '#c81e1e', fechado: '#a16207' };
 
 let paradasEfetivas = PARADAS;
+
+// Nomes vem do cadastro e os avisos do Firestore, onde qualquer um pode
+// escrever: nunca colocar no HTML sem escapar.
+function escaparHtml(texto) {
+  return String(texto).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+}
 
 // Aplica um ajuste manual (feito pelo administrador) por cima da lista de
 // paradas original: oculta as removidas, reordena pela posicao escolhida
@@ -262,23 +295,29 @@ let db = null;
 try {
   firebase.initializeApp({"apiKey": "AIzaSyDZpcc1GgdbknHdkuI4dOx1myDR6PsLPic", "authDomain": "rotacertaog.firebaseapp.com", "projectId": "rotacertaog", "storageBucket": "rotacertaog.firebasestorage.app", "messagingSenderId": "1048075742585", "appId": "1:1048075742585:web:424f99f9a29fa0f23593a8"});
   db = firebase.firestore();
+  // Guarda no celular o que for marcado sem internet e envia quando ela
+  // voltar, mesmo que o aplicativo tenha sido fechado nesse meio tempo.
+  // Sem synchronizeTabs: com ele, uma aba parada em segundo plano prendia as
+  // consultas das outras e a rota ficava sem a lista. Numa segunda aba a fila
+  // e' so' da memoria.
+  db.enablePersistence().catch(err => console.warn('Sem fila offline:', err.code));
 } catch (e) {
   console.error('Firebase nao inicializou (marcacao vai funcionar so neste aparelho):', e);
 }
 
 function chaveStatus(codigo) {
-  return 'status_' + DATA_ISO + '_' + codigo;
+  return 'status_' + DIA_BANCO + '_' + codigo;
 }
 function lerStatus(codigo) {
   return localStorage.getItem(chaveStatus(codigo)) || '';
 }
 function salvarStatusRemoto(p, status) {
   if (!db) return;
-  const ref = db.collection('status_entregas').doc(DATA_ISO + '_' + p.codigo);
+  const ref = db.collection('status_entregas').doc(DIA_BANCO + '_' + p.codigo);
   if (status) {
     ref.set({
-      data: DATA_ISO,
-      rotulo: ROTULO_ROTA,
+      data: DIA_BANCO,
+      rotulo: rotuloAtual,
       codigo: p.codigo,
       cliente: p.cliente,
       seq: p.seq,
@@ -313,6 +352,77 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {
     const cor = status ? CORES_STATUS[status] : (temMensagem ? '#c2410c' : CORES_STATUS['']);
     marker.setIcon(iconeNumerado(numero, cor));
   }
+}
+
+// Aviso ao vendedor e ao supervisor (mesmo botao nas tres situacoes): abre o
+// WhatsApp do motorista na conversa certa, com a mensagem pronta, e ele toca em
+// enviar. Os numeros vem da lista "Contatos WhatsApp" do SharePoint. Codigo sem
+// numero na lista: o WhatsApp abre pedindo para escolher o contato.
+const TELEFONES_AVISO = {"108": "5563992195053", "400": "5563991111981"};
+const ICONE_WHATS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M3 21l1.6-4.8A9 9 0 1 1 8 19.6z"/><path fill="currentColor" stroke="none" d="M9 7.2c-.9.3-1.4 1.2-1.1 2.3.7 2.9 3 5.3 6 6.1 1.1.3 2.1-.2 2.4-1.1l.1-.7-2.3-1.2-1 1.1c-1.3-.5-2.3-1.5-2.9-2.8l1-1.1-1.1-2.5z"/></svg>';
+const ICONE_FEITO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>';
+const TEXTOS_AVISO = {
+  entregue: ['entrega', 'ENTREGUE'],
+  devolucao: ['devolução', 'DEVOLUÇÃO'],
+  fechado: ['entrega não feita', 'VOLTAR DEPOIS / FECHADO']
+};
+const SUPERVISOR = '400';
+function montarAvisoVendedor(li, p) {
+  const caixa = li.querySelector('.avisar-vendedor');
+  const vendedores = Object.keys(p.vendedores || {});
+  if (!vendedores.length) return;
+  const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
+  avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
+  avisos.forEach(([cargo, codigo, pedidos]) => {
+    const telefone = TELEFONES_AVISO[codigo] || '';
+    const a = document.createElement('a');
+    const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
+    const pintar = () => {
+      const aberto = !!lerStatus(p.codigo) && localStorage.getItem(chave) === lerStatus(p.codigo);
+      const nome = cargo + ' ' + codigo;
+      a.innerHTML = (aberto ? ICONE_FEITO : ICONE_WHATS) + '<span></span>';
+      a.lastChild.textContent = nome[0].toUpperCase() + nome.slice(1) + (telefone ? '' : ' (escolher contato)');
+      a.setAttribute('aria-label', (aberto ? 'Avisar de novo o ' : 'Avisar o ') + nome + ' no WhatsApp');
+    };
+    a.className = 'btn-whats';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.href = 'https://wa.me/';
+    a.addEventListener('click', () => {
+      const situacao = lerStatus(p.codigo);
+      const [assunto, titulo] = TEXTOS_AVISO[situacao];
+      const texto = 'Olá! Aviso de ' + assunto +
+        ' para o ' + cargo + ' ' + codigo + ':\n' +
+        '*' + titulo + '*\n' +
+        'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
+        (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
+        'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
+      a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);
+      localStorage.setItem(chave, situacao);
+      setTimeout(pintar, 500);
+    });
+    li.querySelectorAll('.status-btn').forEach(b => b.addEventListener('click', () => setTimeout(pintar)));
+    pintar();
+    caixa.appendChild(a);
+  });
+}
+
+// Botao de ligar. Os telefones dos clientes ficam abertos nesta pagina, que e'
+// publica, por decisao da empresa em 29/12/2026.
+const ICONE_FONE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>';
+function mostrarTelefones(li, p) {
+  (p.telefones || []).forEach(numero => {
+    const [, ddd, inicio, fim] = numero.match(/^55(\d\d)(\d+)(\d{4})$/);
+    const a = document.createElement('a');
+    a.className = 'btn-telefone';
+    a.href = 'tel:+' + numero;
+    a.innerHTML = ICONE_FONE + '<span></span>';
+    a.lastChild.textContent = '(' + ddd + ')\n' + inicio + '-' + fim;
+    a.setAttribute('aria-label', 'Ligar para ' + p.cliente + ', ' + ddd + ' ' + inicio + '-' + fim);
+    li.querySelector('.telefones').appendChild(a);
+  });
 }
 
 function iniciarPagina() {
@@ -351,13 +461,15 @@ paradasEfetivas.forEach(p => {
   const proximaTxt = (p.dist_proxima_km === null) ? 'última parada'
     : ('próxima: ' + p.dist_proxima_km.toFixed(2) + ' km');
   const mapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon;
-  const mensagemHtml = p.mensagem ? '<div class="mensagem-admin">Aviso: ' + p.mensagem + '</div>' : '';
+  const mensagemHtml = p.mensagem ? '<div class="mensagem-admin">Aviso: ' + escaparHtml(p.mensagem) + '</div>' : '';
+  const vendedorHtml = Object.keys(p.vendedores || {})
+    .map(v => '<span class="vendedor">Vend. ' + v + '</span> ').join('');
   li.innerHTML =
     '<div class="num">' + p.seq + '</div>' +
     '<div class="info">' +
-      '<div class="cliente">' + p.cliente + '</div>' +
-      '<div class="endereco">' + p.endereco + '</div>' +
-      '<div class="codigo">Pedido ' + parseInt(p.pedido, 10) + ' &middot; ' + p.codigo + '</div>' +
+      '<div class="topo"><div class="cliente">' + vendedorHtml + escaparHtml(p.cliente) + '</div><div class="telefones"></div></div>' +
+      '<div class="endereco">' + escaparHtml(p.endereco) + '</div>' +
+      '<div class="codigo">Pedido ' + String(p.pedido).split(' / ').map(n => parseInt(n, 10)).join(' e ') + ' &middot; ' + p.codigo + '</div>' +
       '<div class="meta">' + chegadaTxt + ' &middot; ' + proximaTxt + '</div>' +
       mensagemHtml +
       '<a class="btn-maps" href="' + mapsUrl + '" target="_blank" rel="noopener">Abrir no Google Maps</a>' +
@@ -366,12 +478,15 @@ paradasEfetivas.forEach(p => {
         '<button type="button" class="status-btn devolucao" data-status="devolucao">Devolução</button>' +
         '<button type="button" class="status-btn fechado" data-status="fechado">Voltar depois / Fechado</button>' +
       '</div>' +
+      '<div class="avisar-vendedor"></div>' +
     '</div>';
   listaEl.appendChild(li);
+  montarAvisoVendedor(li, p);
+  mostrarTelefones(li, p);
   pontos.push([p.lat, p.lon]);
   const statusInicial = lerStatus(p.codigo);
   const marker = L.marker([p.lat, p.lon], { icon: iconeNumerado(p.seq, CORES_STATUS[statusInicial]) })
-    .bindPopup('<b>' + p.seq + '. ' + p.codigo + ' - ' + p.cliente + '</b><br>' + p.endereco)
+    .bindPopup('<b>' + p.seq + '. ' + p.codigo + ' - ' + escaparHtml(p.cliente) + '</b><br>' + escaparHtml(p.endereco))
     .addTo(mapa);
   aplicarStatus(li, statusInicial, marker, p.seq, !!p.mensagem);
   referencias[p.codigo] = { li, marker, mensagem: !!p.mensagem };
@@ -394,7 +509,7 @@ paradasEfetivas.forEach(p => {
 // parada (pode ter sido marcado de outro aparelho) e sobrescreve o que
 // veio do localStorage, que e' so' um cache instantaneo local.
 if (db) {
-  db.collection('status_entregas').where('data', '==', DATA_ISO).get().then(snapshot => {
+  db.collection('status_entregas').where('data', '==', DIA_BANCO).get().then(snapshot => {
     snapshot.forEach(doc => {
       const dados = doc.data();
       const ref = referencias[dados.codigo];
@@ -421,22 +536,33 @@ if (pontos.length > 1) {
 if (pontos.length) {
   mapa.fitBounds(pontos, { padding: [30, 30] });
 }
+// O app.js mostra neste mapa a posicao do motorista andando.
+window.mapaDaRota = { mapa, pontos };
+dispatchEvent(new Event('mapa-pronto'));
 }  // fim de iniciarPagina()
 
 // Antes de montar a pagina, busca se ha algum ajuste manual salvo pelo
 // administrador pra essa rota+dia (troca de motorista/veiculo, ordem ou
 // paradas removidas). Se houver, ele manda.
+function aplicarTroca(ajuste) {
+  motoristaAtual = (ajuste && ajuste.motorista_numero) || NUMERO_MOTORISTA;
+  veiculoAtual = (ajuste && ajuste.veiculo) || VEICULO_ORIGINAL;
+  rotuloAtual = (veiculoAtual || 'Veiculo') + (motoristaAtual ? ' - Motorista ' + motoristaAtual : ' - Sem motorista definido');
+  document.title = rotuloAtual + ' - Rota de entrega';
+  const h1 = document.querySelector('header h1');
+  if (h1) h1.textContent = rotuloAtual;
+}
+
+// Mudou algo que o motorista ve (nao conta um ajuste desfeito).
+function temAjuste(ajuste) {
+  return !!ajuste && !!(ajuste.motorista_numero || ajuste.veiculo || (ajuste.removidos || []).length ||
+    (ajuste.ordem || []).length || Object.values(ajuste.mensagens || {}).some(Boolean));
+}
+
 function iniciarComAjuste(ajuste) {
   paradasEfetivas = aplicarAjustePartadas(PARADAS, ajuste);
-  const numeroEfetivo = (ajuste && ajuste.motorista_numero) || NUMERO_MOTORISTA;
-  const placaEfetiva = (ajuste && ajuste.veiculo) || VEICULO_ORIGINAL;
-  if (ajuste) {
-    const rotuloEfetivo = numeroEfetivo
-      ? (placaEfetiva || 'Veiculo') + ' - Motorista ' + numeroEfetivo
-      : (placaEfetiva || 'Veiculo') + ' - Sem motorista definido';
-    document.title = rotuloEfetivo + ' - Rota de entrega';
-    const h1 = document.querySelector('header h1');
-    if (h1) h1.textContent = rotuloEfetivo;
+  if (temAjuste(ajuste)) {
+    aplicarTroca(ajuste);
     const avisoEl = document.getElementById('avisoAjuste');
     if (avisoEl) {
       avisoEl.className = 'aviso-ajuste';
@@ -458,19 +584,48 @@ function mostrarRotaExcluida() {
 // codigos entre caminhoes quando exporta o mesmo dia de novo. Se a consulta
 // falhar (sem internet), a rota abre normalmente.
 if (db) {
-  const refExclusao = db.collection('ajustes_rotas').doc(DATA_ISO + '_excluida_' + PAGINA);
-  Promise.all([
-    refExclusao.get().catch(err => { console.error('Falha ao verificar exclusao:', err); return null; }),
-    db.collection('ajustes_rotas').doc(DATA_ISO + '_' + ROTA_ID).get()
+  const refExclusao = db.collection('ajustes_rotas').doc(DIA_BANCO + '_excluida_' + PAGINA);
+  // Sem internet, usa a ultima resposta guardada em vez de esperar a rede.
+  const fonte = { source: navigator.onLine ? 'default' : 'cache' };
+  const consulta = Promise.all([
+    refExclusao.get(fonte).catch(err => { console.error('Falha ao verificar exclusao:', err); return null; }),
+    db.collection('ajustes_rotas').doc(DIA_BANCO + '_' + ROTA_ID).get(fonte)
       .catch(err => { console.error('Falha ao buscar ajuste manual:', err); return null; })
-  ]).then(([exclusao, ajuste]) => {
-    const excluida = !!(exclusao && exclusao.exists);
+  ]);
+  // O motorista nunca pode ficar sem a lista: se o banco demorar, a rota abre
+  // como foi publicada, e o que chegar depois aparece por cima.
+  let aberta = false;
+  let excluida = false;
+  const abrir = ([exclusao, ajuste]) => {
+    const dados = ajuste && ajuste.exists ? ajuste.data() : null;
+    excluida = !!(exclusao && exclusao.exists);
     if (excluida) mostrarRotaExcluida();
-    else iniciarComAjuste(ajuste && ajuste.exists ? ajuste.data() : null);
+    else if (!aberta) iniciarComAjuste(dados);
+    else if (temAjuste(dados)) {
+      aplicarTroca(dados);
+      const avisoEl = document.getElementById('avisoAjuste');
+      avisoEl.className = 'aviso-ajuste';
+      avisoEl.innerHTML = '<b>O administrativo ajustou esta rota.</b> <a href="">Toque aqui para ver a ordem certa.</a>';
+    }
+    aberta = true;
+  };
+  setTimeout(() => { if (!aberta) abrir([null, null]); }, 5000);
+  consulta.then(respostas => {
+    abrir(respostas);
     // Se o administrativo excluir ou recolocar com a pagina aberta, recarrega.
     refExclusao.onSnapshot(doc => {
       if (!doc.metadata.fromCache && doc.exists !== excluida) window.location.reload();
     }, err => console.error('Falha ao acompanhar exclusao:', err));
+    // Troca de motorista ou de placa com a pagina aberta: o titulo muda na hora.
+    db.collection('ajustes_rotas').doc(DIA_BANCO + '_' + ROTA_ID).onSnapshot(doc => {
+      if (excluida || doc.metadata.fromCache) return;
+      const antes = rotuloAtual;
+      aplicarTroca(doc.exists ? doc.data() : null);
+      if (rotuloAtual === antes) return;
+      const avisoEl = document.getElementById('avisoAjuste');
+      avisoEl.className = 'aviso-ajuste';
+      avisoEl.textContent = 'O controlador mudou esta rota para ' + rotuloAtual + '.';
+    }, err => console.error('Falha ao acompanhar a troca:', err));
   });
 } else {
   iniciarComAjuste(null);

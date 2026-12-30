@@ -44,6 +44,8 @@ header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
 .filtro-data select, .filtro-motorista select { font-size: 1rem; min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; flex: 1 1 200px; min-width: 0; max-width: 420px; }
 .filtro-data select.compacta { flex: 1 1 100px; }
 .filtro-data a { font-size: 0.85rem; font-weight: 600; text-decoration: none; white-space: nowrap; padding: 10px 4px; }
+.atalhos { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: #fff; border-bottom: 1px solid var(--borda); }
+.atalhos a { display: flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid #c3ccc7; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; }
 .link-painel { display: block; max-width: 720px; margin: 0 auto; padding: 12px 16px; font-size: 0.9rem; font-weight: 600; text-align: center; }
 
 @media (max-width: 560px) {
@@ -122,7 +124,7 @@ ul.lista-rotas .placa { flex: none; min-width: 92px; padding: 6px 8px; border: 1
 footer { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 20px 16px 28px; }
 footer .marca { margin-top: 8px; }
 
-/* painel do supervisor */
+/* paineis de acompanhamento */
 main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 12px; align-items: start; }
 #painel > .rota-excluida { grid-column: 1 / -1; margin: 0; }
 .painel-rota { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px; min-width: 0; }
@@ -216,7 +218,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>TVA-4H02 - Sem motorista definido</h1>
-    <div class="sub">Rota de 27/12/2026 &middot; Atualizado em 29/12/2026 19:25</div>
+    <div class="sub">Rota de 27/12/2026 &middot; Atualizado em 29/12/2026 22:10</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -224,11 +226,9 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <main>
   <ol class="paradas" id="listaParadas"></ol>
   <div class="resumo">
-    <div><span>Original (ida/volta)</span><b>41.07 km</b></div>
-    <div><span>Otimizada (ida/volta)</span><b>33.17 km</b></div>
-    <div><span>Economia</span><b>7.91 km (19.2%)</b></div>
-    <div><span>Saída &rarr; 1ª parada</span><b>11.50 km</b></div>
-    <div><span>Última parada &rarr; volta</span><b>17.18 km</b></div>
+    <div><span>Rota (ida e volta)</span><b>33.17 km</b></div>
+    <div><span>Saída &rarr; 1ª parada</span><b>15.19 km</b></div>
+    <div><span>Última parada &rarr; volta</span><b>13.23 km</b></div>
   </div>
 </main>
 <footer><div class="marca">Distribuidora OG de Bebidas &middot; Revendedor Autorizado Heineken</div></footer>
@@ -237,17 +237,18 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "01000486", "pedido": "0135", "cliente": "CHACARA RANCHO VERDE", "endereco": "RUA CHACARA RANCHO V - JACUBA - ARAGUAINA/TO - CEP 77807010", "lat": -7.215699, "lon": -48.169994, "dist_anterior_km": 11.4992, "dist_proxima_km": 4.2186, "vendedores": {"110": ["0135"]}, "telefones": ["5563992282794"]}, {"seq": 2, "codigo": "01002859", "pedido": "0138", "cliente": "PESQUE PAGUE FISHER", "endereco": "RUA GLB XIXEBAL LT 14I3 - ZONA RURAL - ARAGUAINA/TO - CEP 77834899", "lat": -7.243259, "lon": -48.149659, "dist_anterior_km": 4.2186, "dist_proxima_km": 0.2685, "vendedores": {"110": ["0138"]}, "telefones": ["5563992491569", "5563992692547"]}, {"seq": 3, "codigo": "01002469", "pedido": "0126", "cliente": "RESTAURANTE DO PEQUI", "endereco": "RUA JOAQUIM QD 03 LT10 - JARDIM BELO - ARAGUAINA/TO - CEP 77824010", "lat": -7.24481, "lon": -48.150611, "dist_anterior_km": 0.2685, "dist_proxima_km": null, "vendedores": {"110": ["0126"]}, "telefones": ["5563991252299"]}];
+const PARADAS = [{"seq": 1, "codigo": "01002859", "pedido": "0138", "cliente": "PESQUE PAGUE FISHER", "endereco": "RUA GLB XIXEBAL LT 14I3 - ZONA RURAL - ARAGUAINA/TO - CEP 77834899", "lat": -7.243259, "lon": -48.149659, "dist_anterior_km": 15.186200000000001, "dist_proxima_km": 0.2685, "vendedores": {"110": ["0138"]}, "telefones": ["5563992491569", "5563992692547"]}, {"seq": 2, "codigo": "01002469", "pedido": "0126", "cliente": "RESTAURANTE DO PEQUI", "endereco": "RUA JOAQUIM QD 03 LT10 - JARDIM BELO - ARAGUAINA/TO - CEP 77824010", "lat": -7.24481, "lon": -48.150611, "dist_anterior_km": 0.2685, "dist_proxima_km": 4.487, "vendedores": {"110": ["0126"]}, "telefones": ["5563991252299"]}, {"seq": 3, "codigo": "01000486", "pedido": "0135", "cliente": "CHACARA RANCHO VERDE", "endereco": "RUA CHACARA RANCHO V - JACUBA - ARAGUAINA/TO - CEP 77807010", "lat": -7.215699, "lon": -48.169994, "dist_anterior_km": 4.487, "dist_proxima_km": null, "vendedores": {"110": ["0135"]}, "telefones": ["5563992282794"]}];
 const ORIGEM = {"lat": -7.22722092594843, "lon": -48.24978544427654};
-const TRACADO_IDA = [[-7.22693, -48.250414], [-7.207152, -48.241101], [-7.20786, -48.239589], [-7.208161, -48.234652], [-7.203712, -48.223746], [-7.201798, -48.21526], [-7.202998, -48.206099], [-7.202821, -48.202811], [-7.19847, -48.193958], [-7.19868, -48.189526], [-7.204471, -48.180867], [-7.212952, -48.169548], [-7.213401, -48.169162], [-7.21548, -48.170369], [-7.219477, -48.172313], [-7.213401, -48.169162], [-7.221209, -48.164911], [-7.243247, -48.149666], [-7.244798, -48.15062]];
-const TRACADO_VOLTA = [[-7.244798, -48.15062], [-7.243214, -48.149614], [-7.221209, -48.164911], [-7.213355, -48.169196], [-7.198715, -48.18798], [-7.197661, -48.19039], [-7.19804, -48.193477], [-7.202763, -48.203333], [-7.201754, -48.215578], [-7.203626, -48.223875], [-7.208109, -48.234907], [-7.207592, -48.239863], [-7.207057, -48.241057], [-7.206163, -48.240633], [-7.205925, -48.241098], [-7.228225, -48.251482], [-7.232451, -48.252836], [-7.232299, -48.252231], [-7.22693, -48.250414]];
+const TRACADO_IDA = [[-7.22693, -48.250414], [-7.207152, -48.241101], [-7.20786, -48.239589], [-7.208161, -48.234652], [-7.203712, -48.223746], [-7.201798, -48.21526], [-7.202998, -48.206099], [-7.202821, -48.202811], [-7.198492, -48.194041], [-7.198394, -48.190491], [-7.204471, -48.180867], [-7.212952, -48.169548], [-7.221209, -48.164911], [-7.243247, -48.149666], [-7.244798, -48.15062], [-7.245374, -48.151436], [-7.244772, -48.151864], [-7.243214, -48.149614], [-7.221209, -48.164911], [-7.213401, -48.169162], [-7.21548, -48.170369]];
+const TRACADO_VOLTA = [[-7.21548, -48.170369], [-7.213401, -48.169162], [-7.212659, -48.169838], [-7.198571, -48.188184], [-7.197786, -48.189778], [-7.197574, -48.191546], [-7.19804, -48.193477], [-7.202135, -48.201101], [-7.202732, -48.203209], [-7.201754, -48.215578], [-7.203626, -48.223875], [-7.208109, -48.234907], [-7.208174, -48.23658], [-7.207592, -48.239863], [-7.207057, -48.241057], [-7.206163, -48.240633], [-7.205925, -48.241098], [-7.228225, -48.251482], [-7.232451, -48.252836], [-7.232299, -48.252231], [-7.229477, -48.251564], [-7.22693, -48.250414]];
 const DATA_ISO = '2026-12-27';
+const DIA_BANCO = '2026-12-27';  // o dia no Firestore, por revenda (ver revendas.py)
 const ROTULO_ROTA = "TVA-4H02 - Sem motorista definido";
 const NUMERO_MOTORISTA = null;
 const ROTA_ID = "20261227003";
 const PAGINA = "TVA-4H02-Sem-motorista-definido";
 const VEICULO_ORIGINAL = "TVA-4H02";
-// Mudam com a troca feita no painel do supervisor (aplicarTroca).
+// Mudam com a troca feita no painel do controlador (aplicarTroca).
 let rotuloAtual = ROTULO_ROTA, motoristaAtual = NUMERO_MOTORISTA, veiculoAtual = VEICULO_ORIGINAL;
 
 // Status de entrega marcado pelo motorista (Entregue / Devolucao / Voltar
@@ -305,17 +306,17 @@ try {
 }
 
 function chaveStatus(codigo) {
-  return 'status_' + DATA_ISO + '_' + codigo;
+  return 'status_' + DIA_BANCO + '_' + codigo;
 }
 function lerStatus(codigo) {
   return localStorage.getItem(chaveStatus(codigo)) || '';
 }
 function salvarStatusRemoto(p, status) {
   if (!db) return;
-  const ref = db.collection('status_entregas').doc(DATA_ISO + '_' + p.codigo);
+  const ref = db.collection('status_entregas').doc(DIA_BANCO + '_' + p.codigo);
   if (status) {
     ref.set({
-      data: DATA_ISO,
+      data: DIA_BANCO,
       rotulo: rotuloAtual,
       codigo: p.codigo,
       cliente: p.cliente,
@@ -376,7 +377,7 @@ function montarAvisoVendedor(li, p) {
   avisos.forEach(([cargo, codigo, pedidos]) => {
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
-    const chave = 'aviso_' + DATA_ISO + '_' + p.codigo + '_' + codigo;
+    const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
     const pintar = () => {
       const aberto = !!lerStatus(p.codigo) && localStorage.getItem(chave) === lerStatus(p.codigo);
       const nome = cargo + ' ' + codigo;
@@ -508,7 +509,7 @@ paradasEfetivas.forEach(p => {
 // parada (pode ter sido marcado de outro aparelho) e sobrescreve o que
 // veio do localStorage, que e' so' um cache instantaneo local.
 if (db) {
-  db.collection('status_entregas').where('data', '==', DATA_ISO).get().then(snapshot => {
+  db.collection('status_entregas').where('data', '==', DIA_BANCO).get().then(snapshot => {
     snapshot.forEach(doc => {
       const dados = doc.data();
       const ref = referencias[dados.codigo];
@@ -583,12 +584,12 @@ function mostrarRotaExcluida() {
 // codigos entre caminhoes quando exporta o mesmo dia de novo. Se a consulta
 // falhar (sem internet), a rota abre normalmente.
 if (db) {
-  const refExclusao = db.collection('ajustes_rotas').doc(DATA_ISO + '_excluida_' + PAGINA);
+  const refExclusao = db.collection('ajustes_rotas').doc(DIA_BANCO + '_excluida_' + PAGINA);
   // Sem internet, usa a ultima resposta guardada em vez de esperar a rede.
   const fonte = { source: navigator.onLine ? 'default' : 'cache' };
   const consulta = Promise.all([
     refExclusao.get(fonte).catch(err => { console.error('Falha ao verificar exclusao:', err); return null; }),
-    db.collection('ajustes_rotas').doc(DATA_ISO + '_' + ROTA_ID).get(fonte)
+    db.collection('ajustes_rotas').doc(DIA_BANCO + '_' + ROTA_ID).get(fonte)
       .catch(err => { console.error('Falha ao buscar ajuste manual:', err); return null; })
   ]);
   // O motorista nunca pode ficar sem a lista: se o banco demorar, a rota abre
@@ -616,14 +617,14 @@ if (db) {
       if (!doc.metadata.fromCache && doc.exists !== excluida) window.location.reload();
     }, err => console.error('Falha ao acompanhar exclusao:', err));
     // Troca de motorista ou de placa com a pagina aberta: o titulo muda na hora.
-    db.collection('ajustes_rotas').doc(DATA_ISO + '_' + ROTA_ID).onSnapshot(doc => {
+    db.collection('ajustes_rotas').doc(DIA_BANCO + '_' + ROTA_ID).onSnapshot(doc => {
       if (excluida || doc.metadata.fromCache) return;
       const antes = rotuloAtual;
       aplicarTroca(doc.exists ? doc.data() : null);
       if (rotuloAtual === antes) return;
       const avisoEl = document.getElementById('avisoAjuste');
       avisoEl.className = 'aviso-ajuste';
-      avisoEl.textContent = 'O supervisor mudou esta rota para ' + rotuloAtual + '.';
+      avisoEl.textContent = 'O controlador mudou esta rota para ' + rotuloAtual + '.';
     }, err => console.error('Falha ao acompanhar a troca:', err));
   });
 } else {

@@ -44,6 +44,8 @@ header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
 .filtro-data select, .filtro-motorista select { font-size: 1rem; min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; flex: 1 1 200px; min-width: 0; max-width: 420px; }
 .filtro-data select.compacta { flex: 1 1 100px; }
 .filtro-data a { font-size: 0.85rem; font-weight: 600; text-decoration: none; white-space: nowrap; padding: 10px 4px; }
+.atalhos { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: #fff; border-bottom: 1px solid var(--borda); }
+.atalhos a { display: flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid #c3ccc7; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; }
 .link-painel { display: block; max-width: 720px; margin: 0 auto; padding: 12px 16px; font-size: 0.9rem; font-weight: 600; text-align: center; }
 
 @media (max-width: 560px) {
@@ -122,7 +124,7 @@ ul.lista-rotas .placa { flex: none; min-width: 92px; padding: 6px 8px; border: 1
 footer { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 20px 16px 28px; }
 footer .marca { margin-top: 8px; }
 
-/* painel do supervisor */
+/* paineis de acompanhamento */
 main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 12px; align-items: start; }
 #painel > .rota-excluida { grid-column: 1 / -1; margin: 0; }
 .painel-rota { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px; min-width: 0; }
@@ -216,7 +218,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>OLL-3030 - Motorista 799</h1>
-    <div class="sub">Rota de 27/12/2026 &middot; Atualizado em 29/12/2026 19:25</div>
+    <div class="sub">Rota de 27/12/2026 &middot; Atualizado em 29/12/2026 22:10</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -224,9 +226,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <main>
   <ol class="paradas" id="listaParadas"></ol>
   <div class="resumo">
-    <div><span>Original (ida/volta)</span><b>24.58 km</b></div>
-    <div><span>Otimizada (ida/volta)</span><b>24.58 km</b></div>
-    <div><span>Economia</span><b>0.00 km (0.0%)</b></div>
+    <div><span>Rota (ida e volta)</span><b>24.58 km</b></div>
     <div><span>Saída &rarr; 1ª parada</span><b>7.29 km</b></div>
     <div><span>Última parada &rarr; volta</span><b>9.57 km</b></div>
   </div>
@@ -242,12 +242,13 @@ const ORIGEM = {"lat": -7.22722092594843, "lon": -48.24978544427654};
 const TRACADO_IDA = [[-7.22693, -48.250414], [-7.214238, -48.244759], [-7.207152, -48.241101], [-7.20786, -48.239589], [-7.208226, -48.235007], [-7.203712, -48.223746], [-7.201814, -48.215384], [-7.203045, -48.205468], [-7.202583, -48.201627], [-7.201165, -48.199113], [-7.198492, -48.194041], [-7.198707, -48.192954], [-7.198394, -48.190491], [-7.199131, -48.188669], [-7.203534, -48.182991], [-7.203935, -48.181862], [-7.20342, -48.181522], [-7.203829, -48.18099], [-7.203357, -48.18062], [-7.204548, -48.179082], [-7.20471, -48.178872], [-7.205365, -48.179375], [-7.19791, -48.189407], [-7.197535, -48.192865], [-7.194243, -48.20344], [-7.185256, -48.200655], [-7.184473, -48.202269], [-7.183182, -48.202259], [-7.181712, -48.207127], [-7.181875, -48.207356]];
 const TRACADO_VOLTA = [[-7.181875, -48.207356], [-7.185687, -48.208309], [-7.187038, -48.211528], [-7.188045, -48.212429], [-7.189023, -48.21277], [-7.189056, -48.213551], [-7.190856, -48.215347], [-7.195095, -48.214872], [-7.19636, -48.215152], [-7.19747, -48.215993], [-7.198546, -48.217759], [-7.201863, -48.221205], [-7.203143, -48.221787], [-7.204045, -48.225145], [-7.208136, -48.235081], [-7.207592, -48.239863], [-7.207057, -48.241057], [-7.206163, -48.240633], [-7.205925, -48.241098], [-7.228225, -48.251482], [-7.232451, -48.252836], [-7.232299, -48.252231], [-7.229477, -48.251564], [-7.22693, -48.250414]];
 const DATA_ISO = '2026-12-27';
+const DIA_BANCO = '2026-12-27';  // o dia no Firestore, por revenda (ver revendas.py)
 const ROTULO_ROTA = "OLL-3030 - Motorista 799";
 const NUMERO_MOTORISTA = "799";
 const ROTA_ID = "20261227004";
 const PAGINA = "OLL-3030-Motorista-799";
 const VEICULO_ORIGINAL = "OLL-3030";
-// Mudam com a troca feita no painel do supervisor (aplicarTroca).
+// Mudam com a troca feita no painel do controlador (aplicarTroca).
 let rotuloAtual = ROTULO_ROTA, motoristaAtual = NUMERO_MOTORISTA, veiculoAtual = VEICULO_ORIGINAL;
 
 // Status de entrega marcado pelo motorista (Entregue / Devolucao / Voltar
@@ -305,17 +306,17 @@ try {
 }
 
 function chaveStatus(codigo) {
-  return 'status_' + DATA_ISO + '_' + codigo;
+  return 'status_' + DIA_BANCO + '_' + codigo;
 }
 function lerStatus(codigo) {
   return localStorage.getItem(chaveStatus(codigo)) || '';
 }
 function salvarStatusRemoto(p, status) {
   if (!db) return;
-  const ref = db.collection('status_entregas').doc(DATA_ISO + '_' + p.codigo);
+  const ref = db.collection('status_entregas').doc(DIA_BANCO + '_' + p.codigo);
   if (status) {
     ref.set({
-      data: DATA_ISO,
+      data: DIA_BANCO,
       rotulo: rotuloAtual,
       codigo: p.codigo,
       cliente: p.cliente,
@@ -376,7 +377,7 @@ function montarAvisoVendedor(li, p) {
   avisos.forEach(([cargo, codigo, pedidos]) => {
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
-    const chave = 'aviso_' + DATA_ISO + '_' + p.codigo + '_' + codigo;
+    const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
     const pintar = () => {
       const aberto = !!lerStatus(p.codigo) && localStorage.getItem(chave) === lerStatus(p.codigo);
       const nome = cargo + ' ' + codigo;
@@ -508,7 +509,7 @@ paradasEfetivas.forEach(p => {
 // parada (pode ter sido marcado de outro aparelho) e sobrescreve o que
 // veio do localStorage, que e' so' um cache instantaneo local.
 if (db) {
-  db.collection('status_entregas').where('data', '==', DATA_ISO).get().then(snapshot => {
+  db.collection('status_entregas').where('data', '==', DIA_BANCO).get().then(snapshot => {
     snapshot.forEach(doc => {
       const dados = doc.data();
       const ref = referencias[dados.codigo];
@@ -583,12 +584,12 @@ function mostrarRotaExcluida() {
 // codigos entre caminhoes quando exporta o mesmo dia de novo. Se a consulta
 // falhar (sem internet), a rota abre normalmente.
 if (db) {
-  const refExclusao = db.collection('ajustes_rotas').doc(DATA_ISO + '_excluida_' + PAGINA);
+  const refExclusao = db.collection('ajustes_rotas').doc(DIA_BANCO + '_excluida_' + PAGINA);
   // Sem internet, usa a ultima resposta guardada em vez de esperar a rede.
   const fonte = { source: navigator.onLine ? 'default' : 'cache' };
   const consulta = Promise.all([
     refExclusao.get(fonte).catch(err => { console.error('Falha ao verificar exclusao:', err); return null; }),
-    db.collection('ajustes_rotas').doc(DATA_ISO + '_' + ROTA_ID).get(fonte)
+    db.collection('ajustes_rotas').doc(DIA_BANCO + '_' + ROTA_ID).get(fonte)
       .catch(err => { console.error('Falha ao buscar ajuste manual:', err); return null; })
   ]);
   // O motorista nunca pode ficar sem a lista: se o banco demorar, a rota abre
@@ -616,14 +617,14 @@ if (db) {
       if (!doc.metadata.fromCache && doc.exists !== excluida) window.location.reload();
     }, err => console.error('Falha ao acompanhar exclusao:', err));
     // Troca de motorista ou de placa com a pagina aberta: o titulo muda na hora.
-    db.collection('ajustes_rotas').doc(DATA_ISO + '_' + ROTA_ID).onSnapshot(doc => {
+    db.collection('ajustes_rotas').doc(DIA_BANCO + '_' + ROTA_ID).onSnapshot(doc => {
       if (excluida || doc.metadata.fromCache) return;
       const antes = rotuloAtual;
       aplicarTroca(doc.exists ? doc.data() : null);
       if (rotuloAtual === antes) return;
       const avisoEl = document.getElementById('avisoAjuste');
       avisoEl.className = 'aviso-ajuste';
-      avisoEl.textContent = 'O supervisor mudou esta rota para ' + rotuloAtual + '.';
+      avisoEl.textContent = 'O controlador mudou esta rota para ' + rotuloAtual + '.';
     }, err => console.error('Falha ao acompanhar a troca:', err));
   });
 } else {

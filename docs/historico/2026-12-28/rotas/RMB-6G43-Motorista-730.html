@@ -44,6 +44,8 @@ header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
 .filtro-data select, .filtro-motorista select { font-size: 1rem; min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; flex: 1 1 200px; min-width: 0; max-width: 420px; }
 .filtro-data select.compacta { flex: 1 1 100px; }
 .filtro-data a { font-size: 0.85rem; font-weight: 600; text-decoration: none; white-space: nowrap; padding: 10px 4px; }
+.atalhos { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: #fff; border-bottom: 1px solid var(--borda); }
+.atalhos a { display: flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid #c3ccc7; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; }
 .link-painel { display: block; max-width: 720px; margin: 0 auto; padding: 12px 16px; font-size: 0.9rem; font-weight: 600; text-align: center; }
 
 @media (max-width: 560px) {
@@ -73,6 +75,13 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .parada .num { background: #334155; color: #fff; border-radius: 50%; width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: 700; }
 .parada .info { flex: 1; min-width: 0; }
 .parada .cliente { font-weight: 700; font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.parada .topo { display: flex; align-items: flex-start; gap: 10px; }
+.parada .topo .cliente { flex: 1; min-width: 0; }
+.vendedor { display: inline-block; padding: 1px 7px; border-radius: 6px; background: #e8f3ed; border: 1px solid #b9d8c7; color: #07502f; font-size: 0.75rem; font-weight: 700; vertical-align: 2px; white-space: nowrap; }
+.telefones { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.telefones:empty { display: none; }
+.btn-telefone { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 4px 9px; border-radius: 8px; border: 1px solid var(--verde); background: var(--verde-claro); color: var(--verde-escuro); text-decoration: none; font-size: 0.78rem; line-height: 1.15; font-weight: 700; white-space: pre-line; font-variant-numeric: tabular-nums; }
+.btn-telefone svg { flex: none; width: 17px; height: 17px; }
 .parada .endereco { font-size: 0.9rem; margin-top: 3px; }
 .parada .codigo, .parada .meta { font-size: 0.8rem; color: var(--texto-2); margin-top: 4px; }
 .parada .btn-maps { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 12px; padding: 8px 12px; background: var(--verde); color: #fff; border-radius: 8px; text-decoration: none; font-size: 0.95rem; font-weight: 600; }
@@ -84,6 +93,10 @@ ol.paradas { list-style: none; margin: 0; padding: 0; }
 .status-btn.entregue.ativo { background: var(--entregue); border-color: var(--entregue); color: #fff; }
 .status-btn.devolucao.ativo { background: var(--devolucao); border-color: var(--devolucao); color: #fff; }
 .status-btn.fechado.ativo { background: var(--fechado); border-color: var(--fechado); color: #fff; }
+.avisar-vendedor { display: none; }
+.parada.status-entregue .avisar-vendedor, .parada.status-devolucao .avisar-vendedor, .parada.status-fechado .avisar-vendedor { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.btn-whats { flex: 1 1 90px; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 38px; padding: 4px; border-radius: 8px; background: #0b7a55; color: #fff; text-decoration: none; font-size: clamp(0.68rem, 3.5vw, 0.8rem); font-weight: 600; white-space: nowrap; }
+.btn-whats svg { flex: none; width: 14px; height: 14px; }
 .parada.status-entregue .num { background: var(--entregue); }
 .parada.status-devolucao .num { background: var(--devolucao); }
 .parada.status-fechado .num { background: var(--fechado); }
@@ -111,7 +124,7 @@ ul.lista-rotas .placa { flex: none; min-width: 92px; padding: 6px 8px; border: 1
 footer { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 20px 16px 28px; }
 footer .marca { margin-top: 8px; }
 
-/* painel do supervisor */
+/* paineis de acompanhamento */
 main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 12px; align-items: start; }
 #painel > .rota-excluida { grid-column: 1 / -1; margin: 0; }
 .painel-rota { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px; min-width: 0; }
@@ -130,6 +143,19 @@ main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(au
 .painel-linha.status-fechado .p-status { color: var(--fechado); }
 .painel-linha.status-pendente .p-status { color: var(--pendente); font-weight: 400; }
 .btn-aviso { min-height: 34px; padding: 4px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; font-size: 0.78rem; white-space: nowrap; }
+.btn-troca { min-height: 40px; margin: 0 0 10px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--verde); background: #fff; color: var(--verde); font-size: 0.85rem; font-weight: 600; }
+.troca { width: min(420px, calc(100vw - 32px)); border: 0; border-radius: 14px; padding: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.troca::backdrop { background: rgba(0,0,0,.45); }
+.troca h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.troca p { margin: 0 0 10px; font-size: 0.85rem; color: var(--texto-2); }
+.troca label { display: block; margin: 8px 0 4px; font-size: 0.85rem; font-weight: 600; }
+.troca input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 8px 12px; border: 1px solid #c3ccc7; border-radius: 10px; font-size: 1rem; }
+.troca .troca-erro { margin: 10px 0 0; color: #c81e1e; font-weight: 600; }
+.troca .troca-erro:empty { display: none; }
+.troca-botoes { display: grid; gap: 8px; margin-top: 14px; }
+.troca-botoes button { min-height: 46px; border-radius: 10px; border: 1px solid #c3ccc7; background: #fff; font-size: 0.95rem; }
+.troca-botoes .troca-salvar { border: 0; background: var(--verde); color: #fff; font-weight: 600; }
+.troca-botoes button:disabled { opacity: .6; }
 .btn-aviso:hover { border-color: var(--aviso); color: var(--aviso); }
 .painel-atualizado { text-align: center; font-size: 0.8rem; color: var(--texto-2); padding: 8px; }
 
@@ -192,7 +218,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>RMB-6G43 - Motorista 730</h1>
-    <div class="sub">Atualizado em 29/12/2026 02:19</div>
+    <div class="sub">Rota de 28/12/2026 &middot; Atualizado em 29/12/2026 22:10</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -200,11 +226,9 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <main>
   <ol class="paradas" id="listaParadas"></ol>
   <div class="resumo">
-    <div><span>Original (ida/volta)</span><b>48.29 km</b></div>
-    <div><span>Otimizada (ida/volta)</span><b>51.18 km</b></div>
-    <div><span>Economia</span><b>-2.89 km (-6.0%)</b></div>
+    <div><span>Rota (ida e volta)</span><b>41.02 km</b></div>
     <div><span>Saída &rarr; 1ª parada</span><b>7.18 km</b></div>
-    <div><span>Última parada &rarr; volta</span><b>15.26 km</b></div>
+    <div><span>Última parada &rarr; volta</span><b>8.74 km</b></div>
   </div>
 </main>
 <footer><div class="marca">Distribuidora OG de Bebidas &middot; Revendedor Autorizado Heineken</div></footer>
@@ -213,16 +237,19 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "01000032", "pedido": "0077", "cliente": "SACOLAO GLOBO", "endereco": "AV FILADELFIA, 168 -00744BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77813520", "lat": -7.201808, "lon": -48.200084, "dist_anterior_km": 7.1757, "dist_proxima_km": 0.8488}, {"seq": 2, "codigo": "01002768", "pedido": "0156", "cliente": "ACOUGUE CANAA", "endereco": "AV FILADELFIA ENTRE 2 DE ABRIL, 119FEIRINHAARAGUAINATO - FEIRINHA - ARAGUAINA/TO - CEP 77818090", "lat": -7.199478, "lon": -48.196223, "dist_anterior_km": 0.8488, "dist_proxima_km": 0.502}, {"seq": 3, "codigo": "01000745", "pedido": "0182", "cliente": "BH BEBIDAS", "endereco": "RUA JOSE ELIAS ROSA S/N -00874BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77825040", "lat": -7.197377, "lon": -48.1955, "dist_anterior_km": 0.502, "dist_proxima_km": 0.1771}, {"seq": 4, "codigo": "01000154", "pedido": "0096", "cliente": "CASA DE CARNE SOARES", "endereco": "AV PRIMEIRO DE JANEIRO, 764 -00764BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77825040", "lat": -7.196391, "lon": -48.196448, "dist_anterior_km": 0.1771, "dist_proxima_km": 0.1021}, {"seq": 5, "codigo": "01000555", "pedido": "0192", "cliente": "BAR DO SABINO", "endereco": "RUA NEMESIO, 271 -00837BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807100", "lat": -7.196685, "lon": -48.196956, "dist_anterior_km": 0.1021, "dist_proxima_km": 0.2095}, {"seq": 6, "codigo": "01002833", "pedido": "0185", "cliente": "ADEGA E BAR PURA DOS", "endereco": "AV PRIMEIRO DE JANEIRO QD 127 LT30 S/NCENTROARAGUAINATO - CENTRO - ARAGUAINA/TO - CEP 77803140", "lat": -7.19589, "lon": -48.198281, "dist_anterior_km": 0.2095, "dist_proxima_km": 0.2534}, {"seq": 7, "codigo": "01002592", "pedido": "0196", "cliente": "ESQUINA BEER      01", "endereco": "RUA 6 CASA 5, 698BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807260", "lat": -7.197526, "lon": -48.199139, "dist_anterior_km": 0.2534, "dist_proxima_km": 0.2496}, {"seq": 8, "codigo": "01000114", "pedido": "0157", "cliente": "COMERCIAL SAO JOAO", "endereco": "RUA CINCO, 660 -00756BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807260", "lat": -7.197342, "lon": -48.200436, "dist_anterior_km": 0.2496, "dist_proxima_km": 0.2027}, {"seq": 9, "codigo": "01002772", "pedido": "0087", "cliente": "SUPER ROCHA       03", "endereco": "AV TIRADENTESS QD78 LT11, 420BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807170", "lat": -7.197796, "lon": -48.202146, "dist_anterior_km": 0.2027, "dist_proxima_km": 0.1754}, {"seq": 10, "codigo": "01002343", "pedido": "0080", "cliente": "COMERCIAL DCA", "endereco": "AV TIRADENTES, 586BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807170", "lat": -7.199273, "lon": -48.201567, "dist_anterior_km": 0.1754, "dist_proxima_km": 0.3334}, {"seq": 11, "codigo": "01001296", "pedido": "0205", "cliente": "FULL TIME", "endereco": "RUA PREFEITO JOAO DE SOUSA LIMA, 934BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 07807160", "lat": -7.201612, "lon": -48.201659, "dist_anterior_km": 0.3334, "dist_proxima_km": 0.8246}, {"seq": 12, "codigo": "01000774", "pedido": "0198", "cliente": "MAGRO BEBIDA", "endereco": "RUA PREFEITO JOAO DE SOUSA LIMA, 370 -00607SETOR CENTRALARAGUAINATO - SETOR CENTRAL - ARAGUAINA/TO - CEP 77807160", "lat": -7.196666, "lon": -48.203348, "dist_anterior_km": 0.8246, "dist_proxima_km": 0.0298}, {"seq": 13, "codigo": "01000113", "pedido": "0180", "cliente": "SUPER BOX CHEIRO VER", "endereco": "AV PREFEITO JOAO DE SOUSA LIMA, 303 -00460BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807230", "lat": -7.196499, "lon": -48.20346, "dist_anterior_km": 0.0298, "dist_proxima_km": 0.4477}, {"seq": 14, "codigo": "01003058", "pedido": "0123", "cliente": "VJ ADEGA", "endereco": "RUA 2 DE JULHO ESQUINA COM CONEGO JOAO LIMA - S/NCENTROARAGUAINATO - CENTRO - ARAGUAINA/TO - CEP 77800000", "lat": -7.193258, "lon": -48.203256, "dist_anterior_km": 0.4477, "dist_proxima_km": 0.2551}, {"seq": 15, "codigo": "01001126", "pedido": "0140", "cliente": "QUINTAL DO ESPETO", "endereco": "RUA RODOVIARIA, 8 -00923BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807090", "lat": -7.191075, "lon": -48.202491, "dist_anterior_km": 0.2551, "dist_proxima_km": 0.387}, {"seq": 16, "codigo": "01000058", "pedido": "0119", "cliente": "SUPER MARQUES", "endereco": "RUA RODOVIARIA, 696 -00749BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77805040", "lat": -7.191687, "lon": -48.201072, "dist_anterior_km": 0.387, "dist_proxima_km": 0.5465}, {"seq": 17, "codigo": "01000547", "pedido": "0120", "cliente": "BAR DA VANIA", "endereco": "RUA RODOVIARIA 868 S/N -00836BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77825040", "lat": -7.192045, "lon": -48.199442, "dist_anterior_km": 0.5465, "dist_proxima_km": 0.4456}, {"seq": 18, "codigo": "01002428", "pedido": "0079", "cliente": "MAISKTOP", "endereco": "RUA ALFREDO NASSER, 709BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807150", "lat": -7.189323, "lon": -48.198691, "dist_anterior_km": 0.4456, "dist_proxima_km": 0.21730000000000002}, {"seq": 19, "codigo": "01000609", "pedido": "0115", "cliente": "BAR JL", "endereco": "RUA CEL GONCALVES LE S/N -00844BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807180", "lat": -7.190506, "lon": -48.197817, "dist_anterior_km": 0.21730000000000002, "dist_proxima_km": 0.8196}, {"seq": 20, "codigo": "01002059", "pedido": "0188", "cliente": "ADEGAO WF         01", "endereco": "RUA DOS JATOBAS S/NBAIRRO ARAGUAINA SULARAGUAINATO - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77827090", "lat": -7.189398, "lon": -48.191719, "dist_anterior_km": 0.8196, "dist_proxima_km": 0.0072}, {"seq": 21, "codigo": "01000805", "pedido": "0193", "cliente": "SUL BEBIDAS", "endereco": "RUA DOS JATOBAS 635 S/NBAIRRO ARAGUAINA SULARAGUAINATO - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77827090", "lat": -7.189446, "lon": -48.191675, "dist_anterior_km": 0.0072, "dist_proxima_km": 0.2914}, {"seq": 22, "codigo": "01000464", "pedido": "0195", "cliente": "BAR DA JOANA 01", "endereco": "RUA DAS MARCIEIRAS, 580 -01050BAIRRO ARAGUAINA SULARAGUAINATO - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77827190", "lat": -7.188096, "lon": -48.189686, "dist_anterior_km": 0.2914, "dist_proxima_km": 0.2312}, {"seq": 23, "codigo": "01000012", "pedido": "0097", "cliente": "MERC E BAR LUNA", "endereco": "AV GUAIBA, 539 -00939BAIRRO ARAGUAINA SULARAGUAINATO - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77800000", "lat": -7.189588, "lon": -48.18888, "dist_anterior_km": 0.2312, "dist_proxima_km": 0.24259999999999998}, {"seq": 24, "codigo": "01002558", "pedido": "0194", "cliente": "BAGUGIL BEB CONVENIE", "endereco": "RUA SAO FRANCISCO QD 03 LT 10, 702LOTEAMENTO ARAGUAINAARAGUAINATO - LOTEAMENTO ARAGUAINA - ARAGUAINA/TO - CEP 77826532", "lat": -7.189244, "lon": -48.187321, "dist_anterior_km": 0.24259999999999998, "dist_proxima_km": 0.45280000000000004}, {"seq": 25, "codigo": "01002550", "pedido": "0204", "cliente": "ACOUGUE PN CARNES", "endereco": "RUA DOS JATOBAS, 775LOTEAMENTO ARAGUAINAARAGUAINATO - LOTEAMENTO ARAGUAINA - ARAGUAINA/TO - CEP 77827090", "lat": -7.191942, "lon": -48.189481, "dist_anterior_km": 0.45280000000000004, "dist_proxima_km": 0.0525}, {"seq": 26, "codigo": "01000732", "pedido": "0202", "cliente": "ADEGA SUL 01", "endereco": "RUA JATOBA, 842 -QD11 LT01BAIRRO ARAGUAINA SULARAGUAINATO - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77825040", "lat": -7.191574, "lon": -48.189782, "dist_anterior_km": 0.0525, "dist_proxima_km": 1.0488}, {"seq": 27, "codigo": "01000034", "pedido": "0088", "cliente": "BAR DO FILO", "endereco": "RUA DAS JAQUEIRAS QD E5 LT 18 S/NBAIRRO ARAGUAINA SULARAGUAINATO - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77827170", "lat": -7.184905, "lon": -48.188323, "dist_anterior_km": 1.0488, "dist_proxima_km": 0.29560000000000003}, {"seq": 28, "codigo": "01000148", "pedido": "0092", "cliente": "COMER AMORIM", "endereco": "RUA JABUTICABESQ S/NBAIRRO ARAGUAINA SULARAGUAINATO - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77825040", "lat": -7.18415, "lon": -48.18633, "dist_anterior_km": 0.29560000000000003, "dist_proxima_km": 0.3417}, {"seq": 29, "codigo": "01000592", "pedido": "0098", "cliente": "BAR E ADEGA CORRO", "endereco": "RUA DAS MACIEIRAS S/N -01071BAIRRO ARAGUAINA SULARAGUAINATO - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77825040", "lat": -7.182976, "lon": -48.184168, "dist_anterior_km": 0.3417, "dist_proxima_km": 0.8101}, {"seq": 30, "codigo": "01001277", "pedido": "0099", "cliente": "MERCADINHO DO AVACY", "endereco": "AV BRASIL, 144TEREZA HILARIOARAGUAINATO - TEREZA HILARIO - ARAGUAINA/TO - CEP 77826498", "lat": -7.187235, "lon": -48.18016, "dist_anterior_km": 0.8101, "dist_proxima_km": 1.8086}, {"seq": 31, "codigo": "01002566", "pedido": "0203", "cliente": "ADEGA ICE BEER    01", "endereco": "RUA R 15 QD 23 LT 01 S/NVILA PATROCINIOARAGUAINATO - VILA PATROCINIO - ARAGUAINA/TO - CEP 77826618", "lat": -7.198116, "lon": -48.180124, "dist_anterior_km": 1.8086, "dist_proxima_km": 0.1789}, {"seq": 32, "codigo": "01002507", "pedido": "0181", "cliente": "ADEGA MARTINS     01", "endereco": "RUA RODOVIARIA, 1033SETOR RAIZALARAGUAINATO - SETOR RAIZAL - ARAGUAINA/TO - CEP 77826521", "lat": -7.1971, "lon": -48.181213, "dist_anterior_km": 0.1789, "dist_proxima_km": 0.8746}, {"seq": 33, "codigo": "01002552", "pedido": "0135", "cliente": "POINT BAR E RESTAURA", "endereco": "RUA 0015 QD 18 LT 04 S/NVILA PATROCINIOARAGUAINATO - VILA PATROCINIO - ARAGUAINA/TO - CEP 77826618", "lat": -7.201654, "lon": -48.183174, "dist_anterior_km": 0.8746, "dist_proxima_km": 0.44260000000000005}, {"seq": 34, "codigo": "01000083", "pedido": "0179", "cliente": "COML BOM PRECO", "endereco": "RUA YPE AMARELO 320 S/N -00958JARDIM DAS FLORESARAGUAINATO - JARDIM DAS FLORES - ARAGUAINA/TO - CEP 77804040", "lat": -7.203936, "lon": -48.180575, "dist_anterior_km": 0.44260000000000005, "dist_proxima_km": 1.7502}, {"seq": 35, "codigo": "01000506", "pedido": "0189", "cliente": "BAR OURO VERDE", "endereco": "AV PRIMEIRO DE JANEIRO, 2985BAIRRO SAO JOAOARAGUAINATO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77803140", "lat": -7.197015, "lon": -48.194175, "dist_anterior_km": 1.7502, "dist_proxima_km": 1.6045}, {"seq": 36, "codigo": "01000630", "pedido": "0186", "cliente": "BAR DO ORLANDO", "endereco": "RUA 02, 253 -00361BAIRRO SANTA LUZIAARAGUAINATO - BAIRRO SANTA LUZIA - ARAGUAINA/TO - CEP 77808455", "lat": -7.201165, "lon": -48.19256, "dist_anterior_km": 1.6045, "dist_proxima_km": 3.8421999999999996}, {"seq": 37, "codigo": "01000107", "pedido": "0089", "cliente": "MERCADINHO DO LUIZ", "endereco": "RUA DOS DOS CEDROS S/NSETOR IMACULADA CONCARAGUAINATO - SETOR IMACULADA CONC - ARAGUAINA/TO - CEP 77827100", "lat": -7.186165, "lon": -48.193636, "dist_anterior_km": 3.8421999999999996, "dist_proxima_km": 7.4416}, {"seq": 38, "codigo": "01002958", "pedido": "0066", "cliente": "RIACHO FUNDO", "endereco": "RU1 R 11 QD03 LT05 S/NMORADA DO SOL IIIARAGUAINATO - MORADA DO SOL III - ARAGUAINA/TO - CEP 77800000", "lat": -7.23096, "lon": -48.158085, "dist_anterior_km": 7.4416, "dist_proxima_km": null}];
+const PARADAS = [{"seq": 1, "codigo": "01000032", "pedido": "0077", "cliente": "SACOLAO GLOBO", "endereco": "AV FILADELFIA 168 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77813520", "lat": -7.201808, "lon": -48.200084, "dist_anterior_km": 7.1757, "dist_proxima_km": 0.8488, "vendedores": {"104": ["0077"]}, "telefones": ["5563992323825"]}, {"seq": 2, "codigo": "01002768", "pedido": "0156", "cliente": "ACOUGUE CANAA", "endereco": "AV FILADELFIA ENTRE 2 DE ABRIL 119 - FEIRINHA - ARAGUAINA/TO - CEP 77818090", "lat": -7.199478, "lon": -48.196223, "dist_anterior_km": 0.8488, "dist_proxima_km": 0.5768, "vendedores": {"104": ["0156"]}, "telefones": ["5563992808163"]}, {"seq": 3, "codigo": "01002833", "pedido": "0185", "cliente": "ADEGA E BAR PURA DOS", "endereco": "AV PRIMEIRO DE JANEIRO QD 127 LT30 - CENTRO - ARAGUAINA/TO - CEP 77803140", "lat": -7.19589, "lon": -48.198281, "dist_anterior_km": 0.5768, "dist_proxima_km": 0.6447, "vendedores": {"104": ["0185"]}, "telefones": ["5563991364557"]}, {"seq": 4, "codigo": "01000774", "pedido": "0137 / 0139 / 0198", "cliente": "MAGRO BEBIDA", "endereco": "RUA PREFEITO JOAO DE SOUSA LIMA 370 - SETOR CENTRAL - ARAGUAINA/TO - CEP 77807160", "lat": -7.196666, "lon": -48.203348, "dist_anterior_km": 0.6447, "dist_proxima_km": 0.0298, "vendedores": {"104": ["0137", "0139", "0198"]}, "telefones": ["5563992124683"]}, {"seq": 5, "codigo": "01000113", "pedido": "0180", "cliente": "SUPER BOX CHEIRO VER", "endereco": "AV PREFEITO JOAO DE SOUSA LIMA 303 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807230", "lat": -7.196499, "lon": -48.20346, "dist_anterior_km": 0.0298, "dist_proxima_km": 0.4477, "vendedores": {"104": ["0180"]}, "telefones": ["5563992541027"]}, {"seq": 6, "codigo": "01003058", "pedido": "0123", "cliente": "VJ ADEGA", "endereco": "RUA 2 DE JULHO ESQUINA COM CONEGO JOAO LIMA - CENTRO - ARAGUAINA/TO - CEP 77800000", "lat": -7.193258, "lon": -48.203256, "dist_anterior_km": 0.4477, "dist_proxima_km": 0.2551, "vendedores": {"105": ["0123"]}, "telefones": ["5563992378295"]}, {"seq": 7, "codigo": "01001126", "pedido": "0140", "cliente": "QUINTAL DO ESPETO", "endereco": "RUA RODOVIARIA 8 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807090", "lat": -7.191075, "lon": -48.202491, "dist_anterior_km": 0.2551, "dist_proxima_km": 0.387, "vendedores": {"105": ["0140"]}, "telefones": ["5563984793176"]}, {"seq": 8, "codigo": "01000058", "pedido": "0119", "cliente": "SUPER MARQUES", "endereco": "RUA RODOVIARIA 696 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77805040", "lat": -7.191687, "lon": -48.201072, "dist_anterior_km": 0.387, "dist_proxima_km": 0.5465, "vendedores": {"105": ["0119"]}, "telefones": ["5563992398250"]}, {"seq": 9, "codigo": "01000547", "pedido": "0120", "cliente": "BAR DA VANIA", "endereco": "RUA RODOVIARIA 868 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77825040", "lat": -7.192045, "lon": -48.199442, "dist_anterior_km": 0.5465, "dist_proxima_km": 0.4701, "vendedores": {"105": ["0120"]}, "telefones": ["5563992850301"]}, {"seq": 10, "codigo": "01000609", "pedido": "0115", "cliente": "BAR JL", "endereco": "RUA CEL GONCALVES LE - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807180", "lat": -7.190506, "lon": -48.197817, "dist_anterior_km": 0.4701, "dist_proxima_km": 0.21730000000000002, "vendedores": {"105": ["0115"]}, "telefones": ["5563992165074"]}, {"seq": 11, "codigo": "01002428", "pedido": "0079", "cliente": "MAISKTOP", "endereco": "RUA ALFREDO NASSER 709 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807150", "lat": -7.189323, "lon": -48.198691, "dist_anterior_km": 0.21730000000000002, "dist_proxima_km": 0.9519, "vendedores": {"105": ["0079"]}, "telefones": ["5563992848197"]}, {"seq": 12, "codigo": "01000107", "pedido": "0089", "cliente": "MERCADINHO DO LUIZ", "endereco": "RUA DOS DOS CEDROS - SETOR IMACULADA CONC - ARAGUAINA/TO - CEP 77827100", "lat": -7.186165, "lon": -48.193636, "dist_anterior_km": 0.9519, "dist_proxima_km": 0.4807, "vendedores": {"105": ["0089"]}, "telefones": ["5563991006926"]}, {"seq": 13, "codigo": "01002059", "pedido": "0188", "cliente": "ADEGAO WF         01", "endereco": "RUA JATOBAS - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77827090", "lat": -7.189398, "lon": -48.191719, "dist_anterior_km": 0.4807, "dist_proxima_km": 0.0072, "vendedores": {"104": ["0188"]}, "telefones": ["5563992046593"]}, {"seq": 14, "codigo": "01000805", "pedido": "0193", "cliente": "SUL BEBIDAS", "endereco": "RUA DOS JATOBAS 635 - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77827090", "lat": -7.189446, "lon": -48.191675, "dist_anterior_km": 0.0072, "dist_proxima_km": 0.3148, "vendedores": {"104": ["0193"]}, "telefones": ["5563992950401"]}, {"seq": 15, "codigo": "01000732", "pedido": "0202", "cliente": "ADEGA SUL 01", "endereco": "RUA JATOBA 842 - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77825040", "lat": -7.191574, "lon": -48.189782, "dist_anterior_km": 0.3148, "dist_proxima_km": 0.0525, "vendedores": {"104": ["0202"]}, "telefones": ["5563992177369"]}, {"seq": 16, "codigo": "01002550", "pedido": "0204", "cliente": "ACOUGUE PN CARNES", "endereco": "RUA JATOBAS 775 - LOTEAMENTO ARAGUAINA - ARAGUAINA/TO - CEP 77827090", "lat": -7.191942, "lon": -48.189481, "dist_anterior_km": 0.0525, "dist_proxima_km": 0.4958, "vendedores": {"104": ["0204"]}, "telefones": ["5563992530092"]}, {"seq": 17, "codigo": "01002558", "pedido": "0194", "cliente": "BAGUGIL BEB CONVENIE", "endereco": "RUA FRANCISCO QD 03 LT 10 702 - LOTEAMENTO ARAGUAINA - ARAGUAINA/TO - CEP 77826532", "lat": -7.189244, "lon": -48.187321, "dist_anterior_km": 0.4958, "dist_proxima_km": 0.3481, "vendedores": {"104": ["0194"]}, "telefones": ["5563992805830"]}, {"seq": 18, "codigo": "01000012", "pedido": "0097", "cliente": "MERC E BAR LUNA", "endereco": "AV GUAIBA 539 - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77800000", "lat": -7.189588, "lon": -48.18888, "dist_anterior_km": 0.3481, "dist_proxima_km": 0.2312, "vendedores": {"104": ["0097"]}, "telefones": ["5563992610389"]}, {"seq": 19, "codigo": "01000464", "pedido": "0195", "cliente": "BAR DA JOANA 01", "endereco": "RUA MARCIEIRAS 580 - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77827190", "lat": -7.188096, "lon": -48.189686, "dist_anterior_km": 0.2312, "dist_proxima_km": 0.49510000000000004, "vendedores": {"104": ["0195"]}, "telefones": ["5563992376796"]}, {"seq": 20, "codigo": "01000034", "pedido": "0088", "cliente": "BAR DO FILO", "endereco": "RUA DAS JAQUEIRAS QD E5 LT 18 - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77827170", "lat": -7.184905, "lon": -48.188323, "dist_anterior_km": 0.49510000000000004, "dist_proxima_km": 0.29560000000000003, "vendedores": {"110": ["0088"]}, "telefones": ["5563992040116", "5563992239094"]}, {"seq": 21, "codigo": "01000148", "pedido": "0092", "cliente": "COMER AMORIM", "endereco": "RUA JABUTICABESQ - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77825040", "lat": -7.18415, "lon": -48.18633, "dist_anterior_km": 0.29560000000000003, "dist_proxima_km": 0.3417, "vendedores": {"110": ["0092"]}, "telefones": ["5563992531981"]}, {"seq": 22, "codigo": "01000592", "pedido": "0098", "cliente": "BAR E ADEGA CORRO", "endereco": "RUA DAS MACIEIRAS - BAIRRO ARAGUAINA SUL - ARAGUAINA/TO - CEP 77825040", "lat": -7.182976, "lon": -48.184168, "dist_anterior_km": 0.3417, "dist_proxima_km": 0.8101, "vendedores": {"110": ["0098"]}, "telefones": ["5563992928252"]}, {"seq": 23, "codigo": "01001277", "pedido": "0099", "cliente": "MERCADINHO DO AVACY", "endereco": "AV BRASIL 144 - TEREZA HILARIO - ARAGUAINA/TO - CEP 77826498", "lat": -7.187235, "lon": -48.18016, "dist_anterior_km": 0.8101, "dist_proxima_km": 1.8773, "vendedores": {"110": ["0099"]}, "telefones": ["5563991194933"]}, {"seq": 24, "codigo": "01002507", "pedido": "0181", "cliente": "ADEGA MARTINS     01", "endereco": "RUA RODOVIARIA 1033 - SETOR RAIZAL - ARAGUAINA/TO - CEP 77826521", "lat": -7.1971, "lon": -48.181213, "dist_anterior_km": 1.8773, "dist_proxima_km": 0.1789, "vendedores": {"104": ["0181"]}, "telefones": ["5563992690462"]}, {"seq": 25, "codigo": "01002566", "pedido": "0203", "cliente": "ADEGA ICE BEER    01", "endereco": "RUA R 15 QD 23 LT 01 - VILA PATROCINIO - ARAGUAINA/TO - CEP 77826618", "lat": -7.198116, "lon": -48.180124, "dist_anterior_km": 0.1789, "dist_proxima_km": 0.8119, "vendedores": {"104": ["0203"]}, "telefones": ["5563992921892"]}, {"seq": 26, "codigo": "01000083", "pedido": "0179", "cliente": "COML BOM PRECO", "endereco": "RUA YPE AMARELO 320 - JARDIM DAS FLORES - ARAGUAINA/TO - CEP 77804040", "lat": -7.203936, "lon": -48.180575, "dist_anterior_km": 0.8119, "dist_proxima_km": 4.1349, "vendedores": {"103": ["0179"]}, "telefones": ["5563992623028"]}, {"seq": 27, "codigo": "01002958", "pedido": "0066", "cliente": "RIACHO FUNDO", "endereco": "RU1 R 11 QD03 LT05 - MORADA DO SOL III - ARAGUAINA/TO - CEP 77800000", "lat": -7.23096, "lon": -48.158085, "dist_anterior_km": 4.1349, "dist_proxima_km": 4.411, "vendedores": {"110": ["0066"]}, "telefones": ["5563992195506"]}, {"seq": 28, "codigo": "01002552", "pedido": "0135", "cliente": "POINT BAR E RESTAURA", "endereco": "RUA 0015 QD 18 LT 04 - VILA PATROCINIO - ARAGUAINA/TO - CEP 77826618", "lat": -7.201654, "lon": -48.183174, "dist_anterior_km": 4.411, "dist_proxima_km": 1.8471, "vendedores": {"104": ["0135"]}, "telefones": ["5563992458656"]}, {"seq": 29, "codigo": "01000630", "pedido": "0186", "cliente": "BAR DO ORLANDO", "endereco": "RUA 02 253 - BAIRRO SANTA LUZIA - ARAGUAINA/TO - CEP 77808455", "lat": -7.201165, "lon": -48.19256, "dist_anterior_km": 1.8471, "dist_proxima_km": 0.9246, "vendedores": {"104": ["0186"]}, "telefones": ["5563992702568"]}, {"seq": 30, "codigo": "01000506", "pedido": "0189", "cliente": "BAR OURO VERDE", "endereco": "AV PRIMEIRO DE JANEIRO 2985 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77803140", "lat": -7.197015, "lon": -48.194175, "dist_anterior_km": 0.9246, "dist_proxima_km": 0.1628, "vendedores": {"104": ["0189"]}, "telefones": ["5563991118809"]}, {"seq": 31, "codigo": "01000745", "pedido": "0182", "cliente": "BH BEBIDAS", "endereco": "RUA JOSE ELIAS ROSA - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77825040", "lat": -7.197377, "lon": -48.1955, "dist_anterior_km": 0.1628, "dist_proxima_km": 0.1771, "vendedores": {"104": ["0182"]}, "telefones": ["5563992942054"]}, {"seq": 32, "codigo": "01000154", "pedido": "0096", "cliente": "CASA DE CARNE SOARES", "endereco": "AV PRIMEIRO DE JANEIRO 764 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77825040", "lat": -7.196391, "lon": -48.196448, "dist_anterior_km": 0.1771, "dist_proxima_km": 0.1021, "vendedores": {"105": ["0096"]}, "telefones": ["556334121982"]}, {"seq": 33, "codigo": "01000555", "pedido": "0192", "cliente": "BAR DO SABINO", "endereco": "RUA NEMESIO 271 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807100", "lat": -7.196685, "lon": -48.196956, "dist_anterior_km": 0.1021, "dist_proxima_km": 0.25980000000000003, "vendedores": {"104": ["0192"]}, "telefones": ["5563992714930"]}, {"seq": 34, "codigo": "01002592", "pedido": "0196", "cliente": "ESQUINA BEER      01", "endereco": "RUA 6 CASA 5 698 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807260", "lat": -7.197526, "lon": -48.199139, "dist_anterior_km": 0.25980000000000003, "dist_proxima_km": 0.2496, "vendedores": {"104": ["0196"]}, "telefones": ["5563991203984"]}, {"seq": 35, "codigo": "01000114", "pedido": "0157", "cliente": "COMERCIAL SAO JOAO", "endereco": "RUA CINCO 660 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807260", "lat": -7.197342, "lon": -48.200436, "dist_anterior_km": 0.2496, "dist_proxima_km": 0.2027, "vendedores": {"104": ["0157"]}, "telefones": ["5563992266868"]}, {"seq": 36, "codigo": "01002772", "pedido": "0087", "cliente": "SUPER ROCHA       03", "endereco": "AV TIRADENTESS QD78 LT11 420 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807170", "lat": -7.197796, "lon": -48.202146, "dist_anterior_km": 0.2027, "dist_proxima_km": 0.1754, "vendedores": {"104": ["0087"]}, "telefones": ["5563992476142"]}, {"seq": 37, "codigo": "01002343", "pedido": "0080", "cliente": "COMERCIAL DCA", "endereco": "AV TIRADENTES 586 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77807170", "lat": -7.199273, "lon": -48.201567, "dist_anterior_km": 0.1754, "dist_proxima_km": 0.3334, "vendedores": {"104": ["0080"]}, "telefones": ["5563992072300"]}, {"seq": 38, "codigo": "01001296", "pedido": "0205", "cliente": "FULL TIME", "endereco": "RUA PREFEITO JOAO DE SOUSA LIMA 934 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 07807160", "lat": -7.201612, "lon": -48.201659, "dist_anterior_km": 0.3334, "dist_proxima_km": null, "vendedores": {"104": ["0205"]}, "telefones": ["5563992511529"]}];
 const ORIGEM = {"lat": -7.22722092594843, "lon": -48.24978544427654};
-const TRACADO_IDA = [[-7.22693, -48.250414], [-7.207152, -48.241101], [-7.20786, -48.239589], [-7.208161, -48.234652], [-7.203712, -48.223746], [-7.201798, -48.21526], [-7.203045, -48.205468], [-7.202428, -48.201317], [-7.204014, -48.200548], [-7.204039, -48.199036], [-7.201842, -48.200066], [-7.201984, -48.200562], [-7.198928, -48.195793], [-7.199468, -48.196229], [-7.199706, -48.196995], [-7.198353, -48.197551], [-7.197408, -48.195485], [-7.196434, -48.196461], [-7.196687, -48.19696], [-7.197816, -48.196376], [-7.197378, -48.195419], [-7.196643, -48.195782], [-7.195874, -48.198276], [-7.195742, -48.198704], [-7.197525, -48.199139], [-7.197422, -48.200413], [-7.197698, -48.201414], [-7.196744, -48.201764], [-7.196992, -48.202415], [-7.197786, -48.202119], [-7.199272, -48.201564], [-7.200043, -48.201277], [-7.200424, -48.202115], [-7.201613, -48.201661], [-7.202428, -48.201317], [-7.197305, -48.203238], [-7.196992, -48.202415], [-7.196352, -48.202654], [-7.196618, -48.203366], [-7.196527, -48.203534], [-7.194993, -48.204119], [-7.194721, -48.203262], [-7.193281, -48.203171], [-7.191058, -48.202555], [-7.190358, -48.202362], [-7.190746, -48.200705], [-7.191635, -48.201059], [-7.191511, -48.201569], [-7.190626, -48.201247], [-7.191121, -48.199007], [-7.192031, -48.199438], [-7.191901, -48.199968], [-7.188279, -48.199119], [-7.18845, -48.198418], [-7.189332, -48.198656], [-7.190215, -48.198726], [-7.190439, -48.1978], [-7.191384, -48.194031], [-7.189399, -48.19172], [-7.189448, -48.191677], [-7.18805, -48.189727], [-7.187331, -48.188909], [-7.188348, -48.188019], [-7.189584, -48.188875], [-7.189999, -48.188522], [-7.189212, -48.187286], [-7.190093, -48.186538], [-7.192388, -48.189146], [-7.191966, -48.189509], [-7.191606, -48.189819], [-7.189111, -48.191967], [-7.186745, -48.189239], [-7.186229, -48.189689], [-7.184967, -48.188267], [-7.185395, -48.187728], [-7.184173, -48.18631], [-7.183012, -48.18412], [-7.184474, -48.180201], [-7.187237, -48.180181], [-7.187877, -48.180118], [-7.188107, -48.182292], [-7.188943, -48.183252], [-7.190016, -48.182649], [-7.192178, -48.184728], [-7.19726, -48.179793], [-7.198128, -48.180066], [-7.199865, -48.180415], [-7.197987, -48.180036], [-7.197126, -48.181232], [-7.196787, -48.181719], [-7.199215, -48.182198], [-7.201154, -48.183509], [-7.201504, -48.183056], [-7.204067, -48.180676], [-7.205365, -48.179375], [-7.198269, -48.188637], [-7.197128, -48.19421], [-7.198346, -48.194093], [-7.200544, -48.198311], [-7.198527, -48.194127], [-7.201163, -48.192556], [-7.201551, -48.193084], [-7.198781, -48.194644], [-7.198349, -48.19089], [-7.199146, -48.188522], [-7.198673, -48.188165], [-7.197786, -48.189778], [-7.197634, -48.192406], [-7.1947, -48.191798], [-7.193092, -48.190502], [-7.19285, -48.188749], [-7.185502, -48.195144], [-7.184844, -48.194831], [-7.186168, -48.19364], [-7.186947, -48.192972], [-7.187373, -48.193463], [-7.19285, -48.188749], [-7.193092, -48.190502], [-7.1947, -48.191798], [-7.197634, -48.192406], [-7.198613, -48.193222], [-7.198394, -48.190491], [-7.199131, -48.188669], [-7.212659, -48.169838], [-7.221209, -48.164911], [-7.230979, -48.158112]];
-const TRACADO_VOLTA = [[-7.230979, -48.158112], [-7.221209, -48.164911], [-7.212952, -48.169548], [-7.198715, -48.18798], [-7.197582, -48.19097], [-7.19804, -48.193477], [-7.202763, -48.203333], [-7.201754, -48.215578], [-7.203626, -48.223875], [-7.208109, -48.234907], [-7.207592, -48.239863], [-7.207057, -48.241057], [-7.206163, -48.240633], [-7.205925, -48.241098], [-7.228225, -48.251482], [-7.232451, -48.252836], [-7.232299, -48.252231], [-7.22693, -48.250414]];
+const TRACADO_IDA = [[-7.22693, -48.250414], [-7.207152, -48.241101], [-7.20786, -48.239589], [-7.208161, -48.234652], [-7.203712, -48.223746], [-7.201798, -48.21526], [-7.203045, -48.205468], [-7.202428, -48.201317], [-7.204014, -48.200548], [-7.204039, -48.199036], [-7.201842, -48.200066], [-7.201984, -48.200562], [-7.198928, -48.195793], [-7.199468, -48.196229], [-7.199706, -48.196995], [-7.195874, -48.198276], [-7.195103, -48.200717], [-7.195679, -48.200852], [-7.196618, -48.203366], [-7.196527, -48.203534], [-7.194993, -48.204119], [-7.194721, -48.203262], [-7.193281, -48.203171], [-7.191058, -48.202555], [-7.190358, -48.202362], [-7.190746, -48.200705], [-7.191635, -48.201059], [-7.191511, -48.201569], [-7.190626, -48.201247], [-7.191121, -48.199007], [-7.192031, -48.199438], [-7.191901, -48.199968], [-7.189399, -48.199381], [-7.189877, -48.197278], [-7.190439, -48.1978], [-7.190215, -48.198726], [-7.189332, -48.198656], [-7.18845, -48.198418], [-7.187684, -48.195585], [-7.184844, -48.194831], [-7.186168, -48.19364], [-7.186947, -48.192972], [-7.187373, -48.193463], [-7.189399, -48.19172], [-7.189448, -48.191677], [-7.191606, -48.189819], [-7.191966, -48.189509], [-7.192388, -48.189146], [-7.191028, -48.187602], [-7.189999, -48.188522], [-7.189212, -48.187286], [-7.189554, -48.186973], [-7.190513, -48.188059], [-7.189584, -48.188875], [-7.18805, -48.189727], [-7.187247, -48.1888], [-7.186229, -48.189689], [-7.184967, -48.188267], [-7.185395, -48.187728], [-7.184173, -48.18631], [-7.183012, -48.18412], [-7.184474, -48.180201], [-7.187237, -48.180181], [-7.187877, -48.180118], [-7.188107, -48.182292], [-7.188943, -48.183252], [-7.190016, -48.182649], [-7.193488, -48.186514], [-7.197126, -48.181232], [-7.198128, -48.180066], [-7.200631, -48.180557], [-7.202847, -48.182226], [-7.204067, -48.180676], [-7.213355, -48.169196], [-7.221209, -48.164911], [-7.230979, -48.158112], [-7.234163, -48.156285], [-7.221209, -48.164911], [-7.213355, -48.169196], [-7.202433, -48.183182], [-7.201504, -48.183056], [-7.201154, -48.183509], [-7.201794, -48.184011], [-7.198269, -48.188637], [-7.197582, -48.19097], [-7.197935, -48.193164], [-7.198816, -48.192924], [-7.198863, -48.193914], [-7.201163, -48.192556], [-7.201551, -48.193084], [-7.198781, -48.194644], [-7.198699, -48.192889], [-7.197535, -48.192865], [-7.197128, -48.19421], [-7.197408, -48.195485], [-7.197816, -48.196376], [-7.19667, -48.196969], [-7.196434, -48.196461], [-7.196687, -48.19696], [-7.197964, -48.196699], [-7.196853, -48.197434], [-7.197525, -48.199139], [-7.197422, -48.200413], [-7.197698, -48.201414], [-7.196744, -48.201764], [-7.196992, -48.202415], [-7.197786, -48.202119], [-7.199272, -48.201564], [-7.200043, -48.201277], [-7.200424, -48.202115], [-7.201613, -48.201661]];
+const TRACADO_VOLTA = [[-7.201613, -48.201661], [-7.202193, -48.201494], [-7.20279, -48.203763], [-7.201778, -48.215711], [-7.203626, -48.223875], [-7.208164, -48.235271], [-7.207592, -48.239863], [-7.207057, -48.241057], [-7.206163, -48.240633], [-7.205925, -48.241098], [-7.228225, -48.251482], [-7.232451, -48.252836], [-7.232299, -48.252231], [-7.229477, -48.251564], [-7.22693, -48.250414]];
 const DATA_ISO = '2026-12-28';
+const DIA_BANCO = '2026-12-28';  // o dia no Firestore, por revenda (ver revendas.py)
 const ROTULO_ROTA = "RMB-6G43 - Motorista 730";
 const NUMERO_MOTORISTA = "730";
-const ROTA_ID = "RT001006";
+const ROTA_ID = "20261228017";
 const PAGINA = "RMB-6G43-Motorista-730";
 const VEICULO_ORIGINAL = "RMB-6G43";
+// Mudam com a troca feita no painel do controlador (aplicarTroca).
+let rotuloAtual = ROTULO_ROTA, motoristaAtual = NUMERO_MOTORISTA, veiculoAtual = VEICULO_ORIGINAL;
 
 // Status de entrega marcado pelo motorista (Entregue / Devolucao / Voltar
 // depois-Fechado). Fica salvo em 2 lugares: localStorage (instantaneo,
@@ -233,6 +260,12 @@ const VEICULO_ORIGINAL = "RMB-6G43";
 const CORES_STATUS = { '': '#334155', entregue: '#15803d', devolucao: '#c81e1e', fechado: '#a16207' };
 
 let paradasEfetivas = PARADAS;
+
+// Nomes vem do cadastro e os avisos do Firestore, onde qualquer um pode
+// escrever: nunca colocar no HTML sem escapar.
+function escaparHtml(texto) {
+  return String(texto).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+}
 
 // Aplica um ajuste manual (feito pelo administrador) por cima da lista de
 // paradas original: oculta as removidas, reordena pela posicao escolhida
@@ -262,23 +295,29 @@ let db = null;
 try {
   firebase.initializeApp({"apiKey": "AIzaSyDZpcc1GgdbknHdkuI4dOx1myDR6PsLPic", "authDomain": "rotacertaog.firebaseapp.com", "projectId": "rotacertaog", "storageBucket": "rotacertaog.firebasestorage.app", "messagingSenderId": "1048075742585", "appId": "1:1048075742585:web:424f99f9a29fa0f23593a8"});
   db = firebase.firestore();
+  // Guarda no celular o que for marcado sem internet e envia quando ela
+  // voltar, mesmo que o aplicativo tenha sido fechado nesse meio tempo.
+  // Sem synchronizeTabs: com ele, uma aba parada em segundo plano prendia as
+  // consultas das outras e a rota ficava sem a lista. Numa segunda aba a fila
+  // e' so' da memoria.
+  db.enablePersistence().catch(err => console.warn('Sem fila offline:', err.code));
 } catch (e) {
   console.error('Firebase nao inicializou (marcacao vai funcionar so neste aparelho):', e);
 }
 
 function chaveStatus(codigo) {
-  return 'status_' + DATA_ISO + '_' + codigo;
+  return 'status_' + DIA_BANCO + '_' + codigo;
 }
 function lerStatus(codigo) {
   return localStorage.getItem(chaveStatus(codigo)) || '';
 }
 function salvarStatusRemoto(p, status) {
   if (!db) return;
-  const ref = db.collection('status_entregas').doc(DATA_ISO + '_' + p.codigo);
+  const ref = db.collection('status_entregas').doc(DIA_BANCO + '_' + p.codigo);
   if (status) {
     ref.set({
-      data: DATA_ISO,
-      rotulo: ROTULO_ROTA,
+      data: DIA_BANCO,
+      rotulo: rotuloAtual,
       codigo: p.codigo,
       cliente: p.cliente,
       seq: p.seq,
@@ -313,6 +352,77 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {
     const cor = status ? CORES_STATUS[status] : (temMensagem ? '#c2410c' : CORES_STATUS['']);
     marker.setIcon(iconeNumerado(numero, cor));
   }
+}
+
+// Aviso ao vendedor e ao supervisor (mesmo botao nas tres situacoes): abre o
+// WhatsApp do motorista na conversa certa, com a mensagem pronta, e ele toca em
+// enviar. Os numeros vem da lista "Contatos WhatsApp" do SharePoint. Codigo sem
+// numero na lista: o WhatsApp abre pedindo para escolher o contato.
+const TELEFONES_AVISO = {"103": "5563992194273", "104": "5563992196314", "105": "5563992209022", "110": "5563991031019", "400": "5563991111981"};
+const ICONE_WHATS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M3 21l1.6-4.8A9 9 0 1 1 8 19.6z"/><path fill="currentColor" stroke="none" d="M9 7.2c-.9.3-1.4 1.2-1.1 2.3.7 2.9 3 5.3 6 6.1 1.1.3 2.1-.2 2.4-1.1l.1-.7-2.3-1.2-1 1.1c-1.3-.5-2.3-1.5-2.9-2.8l1-1.1-1.1-2.5z"/></svg>';
+const ICONE_FEITO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>';
+const TEXTOS_AVISO = {
+  entregue: ['entrega', 'ENTREGUE'],
+  devolucao: ['devolução', 'DEVOLUÇÃO'],
+  fechado: ['entrega não feita', 'VOLTAR DEPOIS / FECHADO']
+};
+const SUPERVISOR = '400';
+function montarAvisoVendedor(li, p) {
+  const caixa = li.querySelector('.avisar-vendedor');
+  const vendedores = Object.keys(p.vendedores || {});
+  if (!vendedores.length) return;
+  const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
+  avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
+  avisos.forEach(([cargo, codigo, pedidos]) => {
+    const telefone = TELEFONES_AVISO[codigo] || '';
+    const a = document.createElement('a');
+    const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
+    const pintar = () => {
+      const aberto = !!lerStatus(p.codigo) && localStorage.getItem(chave) === lerStatus(p.codigo);
+      const nome = cargo + ' ' + codigo;
+      a.innerHTML = (aberto ? ICONE_FEITO : ICONE_WHATS) + '<span></span>';
+      a.lastChild.textContent = nome[0].toUpperCase() + nome.slice(1) + (telefone ? '' : ' (escolher contato)');
+      a.setAttribute('aria-label', (aberto ? 'Avisar de novo o ' : 'Avisar o ') + nome + ' no WhatsApp');
+    };
+    a.className = 'btn-whats';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.href = 'https://wa.me/';
+    a.addEventListener('click', () => {
+      const situacao = lerStatus(p.codigo);
+      const [assunto, titulo] = TEXTOS_AVISO[situacao];
+      const texto = 'Olá! Aviso de ' + assunto +
+        ' para o ' + cargo + ' ' + codigo + ':\n' +
+        '*' + titulo + '*\n' +
+        'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
+        (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
+        'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
+      a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);
+      localStorage.setItem(chave, situacao);
+      setTimeout(pintar, 500);
+    });
+    li.querySelectorAll('.status-btn').forEach(b => b.addEventListener('click', () => setTimeout(pintar)));
+    pintar();
+    caixa.appendChild(a);
+  });
+}
+
+// Botao de ligar. Os telefones dos clientes ficam abertos nesta pagina, que e'
+// publica, por decisao da empresa em 29/12/2026.
+const ICONE_FONE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>';
+function mostrarTelefones(li, p) {
+  (p.telefones || []).forEach(numero => {
+    const [, ddd, inicio, fim] = numero.match(/^55(\d\d)(\d+)(\d{4})$/);
+    const a = document.createElement('a');
+    a.className = 'btn-telefone';
+    a.href = 'tel:+' + numero;
+    a.innerHTML = ICONE_FONE + '<span></span>';
+    a.lastChild.textContent = '(' + ddd + ')\n' + inicio + '-' + fim;
+    a.setAttribute('aria-label', 'Ligar para ' + p.cliente + ', ' + ddd + ' ' + inicio + '-' + fim);
+    li.querySelector('.telefones').appendChild(a);
+  });
 }
 
 function iniciarPagina() {
@@ -351,13 +461,15 @@ paradasEfetivas.forEach(p => {
   const proximaTxt = (p.dist_proxima_km === null) ? 'última parada'
     : ('próxima: ' + p.dist_proxima_km.toFixed(2) + ' km');
   const mapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon;
-  const mensagemHtml = p.mensagem ? '<div class="mensagem-admin">Aviso: ' + p.mensagem + '</div>' : '';
+  const mensagemHtml = p.mensagem ? '<div class="mensagem-admin">Aviso: ' + escaparHtml(p.mensagem) + '</div>' : '';
+  const vendedorHtml = Object.keys(p.vendedores || {})
+    .map(v => '<span class="vendedor">Vend. ' + v + '</span> ').join('');
   li.innerHTML =
     '<div class="num">' + p.seq + '</div>' +
     '<div class="info">' +
-      '<div class="cliente">' + p.cliente + '</div>' +
-      '<div class="endereco">' + p.endereco + '</div>' +
-      '<div class="codigo">Pedido ' + parseInt(p.pedido, 10) + ' &middot; ' + p.codigo + '</div>' +
+      '<div class="topo"><div class="cliente">' + vendedorHtml + escaparHtml(p.cliente) + '</div><div class="telefones"></div></div>' +
+      '<div class="endereco">' + escaparHtml(p.endereco) + '</div>' +
+      '<div class="codigo">Pedido ' + String(p.pedido).split(' / ').map(n => parseInt(n, 10)).join(' e ') + ' &middot; ' + p.codigo + '</div>' +
       '<div class="meta">' + chegadaTxt + ' &middot; ' + proximaTxt + '</div>' +
       mensagemHtml +
       '<a class="btn-maps" href="' + mapsUrl + '" target="_blank" rel="noopener">Abrir no Google Maps</a>' +
@@ -366,12 +478,15 @@ paradasEfetivas.forEach(p => {
         '<button type="button" class="status-btn devolucao" data-status="devolucao">Devolução</button>' +
         '<button type="button" class="status-btn fechado" data-status="fechado">Voltar depois / Fechado</button>' +
       '</div>' +
+      '<div class="avisar-vendedor"></div>' +
     '</div>';
   listaEl.appendChild(li);
+  montarAvisoVendedor(li, p);
+  mostrarTelefones(li, p);
   pontos.push([p.lat, p.lon]);
   const statusInicial = lerStatus(p.codigo);
   const marker = L.marker([p.lat, p.lon], { icon: iconeNumerado(p.seq, CORES_STATUS[statusInicial]) })
-    .bindPopup('<b>' + p.seq + '. ' + p.codigo + ' - ' + p.cliente + '</b><br>' + p.endereco)
+    .bindPopup('<b>' + p.seq + '. ' + p.codigo + ' - ' + escaparHtml(p.cliente) + '</b><br>' + escaparHtml(p.endereco))
     .addTo(mapa);
   aplicarStatus(li, statusInicial, marker, p.seq, !!p.mensagem);
   referencias[p.codigo] = { li, marker, mensagem: !!p.mensagem };
@@ -394,7 +509,7 @@ paradasEfetivas.forEach(p => {
 // parada (pode ter sido marcado de outro aparelho) e sobrescreve o que
 // veio do localStorage, que e' so' um cache instantaneo local.
 if (db) {
-  db.collection('status_entregas').where('data', '==', DATA_ISO).get().then(snapshot => {
+  db.collection('status_entregas').where('data', '==', DIA_BANCO).get().then(snapshot => {
     snapshot.forEach(doc => {
       const dados = doc.data();
       const ref = referencias[dados.codigo];
@@ -421,22 +536,33 @@ if (pontos.length > 1) {
 if (pontos.length) {
   mapa.fitBounds(pontos, { padding: [30, 30] });
 }
+// O app.js mostra neste mapa a posicao do motorista andando.
+window.mapaDaRota = { mapa, pontos };
+dispatchEvent(new Event('mapa-pronto'));
 }  // fim de iniciarPagina()
 
 // Antes de montar a pagina, busca se ha algum ajuste manual salvo pelo
 // administrador pra essa rota+dia (troca de motorista/veiculo, ordem ou
 // paradas removidas). Se houver, ele manda.
+function aplicarTroca(ajuste) {
+  motoristaAtual = (ajuste && ajuste.motorista_numero) || NUMERO_MOTORISTA;
+  veiculoAtual = (ajuste && ajuste.veiculo) || VEICULO_ORIGINAL;
+  rotuloAtual = (veiculoAtual || 'Veiculo') + (motoristaAtual ? ' - Motorista ' + motoristaAtual : ' - Sem motorista definido');
+  document.title = rotuloAtual + ' - Rota de entrega';
+  const h1 = document.querySelector('header h1');
+  if (h1) h1.textContent = rotuloAtual;
+}
+
+// Mudou algo que o motorista ve (nao conta um ajuste desfeito).
+function temAjuste(ajuste) {
+  return !!ajuste && !!(ajuste.motorista_numero || ajuste.veiculo || (ajuste.removidos || []).length ||
+    (ajuste.ordem || []).length || Object.values(ajuste.mensagens || {}).some(Boolean));
+}
+
 function iniciarComAjuste(ajuste) {
   paradasEfetivas = aplicarAjustePartadas(PARADAS, ajuste);
-  const numeroEfetivo = (ajuste && ajuste.motorista_numero) || NUMERO_MOTORISTA;
-  const placaEfetiva = (ajuste && ajuste.veiculo) || VEICULO_ORIGINAL;
-  if (ajuste) {
-    const rotuloEfetivo = numeroEfetivo
-      ? (placaEfetiva || 'Veiculo') + ' - Motorista ' + numeroEfetivo
-      : (placaEfetiva || 'Veiculo') + ' - Sem motorista definido';
-    document.title = rotuloEfetivo + ' - Rota de entrega';
-    const h1 = document.querySelector('header h1');
-    if (h1) h1.textContent = rotuloEfetivo;
+  if (temAjuste(ajuste)) {
+    aplicarTroca(ajuste);
     const avisoEl = document.getElementById('avisoAjuste');
     if (avisoEl) {
       avisoEl.className = 'aviso-ajuste';
@@ -458,19 +584,48 @@ function mostrarRotaExcluida() {
 // codigos entre caminhoes quando exporta o mesmo dia de novo. Se a consulta
 // falhar (sem internet), a rota abre normalmente.
 if (db) {
-  const refExclusao = db.collection('ajustes_rotas').doc(DATA_ISO + '_excluida_' + PAGINA);
-  Promise.all([
-    refExclusao.get().catch(err => { console.error('Falha ao verificar exclusao:', err); return null; }),
-    db.collection('ajustes_rotas').doc(DATA_ISO + '_' + ROTA_ID).get()
+  const refExclusao = db.collection('ajustes_rotas').doc(DIA_BANCO + '_excluida_' + PAGINA);
+  // Sem internet, usa a ultima resposta guardada em vez de esperar a rede.
+  const fonte = { source: navigator.onLine ? 'default' : 'cache' };
+  const consulta = Promise.all([
+    refExclusao.get(fonte).catch(err => { console.error('Falha ao verificar exclusao:', err); return null; }),
+    db.collection('ajustes_rotas').doc(DIA_BANCO + '_' + ROTA_ID).get(fonte)
       .catch(err => { console.error('Falha ao buscar ajuste manual:', err); return null; })
-  ]).then(([exclusao, ajuste]) => {
-    const excluida = !!(exclusao && exclusao.exists);
+  ]);
+  // O motorista nunca pode ficar sem a lista: se o banco demorar, a rota abre
+  // como foi publicada, e o que chegar depois aparece por cima.
+  let aberta = false;
+  let excluida = false;
+  const abrir = ([exclusao, ajuste]) => {
+    const dados = ajuste && ajuste.exists ? ajuste.data() : null;
+    excluida = !!(exclusao && exclusao.exists);
     if (excluida) mostrarRotaExcluida();
-    else iniciarComAjuste(ajuste && ajuste.exists ? ajuste.data() : null);
+    else if (!aberta) iniciarComAjuste(dados);
+    else if (temAjuste(dados)) {
+      aplicarTroca(dados);
+      const avisoEl = document.getElementById('avisoAjuste');
+      avisoEl.className = 'aviso-ajuste';
+      avisoEl.innerHTML = '<b>O administrativo ajustou esta rota.</b> <a href="">Toque aqui para ver a ordem certa.</a>';
+    }
+    aberta = true;
+  };
+  setTimeout(() => { if (!aberta) abrir([null, null]); }, 5000);
+  consulta.then(respostas => {
+    abrir(respostas);
     // Se o administrativo excluir ou recolocar com a pagina aberta, recarrega.
     refExclusao.onSnapshot(doc => {
       if (!doc.metadata.fromCache && doc.exists !== excluida) window.location.reload();
     }, err => console.error('Falha ao acompanhar exclusao:', err));
+    // Troca de motorista ou de placa com a pagina aberta: o titulo muda na hora.
+    db.collection('ajustes_rotas').doc(DIA_BANCO + '_' + ROTA_ID).onSnapshot(doc => {
+      if (excluida || doc.metadata.fromCache) return;
+      const antes = rotuloAtual;
+      aplicarTroca(doc.exists ? doc.data() : null);
+      if (rotuloAtual === antes) return;
+      const avisoEl = document.getElementById('avisoAjuste');
+      avisoEl.className = 'aviso-ajuste';
+      avisoEl.textContent = 'O controlador mudou esta rota para ' + rotuloAtual + '.';
+    }, err => console.error('Falha ao acompanhar a troca:', err));
   });
 } else {
   iniciarComAjuste(null);
