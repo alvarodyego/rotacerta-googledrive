@@ -55,8 +55,9 @@ gestor das senhas abre.
 
 - Duas chaves no painel ligam a exigência: uma para o app dos motoristas, outra
   para painel, analista e administração. **Desligadas**, o motorista entra sem
-  senha e a gestão usa a senha antiga, do Firestore. Ligada a da gestão, a
-  antiga não abre mais nada.
+  senha e a gestão usa a senha antiga, única para todos (tabela
+  `acesso.antigas`, só como resumo; vale 12 horas por aba). Ligada a da gestão,
+  a antiga não abre mais nada.
 - As senhas ficam no Supabase (projeto da ponte dos caminhões, esquema `acesso`),
   só como resumo bcrypt: dá para trocar, não para ler. Quem lê e grava é a função
   `acesso` (`supabase/acesso/`: `index.ts` e `esquema.sql`). `docs/acesso.js` é a
@@ -67,9 +68,13 @@ gestor das senhas abre.
 - Gestor sem senha: criar um convite em `acesso.convites` (resumo SHA-256 de 64
   letras hexadecimais, com validade) e abrir `senhas.html#ativar=<convite>`.
 
-**Limite:** a senha segura a tela, não os dados. O site, este repositório e o
-Firestore são abertos: quem tem conhecimento técnico ainda lê as rotas e grava
-marcações. Fechar isso exige regras no Firestore e tirar as rotas do site público.
+- A última localização de cada motorista fica na tabela `acesso.localizacao`: só
+  lê quem entrou como controlador, supervisor de vendas ou ADM Geral.
+
+**Limite:** o site, este repositório e o Firestore são abertos: quem tem
+conhecimento técnico ainda lê as rotas, e lê, grava e apaga marcações e ajustes.
+Fechar isso exige regras no Firestore e tirar as rotas do site público. **Nunca**
+guarde senha nem localização no Firestore.
 
 ## Excluir e recolocar uma rota
 
@@ -203,7 +208,8 @@ O mapa da rota mostra o motorista andando, pelo GPS do próprio celular
 (`mostrarPosicao`, em `docs/app.js`), a próxima parada e o botão "Seguir minha
 posição". Essa posição fica **só na tela do aparelho**: nunca grave no
 Firestore nem no site, que são abertos. O registro único feito ao abrir a rota
-(`registrarLocalizacao`) já existia e não mudou.
+(`registrarLocalizacao`, em `docs/app.js`) vai para a tabela
+`acesso.localizacao`, no Supabase, que só a gestão lê.
 
 ## Troca de motorista e placa no painel do controlador
 
