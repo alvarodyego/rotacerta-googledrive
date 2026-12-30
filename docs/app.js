@@ -161,6 +161,8 @@
     mostrarCliente();
     if (window.mapaDaRota) mostrarPosicao();
     else addEventListener('mapa-pronto', mostrarPosicao, { once: true });
+    if (window.mapaDaRota) montarFinalizacao();
+    else addEventListener('mapa-pronto', montarFinalizacao, { once: true });
     montarFotos().catch(err => console.error('Foto do local indisponivel:', err));
   }
 
@@ -404,6 +406,182 @@
     document.addEventListener('visibilitychange', ligarOuDesligar);
     setInterval(pintar, 15000);
     ligarOuDesligar();
+  }
+
+  // ---- finalizar a rota ----
+  // Fecha sozinha quando tudo vira Entregue ou Devolucao, com um tempo para
+  // desfazer o toque errado; com alguma parada em "Voltar depois / Fechado",
+  // so' pelo botao. Um documento por rota e dia em rotas_finalizadas, que o
+  // painel le e pode reabrir (reaberta_em). Os campos sao conferidos pelas
+  // regras do banco: mudou aqui, mude la' tambem.
+  /* global veiculoAtual, motoristaAtual, PAGINA */
+  function montarFinalizacao() {
+    if (typeof db === 'undefined' || !db || typeof DIA_BANCO === 'undefined') return;
+    // Pagina antiga nao guarda o envio feito sem internet (ver montarFotos).
+    if (![...document.scripts].some(s => s.textContent.includes('enablePersistence'))) return;
+    const ol = document.getElementById('listaParadas');
+    const ref = db.collection('rotas_finalizadas').doc(DIA_BANCO + '_' + ROTA_ID);
+    const ESPERA_S = 15;
+    // Hora em que a ultima parada foi marcada: se o aplicativo for fechado
+    // durante a espera, a rota finaliza na proxima abertura, com essa hora.
+    const PENDENTE = 'fim_pendente_' + DIA_BANCO + '_' + ROTA_ID;
+    let fim = null, esperando = false, relogio = null, resta = 0;
+
+    const caixa = criar('section', 'finalizar');
+    const aviso = criar('p', 'finalizar-aviso');
+    aviso.setAttribute('role', 'status');
+    const abrir = criar('button', 'btn-finalizar', 'Finalizar rota');
+    abrir.type = 'button';
+    caixa.append(abrir, aviso);
+    ol.after(caixa);
+    const faixa = criar('p', 'rota-finalizada');
+    faixa.setAttribute('role', 'status');
+    faixa.hidden = true;
+    document.querySelector('header').after(faixa);
+    const contagem = criar('div', 'contagem-fim');
+    contagem.hidden = true;
+    const textoContagem = criar('p', '');
+    textoContagem.setAttribute('role', 'status');
+    const segundos = criar('b', '');
+    const desfazer = criar('button', '', 'Ainda não');
+    desfazer.type = 'button';
+    contagem.append(textoContagem, segundos, desfazer);
+    document.body.append(contagem);
+
+    const tela = criar('dialog', 'confirmar-fim');
+    const titulo = criar('h2', '');
+    titulo.id = 'fimTitulo';
+    tela.setAttribute('aria-labelledby', titulo.id);
+    const corpo = criar('div', '');
+    const voltar = criar('button', 'fim-voltar');
+    voltar.type = 'button';
+    const confirmar = criar('button', 'fim-confirmar', 'Sim, finalizar a rota');
+    confirmar.type = 'button';
+    tela.append(titulo, corpo, voltar, confirmar);
+    document.body.append(tela);
+
+    const hora = iso => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const contar = situacao => paradasEfetivas.filter(p => lerStatus(p.codigo) === situacao).length;
+    let faltaUma = null;
+
+    function pintar() {
+      const fechada = !!fim;
+      document.documentElement.classList.toggle('finalizada', fechada);
+      ol.querySelectorAll('.status-btn').forEach(b => { b.disabled = fechada; });
+      abrir.hidden = fechada;
+      faixa.hidden = !fechada;
+      if (!fechada) return;
+      aviso.textContent = '';
+      faixa.textContent = 'Rota finalizada às ' + hora(fim.marcada_em) + '. ' + (esperando
+        ? 'Guardada no celular: a gestão recebe quando houver internet.'
+        : 'A gestão já recebeu. Se precisar corrigir algo, peça ao controlador para reabrir.');
+    }
+
+    abrir.addEventListener('click', () => {
+      const faltam = paradasEfetivas.filter(p => !lerStatus(p.codigo));
+      faltaUma = faltam[0] || null;
+      corpo.textContent = '';
+      confirmar.hidden = !!faltaUma;
+      if (faltaUma) {
+        titulo.textContent = 'Falta marcar ' + faltam.length + (faltam.length === 1 ? ' parada' : ' paradas');
+        const itens = criar('ul', '');
+        faltam.slice(0, 5).forEach(p => itens.append(criar('li', '', p.seq + '. ' + p.cliente)));
+        if (faltam.length > 5) itens.append(criar('li', '', 'e mais ' + (faltam.length - 5)));
+        corpo.append(criar('p', '', 'Marque Entregue, Devolução ou Voltar depois / Fechado em cada uma para poder finalizar.'), itens);
+        voltar.textContent = 'Ir para a parada ' + faltaUma.seq;
+      } else {
+        titulo.textContent = 'Finalizar esta rota?';
+        const itens = criar('ul', '');
+        [['Entregues', 'entregue'], ['Devoluções', 'devolucao'], ['Voltar depois / Fechado', 'fechado']]
+          .forEach(([nome, s]) => itens.append(criar('li', '', nome + ': ' + contar(s))));
+        corpo.append(criar('p', '', rotuloAtual()), itens,
+          criar('p', '', 'Depois de finalizar, as marcações ficam travadas e a gestão é avisada de que o caminhão terminou a rota.'));
+        voltar.textContent = 'Não, continuar na rota';
+      }
+      tela.showModal();
+      voltar.focus();
+    });
+    voltar.addEventListener('click', () => {
+      tela.close();
+      if (!faltaUma) return;
+      const li = ol.children[paradasEfetivas.indexOf(faltaUma)];
+      if (li) li.scrollIntoView({ block: 'start' });
+    });
+
+    function finalizar(automatica, quando) {
+      if (fim) return;  // dois toques seguidos
+      ref.set({
+        data: DIA_BANCO, rota: ROTA_ID, pagina: PAGINA, rotulo: rotuloAtual(),
+        placa: veiculoAtual || '', motorista: String(motoristaAtual || ''),
+        entregues: contar('entregue'), devolucoes: contar('devolucao'), fechados: contar('fechado'),
+        // Sem internet, a hora do servidor seria a da chegada, nao a do toque.
+        automatica, marcada_em: quando,
+        finalizada_em: firebase.firestore.FieldValue.serverTimestamp()
+      }).catch(err => {
+        console.error('Falha ao finalizar a rota:', err);
+        aviso.textContent = 'A rota não foi finalizada. Tente de novo ou avise o controlador.';
+      });
+    }
+
+    confirmar.addEventListener('click', () => {
+      tela.close();
+      pararContagem();
+      finalizar(false, new Date().toISOString());
+    });
+
+    // ---- sozinha ----
+    const tudoEntregue = () => paradasEfetivas.length > 0 &&
+      paradasEfetivas.every(p => ['entregue', 'devolucao'].includes(lerStatus(p.codigo)));
+
+    function pararContagem() {
+      clearInterval(relogio);
+      relogio = null;
+      contagem.hidden = true;
+      localStorage.removeItem(PENDENTE);
+    }
+
+    function contarParaFinalizar() {
+      localStorage.setItem(PENDENTE, new Date().toISOString());
+      const limite = Date.now() + ESPERA_S * 1000;  // o relogio atrasa com a tela apagada
+      textoContagem.textContent = 'Todas as paradas marcadas. A rota vai ser finalizada.';
+      const passo = () => {
+        resta = Math.ceil((limite - Date.now()) / 1000);
+        segundos.textContent = Math.max(resta, 0) + ' s';
+        if (resta > 0) return;
+        const quando = localStorage.getItem(PENDENTE) || new Date().toISOString();
+        pararContagem();
+        if (tela.open) tela.close();
+        finalizar(true, quando);
+      };
+      clearInterval(relogio);
+      relogio = setInterval(passo, 500);
+      contagem.hidden = false;
+      passo();
+    }
+
+    desfazer.addEventListener('click', pararContagem);
+    ol.addEventListener('click', e => {
+      if (!e.target.closest('.status-btn') || fim) return;
+      // Depois do botao da parada gravar a marcacao.
+      setTimeout(() => { if (tudoEntregue()) contarParaFinalizar(); else pararContagem(); });
+    });
+
+    // Vale tambem para outro aparelho com a mesma rota e para a reabertura.
+    let primeira = true;
+    ref.onSnapshot({ includeMetadataChanges: true }, doc => {
+      const d = doc.exists ? doc.data() : null;
+      fim = d && !d.reaberta_em && Date.parse(d.marcada_em) ? d : null;
+      esperando = doc.metadata.hasPendingWrites;
+      if (fim) pararContagem();
+      pintar();
+      if (!primeira) return;
+      primeira = false;
+      const parou = localStorage.getItem(PENDENTE);
+      if (!parou || fim) return;
+      localStorage.removeItem(PENDENTE);
+      if (tudoEntregue()) finalizar(true, parou);
+    }, err => console.error('Falha ao acompanhar o fim da rota:', err));
+    pintar();
   }
 
   // ---- foto do local em Devolucao e em Voltar depois / Fechado ----
