@@ -317,9 +317,7 @@ _ROTA_TEMPLATE = """<!doctype html>
 <main>
   <ol class="paradas" id="listaParadas"></ol>
   <div class="resumo">
-    <div><span>Original (ida/volta)</span><b>{dist_original:.2f} km</b></div>
-    <div><span>Otimizada (ida/volta)</span><b>{dist_otimizada:.2f} km</b></div>
-    <div><span>Economia</span><b>{economia_km:.2f} km ({economia_pct:.1f}%)</b></div>
+    <div><span>Rota (ida e volta)</span><b>{dist_otimizada:.2f} km</b></div>
     <div><span>Saída &rarr; 1ª parada</span><b>{dist_origem_primeira:.2f} km</b></div>
     <div><span>Última parada &rarr; volta</span><b>{dist_retorno:.2f} km</b></div>
   </div>
@@ -2169,10 +2167,7 @@ def _gerar_paginas(
             marca=MARCA,
             gerado_em=gerado_em,
             aviso_linha_reta=aviso_linha_reta,
-            dist_original=resultado.distancia_total_original_km,
             dist_otimizada=resultado.distancia_total_otimizada_km,
-            economia_km=resultado.economia_km,
-            economia_pct=resultado.economia_percentual,
             dist_origem_primeira=resultado.distancia_origem_primeira_km,
             dist_retorno=resultado.distancia_retorno_km,
             paradas_json=_json_script(paradas),
