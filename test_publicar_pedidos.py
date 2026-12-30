@@ -56,6 +56,18 @@ class TestAtualizar(unittest.TestCase):
             with open(f"{self.docs}/{nome}", encoding="utf-8") as f:
                 self.assertNotIn("</script><b>", f.read())
 
+    def test_painel_acompanha_rota_finalizada_e_vendas_nao_reabre(self):
+        self.rodar(20)
+        paginas = {}
+        for nome in ("painel.html", "vendas.html"):
+            with open(f"{self.docs}/{nome}", encoding="utf-8") as f:
+                paginas[nome] = f.read()
+            self.assertIn("collection('rotas_finalizadas').where", paginas[nome])
+        self.assertIn("reaberta_em: ", paginas["painel.html"])
+        self.assertNotIn("reaberta_em: ", paginas["vendas.html"])
+        with open("docs/app.js", encoding="utf-8") as f:
+            self.assertIn("db.collection('rotas_finalizadas')", f.read())
+
     def test_rota_entrega_o_mapa_para_a_posicao_ao_vivo(self):
         self.rodar(20)
         with open(f"{self.docs}/rotas/ABC-1D23-Motorista-720.html", encoding="utf-8") as f:
