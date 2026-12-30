@@ -2,8 +2,10 @@
 // e trocar a rota aberta quando sai uma nova. O visual esta' em app.css.
 (function () {
   const RAIZ = new URL('./', document.currentScript.src);
+  // Pasta da revenda aberta: '' em Araguaina (ver revendas.py).
+  const PASTA = (location.pathname.slice(RAIZ.pathname.length).match(/^(guarai|araguatins)\//) || [''])[0];
   const lista = document.querySelector('.lista-rotas');
-  const naTelaInicial = location.pathname === RAIZ.pathname || location.pathname === RAIZ.pathname + 'index.html';
+  const naTelaInicial = [RAIZ.pathname + PASTA, RAIZ.pathname + PASTA + 'index.html'].includes(location.pathname);
   const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -65,7 +67,7 @@
 
   const diaDe = doc => (doc.documentElement.innerHTML.match(/const DATA_ISO = '(\d{4}-\d\d-\d\d)'/) || [])[1];
   const diaAberto = lista ? '' : diaDe(document);
-  const copiaDoDia = () => RAIZ + 'historico/' + diaAberto + '/rotas/' + location.pathname.split('/').pop();
+  const copiaDoDia = () => RAIZ + PASTA + 'historico/' + diaAberto + '/rotas/' + location.pathname.split('/').pop();
   const irParaODia = () => { location.href = copiaDoDia(); };
   const emBr = iso => iso.split('-').reverse().slice(0, 2).join('/');
 
@@ -92,7 +94,7 @@
           return;
         }
       }
-      mostrarBarra('Esta rota mudou. Toque para ver a lista de rotas.', 'nova', () => { location.href = RAIZ + 'index.html'; });
+      mostrarBarra('Esta rota mudou. Toque para ver a lista de rotas.', 'nova', () => { location.href = RAIZ + PASTA + 'index.html'; });
       return;
     }
     if (!resposta.ok) return;
@@ -406,7 +408,7 @@
   const SITUACOES_FOTO = { devolucao: 'DEVOLUÇÃO', fechado: 'VOLTAR DEPOIS / FECHADO' };
 
   function montarFoto(li, p, publica) {
-    const chave = 'foto_' + DATA_ISO + '_' + p.codigo;
+    const chave = 'foto_' + PASTA + DATA_ISO + '_' + p.codigo;
     const caixa = criar('div', 'foto-local');
     const campo = document.createElement('input');
     campo.type = 'file';
@@ -447,7 +449,7 @@
         const agora = new Date();
         const local = await ondeEstou();
         const jpeg = await prepararImagem(arquivo, p, agora, local, situacao);
-        const dados = { codigo: p.codigo, cliente: p.cliente, rota: rotuloAtual(), dia: DATA_ISO, situacao,
+        const dados = { codigo: p.codigo, cliente: p.cliente, rota: rotuloAtual(), dia: DATA_ISO, revenda: PASTA.slice(0, -1), situacao,
           tirada_em: agora.toISOString(), ...local };
         const doc = await cifrar(publica, dados, jpeg);
         const marca = 'guardada|' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });

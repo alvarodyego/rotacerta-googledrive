@@ -25,6 +25,7 @@ from pedidos_parser import (
     Carga, PedidosError, dias_com_pedido, ler_clientes, montar_cargas, rotas_das_cargas,
     separar_ignoradas,
 )
+from revendas import ARAGUAINA, OUTRAS, Revenda
 from route_optimizer import otimizar_todas
 from sharepoint_client import (
     ArquivoNaoEncontrado, SharePointError, baixar, consultar, ler_lista, obter_token,
@@ -32,7 +33,7 @@ from sharepoint_client import (
 from site_generator import SUPERVISOR, _ler_manifest, gerar_site
 
 BASE = "00 - Base de Dados - OG"
-REVENDA = "3674"  # Araguaina
+REVENDA = ARAGUAINA.codigo  # a das etapas que so' tratam dela (confirmacoes, avisos, caminhoes)
 LISTA_CONTATOS = "Contatos WhatsApp"
 REVENDA_CONTATOS = ("Araguaína", "Todas")  # coluna Revenda dessa lista
 BRASILIA = timezone(timedelta(hours=-3))
@@ -107,7 +108,8 @@ def liberado(dia: date, agora: datetime) -> bool:
 
 
 def atualizar(textos: list[str], texto_clientes: str, docs_dir: str, estado: dict,
-              agora: datetime, origem_lat: float, origem_lon: float) -> list[str]:
+              agora: datetime, origem_lat: float, origem_lon: float,
+              revenda: Revenda = ARAGUAINA) -> list[str]:
     """Refaz em docs_dir os dias que mudaram e devolve o resumo de cada um."""
     clientes = ler_clientes(texto_clientes)
     marcas = estado.setdefault("dias", {})
@@ -137,7 +139,7 @@ def atualizar(textos: list[str], texto_clientes: str, docs_dir: str, estado: dic
         resultados = otimizar_todas(rotas_das_cargas(validas), origem_lat, origem_lon)
         por_rota, lista = montar_avisos(validas, suspeitas)
         gerar_site(resultados, docs_dir, origem_lat, origem_lon, data_referencia=dia,
-                   tela_inicial=dia == inicial, avisos_rotas=por_rota, aviso_lista=lista, contatos=contatos)
+                   tela_inicial=dia == inicial, avisos_rotas=por_rota, aviso_lista=lista, contatos=contatos, revenda=revenda)
         marcas[iso] = marca
         if dia == inicial:
             estado["inicial"] = iso
@@ -152,15 +154,44 @@ def atualizar(textos: list[str], texto_clientes: str, docs_dir: str, estado: dic
     return resumo
 
 
-def arquivos_de_pedidos(hoje: date, dias_mes_anterior: int = DIAS_MES_ANTERIOR) -> list[str]:
+def arquivos_de_pedidos(hoje: date, dias_mes_anterior: int = DIAS_MES_ANTERIOR, revenda: str = REVENDA) -> list[str]:
     meses = [hoje]
     if hoje.day <= dias_mes_anterior:
         meses.append(hoje.replace(day=1) - timedelta(days=1))
-    return [f"{BASE}/Pedidos/PEDIDOS {REVENDA} {m:%m%Y}.CSV" for m in meses]
+    return [f"{BASE}/Pedidos/PEDIDOS {revenda} {m:%m%Y}.CSV" for m in meses]
+
+
+def atualizar_revenda(token: str, revenda: Revenda, docs_dir: str, estado: dict, agora: datetime,
+                      origem: tuple[float, float], contatos: dict[str, str]) -> None:
+    """Le os arquivos da revenda e refaz o que mudou no site dela. So' mexe em
+    `estado` no fim: se falhar no meio, a proxima execucao tenta de novo."""
+    versoes = {}
+    for caminho in arquivos_de_pedidos(agora.date(), revenda=revenda.codigo):
+        try:
+            versoes[caminho] = consultar(token, caminho)
+        except ArquivoNaoEncontrado:
+            continue  # arquivo do mes ainda nao criado, ou ja' arquivado
+    if not versoes:
+        raise SharePointError("Nenhum arquivo de Pedidos encontrado na pasta.")
+    caminhos = list(versoes)
+    base = f"{BASE}/Base Clientes/CLIENTES {revenda.codigo}.CSV"
+    versoes[base] = consultar(token, base)
+    # Sem arquivo novo, so' ha' o que fazer quando passa a hora da virada.
+    momento = f"{agora:%Y-%m-%d} {agora.hour >= HORA_VIRADA} v{VERSAO_PAGINAS}"
+    if (estado.get("versoes") == versoes and estado.get("momento") == momento
+            and estado.get("contatos", {}) == contatos):
+        print(f"{revenda.nome}: nenhum arquivo novo no SharePoint.")
+        return
+    novo = {**estado, "dias": dict(estado.get("dias", {})), "contatos": contatos}
+    textos = [baixar(token, c)[0].decode("latin-1") for c in caminhos]
+    resumo = atualizar(textos, baixar(token, base)[0].decode("latin-1"), docs_dir, novo, agora, *origem, revenda=revenda)
+    print("\n".join(f"{revenda.nome}, {r}" for r in resumo) or f"{revenda.nome}: arquivo novo, mas nenhuma rota mudou.")
+    estado.update(novo, versoes=versoes, momento=momento)
 
 
 def main() -> None:
     repo = os.path.dirname(os.path.abspath(__file__))
+    docs = os.path.join(repo, "docs")
     caminho_estado = os.path.join(repo, ARQUIVO_ESTADO)
     estado: dict = {}
     if os.path.isfile(caminho_estado):
@@ -169,37 +200,26 @@ def main() -> None:
     agora = datetime.now(BRASILIA)
     try:
         token = obter_token()
-        caminhos = []
-        versoes = {}
-        for caminho in arquivos_de_pedidos(agora.date()):
-            try:
-                versoes[caminho] = consultar(token, caminho)
-                caminhos.append(caminho)
-            except ArquivoNaoEncontrado:
-                continue  # arquivo do mes ainda nao criado, ou ja' arquivado
-        if not caminhos:
-            raise SharePointError("Nenhum arquivo de Pedidos encontrado na pasta.")
-        base = f"{BASE}/Base Clientes/CLIENTES {REVENDA}.CSV"
-        versoes[base] = consultar(token, base)
         contatos = estado.get("contatos", {})
         try:
             contatos = montar_contatos(ler_lista(token, LISTA_CONTATOS, ("Title", "Telefone", "Revenda"))) or contatos
         except SharePointError as exc:
             print(f"Contatos do WhatsApp nao lidos; valem os ultimos ({exc}).")
-        # Sem arquivo novo, so' ha' o que fazer quando passa a hora da virada.
-        momento = f"{agora:%Y-%m-%d} {agora.hour >= HORA_VIRADA} v{VERSAO_PAGINAS}"
-        if (estado.get("versoes") == versoes and estado.get("momento") == momento
-                and estado.get("contatos", {}) == contatos):
-            print("Nenhum arquivo novo no SharePoint.")
-            return
-        estado["contatos"] = contatos
-        textos = [baixar(token, c)[0].decode("latin-1") for c in caminhos]
-        resumo = atualizar(textos, baixar(token, base)[0].decode("latin-1"), os.path.join(repo, "docs"),
-                           estado, agora, float(os.environ["ORIGEM_LAT"]), float(os.environ["ORIGEM_LON"]))
+        atualizar_revenda(token, ARAGUAINA, docs, estado, agora,
+                          (float(os.environ["ORIGEM_LAT"]), float(os.environ["ORIGEM_LON"])), contatos)
     except (SharePointError, PedidosError) as exc:
         sys.exit(f"NAO DEU CERTO: {exc}")
-    print("\n".join(resumo) or "Arquivo novo, mas nenhuma rota mudou.")
-    estado["versoes"], estado["momento"] = versoes, momento
+    # O estado das outras fica separado. Problema numa delas nao pode segurar a
+    # rota de Araguaina, entao so' avisa. Vao sem telefone de vendedor e de
+    # supervisor: publicar os de Araguaina foi decisao da empresa, os delas nao.
+    for revenda in OUTRAS:
+        dela = estado.setdefault("revendas", {}).setdefault(revenda.codigo, {})
+        try:
+            atualizar_revenda(token, revenda, os.path.join(docs, revenda.pasta), dela, agora, revenda.origem, {})
+        except Exception as exc:  # noqa: BLE001
+            # So' o tipo dos erros inesperados: o log e' publico.
+            texto = exc if isinstance(exc, (SharePointError, PedidosError)) else type(exc).__name__
+            print(f"::warning::{revenda.nome} nao foi atualizada: {texto}")
     with open(caminho_estado, "w", encoding="utf-8") as f:
         json.dump(estado, f, indent=2)
 

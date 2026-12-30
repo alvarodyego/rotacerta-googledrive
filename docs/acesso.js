@@ -23,6 +23,12 @@ window.Acesso = (function () {
   const ANTIGA = { painel: ['admin', 'painel_desbloqueado'], vendas: ['admin', 'painel_desbloqueado'],
     admin: ['admin', 'painel_desbloqueado'], analista: ['analista', 'analista_desbloqueado'] };
   const RAIZ = new URL('./', document.currentScript.src);
+  // As revendas (ver revendas.py). O site de cada uma fica na sua pasta.
+  const REVENDAS = [['', 'Araguaína'], ['guarai/', 'Guaraí'], ['araguatins/', 'Araguatins']];
+  // O supervisor de vendas so' acompanha a propria revenda.
+  const REVENDA_DO_SUPERVISOR = { 100: '', 400: '', 200: 'guarai/', 300: 'araguatins/' };
+  const aqui = location.pathname.slice(RAIZ.pathname.length);
+  const PASTA = (REVENDAS.find(([p]) => p && aqui.startsWith(p)) || [''])[0];
   const RECONFERIR_MS = 5 * 60000;
 
   const ler = chave => { try { return JSON.parse(localStorage.getItem(chave)); } catch (e) { return null; } };
@@ -31,7 +37,16 @@ window.Acesso = (function () {
   };
   const login = () => ler('acesso_login');  // { sessao, usuario }
   const abre = qual => { const eu = login(); return !!eu && PODE[qual].includes(eu.usuario.perfil); };
-  const irParaCasa = () => { location.href = RAIZ + CASA[login().usuario.perfil]; };
+  // Pasta a que o acesso esta' preso, ou null se pode escolher.
+  const presoEm = () => {
+    const eu = login();
+    const pasta = eu && eu.usuario.perfil === 'supervisor' ? REVENDA_DO_SUPERVISOR[eu.usuario.codigo] : undefined;
+    return pasta === undefined ? null : pasta;
+  };
+  const irParaCasa = () => {
+    const preso = presoEm();
+    location.href = RAIZ + (preso === null ? PASTA : preso) + CASA[login().usuario.perfil];
+  };
 
   // Erro com .status = o servico recusou; sem .status = sem internet.
   async function pedir(corpo) {
@@ -149,7 +164,8 @@ window.Acesso = (function () {
       enviar: async v => {
         const r = await pedir({ acao: 'entrar', codigo: v.codigo, senha: v.senha });
         gravar('acesso_login', { sessao: r.sessao, usuario: r.usuario });
-        if (abre(qual)) pronto(); else irParaCasa();
+        const preso = presoEm();
+        if (abre(qual) && (preso === null || preso === PASTA)) { mostrarRevendas(); pronto(); } else irParaCasa();
       },
     });
   }
@@ -188,6 +204,33 @@ window.Acesso = (function () {
       'Entrou como ' + (eu.usuario.nome ? eu.usuario.nome + ' (' + eu.usuario.codigo + ')' : eu.usuario.codigo) + ' ·', b));
   }
 
+  // ---- escolha da revenda, nas listas de rotas e nos paineis ----
+  // Leva para a mesma tela e o mesmo dia da outra revenda; se ela nao tem rota
+  // naquele dia, para as rotas mais recentes dela.
+  async function irParaRevenda(pasta) {
+    const [, dia, tela] = aqui.slice(PASTA.length).match(/^(?:historico\/(\d{4}-\d\d-\d\d)\/)?([^/]*)$/);
+    let caminho = RAIZ + pasta;
+    if (dia) {
+      const dias = await fetch(caminho + 'historico/manifest.json').then(r => r.json()).catch(() => []);
+      if (dias.some(d => d.data === dia)) caminho += 'historico/' + dia + '/';
+    }
+    location.href = caminho + (tela || 'index.html');
+  }
+
+  function mostrarRevendas() {
+    const antes = document.querySelector('.acesso-revenda');
+    if (antes) antes.remove();
+    const data = document.querySelector('.filtro-data');
+    if (!data || aqui.startsWith('teste-pedidos/')) return;
+    const escolha = el('select', { id: 'seletorRevenda' }, ...REVENDAS.map(([p, nome]) => new Option(nome, p, p === PASTA, p === PASTA)));
+    escolha.disabled = presoEm() === PASTA;
+    escolha.addEventListener('change', () => irParaRevenda(escolha.value));
+    data.before(el('div', { className: 'filtro-data acesso-revenda' }, el('label', { htmlFor: 'seletorRevenda', textContent: 'Revenda:' }), escolha));
+  }
+  mostrarRevendas();
+  // Voltar no navegador traz a tela com a escolha que tinha sido feita.
+  addEventListener('pageshow', e => { if (e.persisted) mostrarRevendas(); });
+
   // ---- telas do motorista: nunca prendem quem ja' entrou, mesmo sem internet ----
   function motorista() {
     let ultima = 0;
@@ -217,7 +260,9 @@ window.Acesso = (function () {
       const tentar = async () => {
         await conferir();
         const eu = login();
-        if (abre(qual)) pronto();
+        const preso = presoEm();
+        if (abre(qual) && preso !== null && preso !== PASTA) irParaCasa();
+        else if (abre(qual)) { mostrarRevendas(); pronto(); }
         // O link antigo do painel, ja' distribuido, leva o supervisor ao dele.
         else if (eu && eu.usuario.perfil === 'supervisor' && qual === 'painel') location.replace(location.href.replace(/painel\.html.*$/, 'vendas.html'));
         else if (qual !== 'senhas' && !ler('acesso_config').gestao) pedirSenhaAntiga(qual, pronto);
