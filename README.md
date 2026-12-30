@@ -247,6 +247,15 @@ Motorista e Placa dos arquivos ENTREGAS e POSICOES no SharePoint. O arquivo de
 Pedidos não muda, porque vem do ERP. A regra das placas (`EmRota`) continua
 valendo pela placa original.
 
+## Situação da rota (aba Caminhões do SharePoint)
+
+`enviar_confirmacoes.py` grava em cada pedido do ENTREGAS a coluna
+`SituacaoRota`, que é da rota inteira: Programada, Em andamento, Finalizada
+(pelo motorista), Concluída (todo pedido com Entregue, Devolução ou acerto do
+financeiro) ou Sem conclusão (passou de `DIAS_ROTA_ABERTA` dias). As rotas "Em
+andamento" de dias anteriores continuam ligadas ao caminhão no arquivo POSICOES
+e na aba Caminhões, porque há rota que leva 2 a 3 dias.
+
 ## Caminhão ao vivo para a gestão
 
 Os painéis do controlador e do supervisor de vendas e a rota aberta mostram o caminhão pelo rastreador, a
