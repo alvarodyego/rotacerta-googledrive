@@ -61,14 +61,14 @@ service cloud.firestore {
     // reabrir, so' a gestao. Ninguem apaga.
     function fimValido(id) {
       let d = request.resource.data;
-      return d.keys().hasOnly(['data', 'pagina', 'rota', 'placa', 'motorista', 'entregues', 'devolucoes',
-          'sem_marcacao', 'finalizada_em', 'reaberta_em'])
+      return d.keys().hasOnly(['data', 'rota', 'pagina', 'rotulo', 'placa', 'motorista', 'entregues', 'devolucoes',
+          'fechados', 'automatica', 'marcada_em', 'finalizada_em', 'reaberta_em'])
         && d.data.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}(_3675|_2737)?')
-        && d.pagina.matches('[0-9A-Za-z-]{1,80}([.]html)?')
-        && id == d.data + '_' + d.pagina
-        && texto(d.get('rota', ''), 100) && texto(d.get('placa', ''), 20) && texto(d.get('motorista', ''), 20)
-        && d.entregues is int && d.devolucoes is int && d.sem_marcacao is int
-        && d.finalizada_em is timestamp;
+        && d.rota.matches('[0-9A-Za-z-]{1,40}')
+        && id == d.data + '_' + d.rota
+        && texto(d.pagina, 100) && texto(d.rotulo, 100) && texto(d.placa, 20) && texto(d.motorista, 20)
+        && d.entregues is int && d.devolucoes is int && d.fechados is int && d.automatica is bool
+        && texto(d.marcada_em, 40) && d.finalizada_em is timestamp;
     }
     match /rotas_finalizadas/{id} {
       allow read: if true;
