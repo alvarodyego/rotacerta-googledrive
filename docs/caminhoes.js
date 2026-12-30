@@ -6,6 +6,11 @@
 // nem para o Firestore. Sem a chave, a ponte (Supabase) nao responde.
 (function () {
   if (/\/vendas(\.html)?$/.test(location.pathname)) return;
+  // Em aparelho ja' liberado, quem entrou como motorista ou supervisor tambem nao ve.
+  try {
+    const eu = JSON.parse(localStorage.getItem('acesso_login'));
+    if (eu && ['motorista', 'supervisor'].includes(eu.usuario.perfil)) return;
+  } catch (e) { /* sem login guardado */ }
   const PONTE = 'https://nehrokxgytzigccwmtru.supabase.co/functions/v1/posicoes';
   const LIBERAR = 'https://distribuidoraog907.sharepoint.com/sites/BASEDEDADOSBI/SitePages/Pedidos-e-Altera%C3%A7%C3%B5es.aspx?ver=mapa';
   const GUARDA = 'acesso_caminhoes';
