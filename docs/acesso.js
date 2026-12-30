@@ -2,8 +2,8 @@
 // codigo em supabase/acesso/index.ts), so' como resumo: nenhuma tela as le.
 // Enquanto a senha individual estiver desligada no painel de senhas, o
 // motorista entra sem senha e a gestao usa a senha antiga.
-// Isto segura a tela e a localizacao dos motoristas. As paginas, as marcacoes e
-// os ajustes (Firestore) seguem abertos.
+// A gestao tambem recebe daqui a entrada no banco (liberarBanco): sem ela as
+// regras do Firestore (firestore.rules) nao deixam ajustar nem excluir rota.
 window.Acesso = (function () {
   // A regiao e' a do banco (Sao Paulo): longe dele cada consulta demora mais.
   const SERVICO = 'https://nehrokxgytzigccwmtru.supabase.co/functions/v1/acesso?forceFunctionRegion=sa-east-1';
@@ -20,6 +20,9 @@ window.Acesso = (function () {
   const CASA = { motorista: 'index.html', supervisor: 'vendas.html', controlador: 'painel.html', analista: 'analista.html', adm: 'admin.html' };
   const TITULO = { motorista: 'Rota Certa', painel: 'Painel do controlador', vendas: 'Painel do supervisor de vendas',
     analista: 'Painel do analista', admin: 'Painel ADM Geral', senhas: 'Senhas e acessos' };
+  const BANCO = SERVICO.replace('/acesso?', '/banco?');
+  // Telas que gravam ajustes de rota no Firestore.
+  const GRAVA = ['painel', 'admin', 'analista'];
   // Tela -> qual senha antiga e onde fica a sessao dela, nesta aba.
   const ANTIGA = { painel: ['admin', 'painel_desbloqueado'], vendas: ['admin', 'painel_desbloqueado'],
     admin: ['admin', 'painel_desbloqueado'], analista: ['analista', 'analista_desbloqueado'] };
@@ -166,7 +169,7 @@ window.Acesso = (function () {
         const r = await pedir({ acao: 'entrar', codigo: v.codigo, senha: v.senha });
         gravar('acesso_login', { sessao: r.sessao, usuario: r.usuario });
         const preso = presoEm();
-        if (abre(qual) && (preso === null || preso === PASTA)) { mostrarRevendas(); pronto(); } else irParaCasa();
+        if (abre(qual) && (preso === null || preso === PASTA)) { mostrarRevendas(); await pronto(); } else irParaCasa();
       },
     });
   }
@@ -180,7 +183,7 @@ window.Acesso = (function () {
   function pedirSenhaAntiga(qual, pronto) {
     const [documento, marca] = ANTIGA[qual];
     // 'sim' e' de antes de 30/12/2026, sem sessao: pede a senha mais uma vez.
-    if ((sessionStorage.getItem(marca) || 'sim') !== 'sim') { pronto(); return; }
+    if ((sessionStorage.getItem(marca) || 'sim') !== 'sim') return pronto();
     mostrar({
       titulo: TITULO[qual], texto: 'Digite a senha para continuar.',
       campos: [{ nome: 'senha', rotulo: 'Senha', senha: true }],
@@ -188,7 +191,7 @@ window.Acesso = (function () {
       enviar: async v => {
         const { sessao } = await pedir({ acao: 'antiga', documento, senha: v.senha });
         sessionStorage.setItem(marca, sessao);
-        pronto();
+        await pronto();
       },
     });
   }
@@ -253,19 +256,57 @@ window.Acesso = (function () {
     setInterval(reconferir, RECONFERIR_MS);
   }
 
+  // Entra no Firestore com o perfil de quem abriu a tela. So' na memoria: fechou
+  // a aba, acabou. Erro com status 401 = sessao vencida.
+  async function entrarNoBanco(sessao) {
+    const r = await fetch(BANCO, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessao }) });
+    if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
+    const { token } = await r.json();
+    if (!token) return;  // o servico ainda nao foi ligado
+    if (!firebase.auth) {
+      await new Promise((ok, falha) => document.head.append(el('script', { onload: ok, onerror: () => falha(new Error('sem firebase-auth')),
+        src: 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js' })));
+    }
+    await firebase.auth().setPersistence('none');
+    await firebase.auth().signInWithCustomToken(token);
+  }
+
+  // Devolve false se a sessao venceu e e' preciso entrar de novo.
+  async function liberarBanco(qual) {
+    if (!GRAVA.includes(qual)) return true;
+    const sessao = abre(qual) ? login().sessao : sessionStorage.getItem(ANTIGA[qual][1]);
+    try {
+      await Promise.race([entrarNoBanco(sessao), new Promise((ok, falha) => setTimeout(() => falha(new Error('demorou')), 12000))]);
+    } catch (err) {
+      console.error('Entrada no banco:', err);
+      if (err.status === 401) return false;
+      const aviso = el('p', { textContent: 'Tela aberta só para consulta: não foi possível liberar as alterações. Confira a internet e recarregue a página.' });
+      aviso.style.cssText = 'margin:12px 16px;padding:12px;border-radius:8px;background:#fdecea;color:#8a1c1c;font-weight:600';
+      aviso.setAttribute('role', 'alert');
+      document.querySelector('main').prepend(aviso);
+    }
+    return true;
+  }
+
   // ---- telas da gestao: a promessa so' termina com o acesso liberado ----
   function gestao(qual) {
     return new Promise(ok => {
-      const pronto = () => { fechar(); mostrarQuem(); ok(); };
+      const pronto = async () => {
+        if (!await liberarBanco(qual)) {
+          if (abre(qual)) gravar('acesso_login', null); else sessionStorage.removeItem(ANTIGA[qual][1]);
+          return tentar();
+        }
+        fechar(); mostrarQuem(); ok();
+      };
       const tentar = async () => {
         await conferir();
         const eu = login();
         const preso = presoEm();
         if (abre(qual) && preso !== null && preso !== PASTA) irParaCasa();
-        else if (abre(qual)) { mostrarRevendas(); pronto(); }
+        else if (abre(qual)) { mostrarRevendas(); await pronto(); }
         // O link antigo do painel, ja' distribuido, leva o supervisor ao dele.
         else if (eu && eu.usuario.perfil === 'supervisor' && qual === 'painel') location.replace(location.href.replace(/painel\.html.*$/, 'vendas.html'));
-        else if (qual !== 'senhas' && !ler('acesso_config').gestao) pedirSenhaAntiga(qual, pronto);
+        else if (qual !== 'senhas' && !ler('acesso_config').gestao) await pedirSenhaAntiga(qual, pronto);
         else if (eu) pedirOutro(qual, pronto);
         else pedirLogin(qual, pronto);
       };
