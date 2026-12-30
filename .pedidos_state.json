@@ -1,11 +1,12 @@
 {
   "dias": {
     "2026-12-27": "da0cf2a1fa9e92f5",
-    "2026-12-29": "d50d2f993adca39f",
-    "2026-12-28": "fb15470bc2868eec"
+    "2026-12-29": "02a4099f836b259a",
+    "2026-12-28": "fb15470bc2868eec",
+    "2026-12-30": "8f77e080f97b58ae"
   },
   "versoes": {
-    "00 - Base de Dados - OG/Pedidos/PEDIDOS 3674 122026.CSV": "2026-12-29T15:37:28Z",
+    "00 - Base de Dados - OG/Pedidos/PEDIDOS 3674 122026.CSV": "2026-12-30T17:42:34Z",
     "00 - Base de Dados - OG/Base Clientes/CLIENTES 3674.CSV": "2026-12-29T15:35:47Z"
   },
   "momento": "2026-12-30 False v22",
@@ -27,12 +28,13 @@
       "dias": {
         "2026-12-27": "c45b5ebf4b5b1190",
         "2026-12-28": "e4376d4d6e434a64",
-        "2026-12-29": "2e7ca5bedbaf2eac"
+        "2026-12-29": "974d81387b850e57",
+        "2026-12-30": "8d8110e1c188c924"
       },
       "inicial": "2026-12-29",
       "contatos": {},
       "versoes": {
-        "00 - Base de Dados - OG/Pedidos/PEDIDOS 3675 122026.CSV": "2026-12-29T15:36:39Z",
+        "00 - Base de Dados - OG/Pedidos/PEDIDOS 3675 122026.CSV": "2026-12-30T17:42:33Z",
         "00 - Base de Dados - OG/Base Clientes/CLIENTES 3675.CSV": "2026-12-29T15:35:38Z"
       },
       "momento": "2026-12-30 False v22"
@@ -40,12 +42,14 @@
     "2737": {
       "dias": {
         "2026-12-27": "c9a6721e8faea2cf",
-        "2026-12-28": "dfa3af5690e6c0d1"
+        "2026-12-28": "dfa3af5690e6c0d1",
+        "2026-12-29": "707dfa6e402c0dfa",
+        "2026-12-30": "43fded47c55c6833"
       },
-      "inicial": "2026-12-28",
+      "inicial": "2026-12-29",
       "contatos": {},
       "versoes": {
-        "00 - Base de Dados - OG/Pedidos/PEDIDOS 2737 122026.CSV": "2026-12-29T15:36:21Z",
+        "00 - Base de Dados - OG/Pedidos/PEDIDOS 2737 122026.CSV": "2026-12-30T17:42:33Z",
         "00 - Base de Dados - OG/Base Clientes/CLIENTES 2737.CSV": "2026-12-29T15:35:34Z"
       },
       "momento": "2026-12-30 False v22"
