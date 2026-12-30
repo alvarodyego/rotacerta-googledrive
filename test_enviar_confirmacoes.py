@@ -41,6 +41,33 @@ class TestLinhas(unittest.TestCase):
         self.assertEqual([(l["Motorista"], l["Placa"], l["EmRota"]) for l in depois],
                          [("722", "DEF-4G56", "Sim"), (antes[1]["Motorista"], antes[1]["Placa"], "Sim")])
 
+    def test_situacao_da_rota(self):
+        def sit(hoje, marcas, finalizadas=()):
+            cargas = montar(pedido("0001", "0001-0001"), pedido("0002", "0001-0002"),
+                            pedido("0003", "0001-0001", rom="R2", placa="CEV1234"))
+            linhas = ec.linhas_do_dia(DIA, cargas, marcas, finalizadas=list(finalizadas), hoje=hoje)
+            self.assertEqual([l["SituacaoRota"] for l in linhas if l["EmRota"] == "Não"], [""])
+            return {l["SituacaoRota"] for l in linhas if l["EmRota"] == "Sim"}
+        rom = self.linhas[0]["Romaneio"]
+        um = {"00010001": ["Entregue", ""]}
+        dia = lambda n: date(2026, 12, 18 + n)
+        self.assertEqual(sit(dia(0), um), {"Programada"})
+        self.assertEqual(sit(dia(1), um), {"Em andamento"})
+        self.assertEqual(sit(dia(5), {**um, "00010002": ["Voltar depois / Fechado", ""]}), {"Em andamento"})
+        self.assertEqual(sit(dia(6), um), {"Sem conclusão"})
+        self.assertEqual(sit(dia(1), {**um, "00010002": ["Devolução", ""]}), {"Concluída"})
+        self.assertEqual(sit(dia(1), {}, [rom]), {"Finalizada"})
+        acerto = {l["Pedido"]: ("2026-12-20", "Entregue") for l in self.linhas}
+        linhas = ec.linhas_do_dia(DIA, montar(pedido("0001", "0001-0001")), {}, acerto, hoje=dia(2))
+        self.assertEqual(linhas[0]["SituacaoRota"], "Concluída")
+
+    def test_rota_reaberta_volta_a_ficar_aberta(self):
+        def doc(rota, **extra):
+            return {"fields": {"data": {"stringValue": "2026-12-28"}, "rota": {"stringValue": rota}, **extra}}
+        docs = [doc("R1"), doc("R2", reaberta_em={"timestampValue": "x"}), doc("R3", reaberta_em={"nullValue": None}), {}]
+        with mock.patch.object(ec, "_consultar_marcacoes", return_value=docs):
+            self.assertEqual(ec.ler_finalizadas([date(2026, 12, 28)]), {"2026-12-28": ["R1", "R3"]})
+
     def test_vendedor_so_recebe_os_pedidos_dele(self):
         arquivos = {c: [l["Vendedor"] for l in csv.DictReader(io.StringIO(b.decode("utf-8-sig")), delimiter=";")]
                     for c, b in ec.montar_arquivos(self.linhas).items()}
@@ -54,7 +81,7 @@ class TestExecucao(unittest.TestCase):
     """SharePoint e Firestore de mentira, na memoria."""
 
     def test_registro_fora_do_padrao_nao_para_o_envio(self):
-        bom = {"updateTime": "2026-12-28T12:00:00.5Z", "fields": {
+        bom = {"updateTime": "2026-12-28T12:00:00.5Z", "fields": {"data": {"stringValue": "2026-12-28"},
             "codigo": {"stringValue": "00010001"}, "status": {"stringValue": "entregue"}}}
         ruins = [{"updateTime": "x"}, {"updateTime": "x", "fields": {"status": {"stringValue": "entregue"}}},
                  {"updateTime": "x", "fields": {"codigo": {"integerValue": "1"}, "status": {"stringValue": "fechado"}}}]
@@ -62,7 +89,7 @@ class TestExecucao(unittest.TestCase):
             self.assertEqual(ec.ler_marcacoes(date(2026, 12, 28)), {"00010001": ["Entregue", "2026-12-28T12:00:00Z"]})
 
     def test_so_grava_quando_ha_novidade(self):
-        gravados, marcas, ultima, trocas = {}, {}, ["a"], {}
+        gravados, marcas, ultima, trocas, fins, novas = {}, {}, ["a"], {}, {}, {}
         textos = {"PED": "\n".join([CAB_PED, pedido("0001", "0001-0001")]), "CLI": "\n".join([CAB_CLI, cliente(1)])}
 
         def ler(token, bib, caminho):
@@ -80,7 +107,8 @@ class TestExecucao(unittest.TestCase):
                 gravar_na_biblioteca=lambda t, b, c, d: gravados.__setitem__(c, d),
                 consultar=lambda t, c: "v1", arquivos_de_pedidos=lambda h, d: ["PED"],
                 baixar=lambda t, c: (textos["PED" if c == "PED" else "CLI"].encode("latin-1"), ""),
-                ler_marcacoes=lambda d: dict(marcas), ler_trocas=lambda d: json.loads(json.dumps(trocas)), DIAS_RECENTES=36500, DIAS_CONFERENCIA=36500):
+                ler_marcacoes=lambda d: dict(marcas), ler_trocas=lambda d: json.loads(json.dumps(trocas)),
+                ler_finalizadas=lambda d: dict(fins), ler_novas=lambda d: dict(novas), DIAS_RECENTES=36500, DIAS_CONFERENCIA=36500):
             self.assertIn("0 marcados, 0 com acerto, 2 arquivo(s)", rodar())
             self.assertEqual(rodar(), "Nenhuma confirmacao nova.")
             marcas["00010001"], ultima[0] = ["Devolução", "2026-12-19T12:00:00Z"], "b"
@@ -94,6 +122,16 @@ class TestExecucao(unittest.TestCase):
             for pasta in ("101", "GERAL"):
                 self.assertIn(";DEF-4G56;722;", gravados[f"3674/{pasta}/ENTREGAS 122026.csv"].decode("utf-8-sig"))
             self.assertEqual(rodar(), "Nenhuma confirmacao nova.")
+            # Finalizar a rota, sem mais nada novo, tambem regrava.
+            fins[linha["DataRota"]] = [linha["Romaneio"]]
+            self.assertIn("2 arquivo(s)", rodar())
+            self.assertIn(";Finalizada", gravados["3674/GERAL/ENTREGAS 122026.csv"].decode("utf-8-sig"))
+            # Dia que nao e' mais relido inteiro recebe so' a marcacao nova.
+            novas[linha["DataRota"]] = {"00010001": ["Entregue", "2026-12-21T12:00:00Z"]}
+            ultima[0] = "c"
+            with mock.patch.multiple(ec, DIAS_RECENTES=0, DIAS_CONFERENCIA=0):
+                self.assertIn("2 arquivo(s)", rodar())
+            self.assertIn(";Entregue;2026-12-21T12:00:00Z;", gravados["3674/101/ENTREGAS 122026.csv"].decode("utf-8-sig"))
             # Fora da janela relida, a troca guardada no controle continua valendo.
             trocas.clear()
             with mock.patch.object(ec, "DIAS_TROCA", 0):
