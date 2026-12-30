@@ -76,6 +76,20 @@ conhecimento técnico ainda lê as rotas, e lê, grava e apaga marcações e aju
 Fechar isso exige regras no Firestore e tirar as rotas do site público. **Nunca**
 guarde senha nem localização no Firestore.
 
+## Finalizar a rota
+
+- **Pelo botão**, no fim da lista de paradas: pede confirmação e só deixa
+  finalizar com todas as paradas marcadas ("Voltar depois / Fechado" vale).
+- **Sozinha**, quando todas viram Entregue ou Devolução: espera 15 segundos, com
+  o botão "Ainda não" para um toque errado.
+
+Depois disso as marcações ficam travadas no celular e o painel mostra o caminhão
+em "Disponíveis", na hora, sem esperar a chegada. Com mais de uma rota no dia, só
+quando todas terminam. **Reabrir** fica no painel do controlador.
+
+Fica no Firestore, coleção `rotas_finalizadas`, documento `<dia>_<rota>`; os
+campos são conferidos em `firestore.rules`. Não vai para o SharePoint.
+
 ## Excluir e recolocar uma rota
 
 Em `admin.html`, seção "Excluir ou recolocar rotas":

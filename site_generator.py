@@ -48,6 +48,7 @@ FIREBASE_CONFIG = {
 }
 FIRESTORE_COLECAO_STATUS = "status_entregas"
 FIRESTORE_COLECAO_AJUSTES = "ajustes_rotas"
+FIRESTORE_COLECAO_FIM = "rotas_finalizadas"  # gravada por docs/app.js
 
 _ESTILO = """
 :root {
@@ -178,6 +179,14 @@ main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(au
 .painel-linha.status-fechado .p-status { color: var(--fechado); }
 .painel-linha.status-pendente .p-status { color: var(--pendente); font-weight: 400; }
 .btn-aviso { min-height: 34px; padding: 4px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; font-size: 0.78rem; white-space: nowrap; }
+.fim-rota { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: var(--verde-claro); color: var(--verde-escuro); font-size: 0.85rem; font-weight: 600; }
+.fim-rota button { min-height: 36px; margin-left: 8px; padding: 4px 12px; border-radius: 8px; border: 1px solid var(--verde); background: #fff; color: var(--verde); font-size: 0.82rem; font-weight: 600; }
+.situacao-caminhoes { max-width: 1320px; margin: 12px auto 0; padding: 0 12px; }
+.situacao-caminhoes > div { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 10px 14px; font-size: 0.88rem; }
+.situacao-caminhoes h2 { margin: 0 0 6px; font-size: 1rem; }
+.situacao-caminhoes p { margin: 4px 0; }
+.situacao-caminhoes .livre b { color: var(--entregue); }
+.situacao-caminhoes .na-rua b { color: var(--aviso); }
 .btn-troca { min-height: 40px; margin: 0 0 10px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--verde); background: #fff; color: var(--verde); font-size: 0.85rem; font-weight: 600; }
 .troca { width: min(420px, calc(100vw - 32px)); border: 0; border-radius: 14px; padding: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
 .troca::backdrop { background: rgba(0,0,0,.45); }
@@ -1099,7 +1108,8 @@ _PAINEL_BASE = """<!doctype html>
     <div class="sub">Rotas de {data_atual_br}[vendas] &middot; somente acompanhamento[/vendas]</div>
   </div>
 </header>
-""" + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + """<main id="painel"></main>
+""" + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + """<section class="situacao-caminhoes" id="situacaoCaminhoes" aria-label="Situação dos caminhões"></section>
+<main id="painel"></main>
 [edicao]<dialog class="troca" id="dialogoTroca" aria-labelledby="trocaTitulo">
   <form id="formTroca">
     <h2 id="trocaTitulo">Trocar motorista ou placa</h2>
@@ -1180,9 +1190,35 @@ function rotuloComAjuste(rota, ajuste) {{
 let ultimoStatus = {{}};
 let ultimosAjustes = {{}};
 let paginasExcluidas = new Set();  // rotas excluidas no painel administrativo
+let rotasFinalizadas = {{}};  // rota -> registro do botao "Finalizar rota" (app.js)
+
+function horaDoFim(fim) {{
+  return new Date(fim.marcada_em).toLocaleTimeString('pt-BR', {{ hour: '2-digit', minute: '2-digit' }});
+}}
+
+// O caminhao fica disponivel na hora em que TODAS as rotas dele no dia
+// terminam, sem esperar a chegada (decisao da empresa, 30/12/2026). Usa a placa de agora, ja' com a troca feita no painel.
+function mostrarSituacaoCaminhoes() {{
+  const caminhoes = new Map();
+  ROTAS.filter(r => !paginasExcluidas.has(r.pagina)).forEach(r => {{
+    const placa = (ultimosAjustes[r.id] || {{}}).veiculo || r.veiculo;
+    if (placa) caminhoes.set(placa, (caminhoes.get(placa) || []).concat(rotasFinalizadas[r.id] || null));
+  }});
+  const livres = [], naRua = [];
+  [...caminhoes].sort().forEach(([placa, fins]) => {{
+    if (fins.includes(null)) {{ naRua.push(placa); return; }}
+    const ultimo = fins.reduce((a, b) => Date.parse(a.marcada_em) > Date.parse(b.marcada_em) ? a : b);
+    livres.push(placa + ' (finalizou às ' + horaDoFim(ultimo) + ')');
+  }});
+  const linha = (classe, nome, itens) => '<p class="' + classe + '"><b>' + nome + ': ' + itens.length + '</b>' +
+    (itens.length ? ' &middot; ' + escaparHtml(itens.join(', ')) : '') + '</p>';
+  document.getElementById('situacaoCaminhoes').innerHTML = caminhoes.size
+    ? '<div><h2>Caminhões desta data</h2>' + linha('livre', 'Disponíveis', livres) + linha('na-rua', 'Em rota', naRua) + '</div>' : '';
+}}
 
 function renderizar() {{
   const visiveis = ROTAS.filter(r => !paginasExcluidas.has(r.pagina));
+  mostrarSituacaoCaminhoes();
   painelEl.innerHTML = visiveis.length < ROTAS.length
     ? '<p class="rota-excluida">' + (ROTAS.length - visiveis.length) + ' rota(s) excluída(s) nesta data.[edicao] Para recolocar, abra o Painel ADM Geral.[/edicao]</p>'
     : '';
@@ -1204,6 +1240,10 @@ function renderizar() {{
     card.dataset.rotaId = rota.id;
     card.innerHTML =
       '<h2>' + escaparHtml(rotuloComAjuste(rota, ajuste)) + (ajuste ? ' <span class="tag-ajustada">ajustada</span>' : '') + '</h2>' +
+      (rotasFinalizadas[rota.id] ? '<div class="fim-rota">Rota finalizada às ' + horaDoFim(rotasFinalizadas[rota.id]) +
+        (rotasFinalizadas[rota.id].automatica ? ', com todas as paradas entregues ou devolvidas' : ', pelo motorista') +
+[edicao]        ' <button type="button" class="btn-reabrir" data-rota="' + escaparHtml(rota.id) + '">Reabrir</button>' +
+[/edicao]        '</div>' : '') +
 [edicao]      '<button type="button" class="btn-troca" data-rota="' + escaparHtml(rota.id) + '">Trocar motorista ou placa</button>' +
 [/edicao]      '<div class="painel-contagem">' +
         '<span class="c-entregue"><b>' + contagem.entregue + '</b>Entregues</span>' +
@@ -1262,6 +1302,20 @@ painelEl.addEventListener('click', ev => {{
     mensagens: {{ [codigo]: novaMensagem.trim() }}
   }}, {{ merge: true }}).catch(err => {{
     alert('Erro ao salvar o aviso. Confira sua internet e tente de novo.');
+    console.error(err);
+  }});
+}});
+
+// Reabrir uma rota finalizada: o motorista volta a poder marcar.
+painelEl.addEventListener('click', ev => {{
+  const btn = ev.target.closest('.btn-reabrir');
+  if (!btn || !db) return;
+  const rota = ROTAS.find(r => r.id === btn.dataset.rota);
+  if (!confirm('Reabrir a rota ' + rotuloComAjuste(rota, ultimosAjustes[rota.id] || null) + '? O caminhão volta para "Em rota".')) return;
+  liberado.then(() => db.collection('{firestore_colecao_fim}').doc(DIA_BANCO + '_' + rota.id).update({{
+    reaberta_em: firebase.firestore.FieldValue.serverTimestamp()
+  }})).catch(err => {{
+    alert('Erro ao reabrir a rota. Confira sua internet e tente de novo.');
     console.error(err);
   }});
 }});
@@ -1354,6 +1408,16 @@ if (db) {{
       statusConexaoEl.textContent = 'Erro ao conectar ao painel em tempo real.';
       console.error(err);
     }});
+
+  db.collection('{firestore_colecao_fim}').where('data', '==', DIA_BANCO)
+    .onSnapshot(snapshot => {{
+      rotasFinalizadas = {{}};
+      snapshot.forEach(doc => {{
+        const d = doc.data();
+        if (!d.reaberta_em && Date.parse(d.marcada_em)) rotasFinalizadas[d.rota] = d;
+      }});
+      renderizar();
+    }}, err => console.error('Falha ao acompanhar rotas finalizadas:', err));
 
   db.collection('{firestore_colecao_ajustes}').where('data', '==', DIA_BANCO)
     .onSnapshot(snapshot => {{
@@ -1983,6 +2047,7 @@ def gerar_painel(
             firebase_config_json=json.dumps(FIREBASE_CONFIG),
             firestore_colecao=FIRESTORE_COLECAO_STATUS,
             firestore_colecao_ajustes=FIRESTORE_COLECAO_AJUSTES,
+            firestore_colecao_fim=FIRESTORE_COLECAO_FIM,
             manifest_rel=manifest_rel,
             historico_base_rel=historico_base_rel,
             hoje_rel=_raiz_rel(hoje_rel) + arquivo,
