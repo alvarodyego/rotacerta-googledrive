@@ -1,9 +1,11 @@
-// Caminhoes ao vivo (rastreador Infleet) para supervisor e gestao, no painel e
-// na rota aberta. So' funciona no aparelho liberado: a chave chega pelo botao
-// da aba Caminhoes do SharePoint, que vendedor nao abre, e fica guardada aqui.
+// Caminhoes ao vivo (rastreador Infleet) para a gestao, no painel do controlador
+// e na rota aberta. O supervisor de vendas nao ve (decisao da empresa, 30/12/2026).
+// So' funciona no aparelho liberado: a chave chega pelo botao da aba Caminhoes do
+// SharePoint, que so' a gestao abre, e fica guardada aqui.
 // Este site e' aberto: a chave e as posicoes NUNCA podem ir para o repositorio
 // nem para o Firestore. Sem a chave, a ponte (Supabase) nao responde.
 (function () {
+  if (/\/vendas(\.html)?$/.test(location.pathname)) return;
   const PONTE = 'https://nehrokxgytzigccwmtru.supabase.co/functions/v1/posicoes';
   const LIBERAR = 'https://distribuidoraog907.sharepoint.com/sites/BASEDEDADOSBI/SitePages/Pedidos-e-Altera%C3%A7%C3%B5es.aspx?ver=mapa';
   const GUARDA = 'acesso_caminhoes';
@@ -60,7 +62,7 @@
     const p = criar('p', texto + ' ');
     const a = criar('a', 'Liberar este aparelho pelo SharePoint');
     a.href = LIBERAR;
-    p.append(a, ' (só gestores e supervisores).');
+    p.append(a, ' (só a gestão).');
     caixa.replaceChildren(p);
   }
 
