@@ -272,7 +272,7 @@ try {
   console.error(e);
 }
 
-Acesso.exigir('painel');
+const liberado = Acesso.exigir('painel');
 
 const RESPOSTA_STATUS = { entregue: 'Entregue', devolucao: 'Devolução', fechado: 'Fechado', '': 'Pendente' };
 
@@ -498,21 +498,15 @@ if (db) {
       renderizar();
       atualizarMapaGeral();
     }, err => console.error('Falha ao acompanhar ajustes manuais:', err));
-
-  // Ultima localizacao de cada motorista (capturada quando ele abre a rota
-  // no celular -- ver registrarLocalizacao() em _ROTA_TEMPLATE). So'
-  // considera localizacoes do dia sendo visto (DATA_ISO): abrir um painel
-  // de um dia antigo nao deve mostrar a posicao de agora como se fosse
-  // daquele dia.
-  db.collection('localizacao_motoristas').where('data', '==', DATA_ISO)
-    .onSnapshot(snapshot => {
-      ultimasLocalizacoes = {};
-      snapshot.forEach(doc => {
-        ultimasLocalizacoes[doc.id] = doc.data();
-      });
-      atualizarMapaGeral();
-    }, err => console.error('Falha ao acompanhar localizacao dos motoristas:', err));
 }
+
+// Ultima localizacao de cada motorista, de quando ele abre a rota no celular
+// (registrarLocalizacao em app.js). So' a do dia que esta' na tela: abrir um dia
+// antigo nao deve mostrar a posicao de agora como se fosse daquele dia.
+liberado.then(() => Acesso.acompanharPosicoes(DATA_ISO, posicoes => {
+  ultimasLocalizacoes = posicoes;
+  atualizarMapaGeral();
+}));
 
 const NOMES_MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 fetch('../manifest.json').then(r => r.json()).then(dias => {

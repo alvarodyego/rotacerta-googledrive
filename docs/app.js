@@ -20,8 +20,35 @@
   // Codigo e senha do motorista, quando ligados no painel de senhas (acesso.js).
   const acesso = document.createElement('script');
   acesso.src = RAIZ + 'acesso.js';
-  acesso.onload = () => Acesso.exigir('motorista');
+  const acessoPronto = new Promise(ok => { acesso.onload = ok; });
+  acessoPronto.then(() => Acesso.exigir('motorista'));
   document.head.append(acesso);
+
+  // Registra onde o aparelho estava ao abrir a rota (quem chama e' a pagina).
+  // Vai para o servico de senhas, onde so' a gestao le. Tambem substitui a
+  // versao que as paginas ate' 30/12/2026 trazem, que gravava no Firestore
+  // aberto. Falha em silencio: nunca atrapalha a rota.
+  /* global DIA_BANCO, DATA_ISO, ROTA_ID, NUMERO_MOTORISTA, motoristaAtual, veiculoAtual */
+  window.registrarLocalizacao = function () {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(async pos => {
+      try {
+        await acessoPronto;
+        await Acesso.pedir({ acao: 'posicao',
+          dia: typeof DIA_BANCO === 'undefined' ? DATA_ISO : DIA_BANCO,
+          rota_id: ROTA_ID,
+          rotulo: rotuloAtual(),
+          numero_motorista: String((typeof motoristaAtual === 'undefined' ? NUMERO_MOTORISTA : motoristaAtual) || ''),
+          veiculo: typeof veiculoAtual === 'undefined' ? '' : veiculoAtual,
+          lat: pos.coords.latitude, lon: pos.coords.longitude, precisao_m: pos.coords.accuracy,
+          aparelho: navigator.userAgent });
+      } catch (err) {
+        console.warn('Localizacao nao registrada:', err.message);
+      }
+    }, err => console.warn('Localizacao indisponivel ou nao autorizada:', err.message),
+    { enableHighAccuracy: false, timeout: 8000, maximumAge: 120000 });
+  };
+  if (window.rotaAberta) registrarLocalizacao();  // a rota abriu antes deste arquivo
 
   if (instalado) {
     document.documentElement.classList.add('instalado');
