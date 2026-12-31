@@ -82,7 +82,6 @@ header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
 .filtro-data a { font-size: 0.85rem; font-weight: 600; text-decoration: none; white-space: nowrap; padding: 10px 4px; }
 .atalhos { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: #fff; border-bottom: 1px solid var(--borda); }
 .atalhos a { display: flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid #c3ccc7; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; }
-.link-painel { display: block; max-width: 720px; margin: 0 auto; padding: 12px 16px; font-size: 0.9rem; font-weight: 600; text-align: center; }
 
 @media (max-width: 560px) {
   .filtro-data label, .filtro-motorista label { flex: 1 1 100%; }
@@ -1041,7 +1040,7 @@ _INDEX_TEMPLATE = """<!doctype html>
     <div class="sub">Atualizado em {gerado_em}</div>
   </div>
 </header>
-""" + _HTML_FILTRO_DATA + """{link_painel_index}
+""" + _HTML_FILTRO_DATA + """{aviso_lista}
 <main>
   <ul class="lista-rotas">
     {itens}
@@ -2121,7 +2120,6 @@ def _gerar_paginas(
     hoje_rel: str,
     data_atual_iso: str,
     data_atual_br: str,
-    painel_rel: str | None = None,
     avisos_rotas: dict[str, str] | None = None,
     aviso_lista: str = "",
     contatos: dict[str, str] | None = None,
@@ -2204,11 +2202,6 @@ def _gerar_paginas(
             _item_lista(slug, rotulo, len(paradas), f"{resultado.distancia_total_otimizada_km:.1f}", rota)
         )
 
-    link_painel_index = (
-        '<a class="link-painel" href="painel.html">Painel do controlador</a>'
-        '<a class="link-painel" href="vendas.html">Painel do supervisor de vendas</a>'
-        if painel_rel else ""
-    )
     html_index = _INDEX_TEMPLATE.format(
         estilo=_ESTILO,
         icones=_icones(_raiz_rel(hoje_rel), _site_rel(_raiz_rel(hoje_rel), revenda), instalavel=True),
@@ -2224,7 +2217,7 @@ def _gerar_paginas(
         data_atual_iso=data_atual_iso,
         dia_banco=revenda.dia_banco(data_atual_iso),
         data_atual_br=data_atual_br,
-        link_painel_index=aviso_lista + link_painel_index,
+        aviso_lista=aviso_lista,
         firebase_config_json=json.dumps(FIREBASE_CONFIG),
         firestore_colecao_ajustes=FIRESTORE_COLECAO_AJUSTES,
         arquivo_destino="index.html",
@@ -2322,7 +2315,6 @@ def gerar_site(
             hoje_rel="index.html",
             data_atual_iso=data_iso,
             data_atual_br=data_br,
-            painel_rel="../painel.html",
             avisos_rotas=avisos_rotas,
             aviso_lista=aviso_lista,
             contatos=contatos,
