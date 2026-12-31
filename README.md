@@ -256,6 +256,18 @@ financeiro) ou Sem conclusão (passou de `DIAS_ROTA_ABERTA` dias). As rotas "Em
 andamento" de dias anteriores continuam ligadas ao caminhão no arquivo POSICOES
 e na aba Caminhões, porque há rota que leva 2 a 3 dias.
 
+As colunas `Latitude` e `Longitude` são as do cadastro do cliente (vazias quando
+ele não tem) e servem para a aba Caminhões mostrar as paradas da rota no mapa.
+
+## Cores e nomes no mapa
+
+No mapa da rota e no dos painéis, o pino fica verde em Entregue, vermelho em
+Devolução e âmbar em Voltar depois / Fechado, na hora em que o motorista marca.
+Nos painéis, a parada pendente tem a cor do motorista, e a marcada guarda essa cor
+na borda; por isso `PALETA_CORES` não pode ter verde, vermelho nem amarelo. O
+nome do cliente fica ao lado do pino (`docs/nomes-no-mapa.js`): onde não cabem
+todos, aparecem os que cabem, e os outros surgem ao aproximar.
+
 ## Caminhão ao vivo para a gestão
 
 O painel do controlador e a rota aberta mostram o caminhão pelo rastreador, a

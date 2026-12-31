@@ -96,6 +96,8 @@ header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
 .legenda-motoristas { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; font-size: 0.8rem; }
 .legenda-item { display: flex; align-items: center; gap: 6px; }
 .legenda-cor { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+.legenda-situacao { width: 18px; height: 18px; color: #fff; font-size: 11px; line-height: 18px; font-weight: 700; text-align: center; }
+.legenda-quebra { flex: 1 1 100%; color: var(--texto-2); }
 
 /* avisos */
 .aviso-linha-reta { background: #fef6dc; color: #6b4e05; font-size: 0.85rem; padding: 10px 16px; }
@@ -332,6 +334,7 @@ _ROTA_TEMPLATE = """<!doctype html>
 <footer><div class="marca">{marca}</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{site_rel}nomes-no-mapa.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
@@ -426,13 +429,13 @@ function salvarStatusRemoto(p, status) {{
     ref.delete().catch(err => console.error('Falha ao limpar status remoto:', err));
   }}
 }}
-function iconeNumerado(numero, cor) {{
+function iconeNumerado(numero, cor, borda) {{
   cor = cor || '#334155';
   return L.divIcon({{
     className: 'icone-parada',
     html: '<div style="background:' + cor + ';color:#fff;border-radius:50%;width:26px;height:26px;' +
           'display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;' +
-          'border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);">' + numero + '</div>',
+          'border:2px solid ' + (borda || '#fff') + ';box-shadow:0 1px 3px rgba(0,0,0,.4);">' + numero + '</div>',
     iconSize: [26, 26],
     iconAnchor: [13, 13]
   }});
@@ -447,8 +450,8 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {{
     if (btn) btn.classList.add('ativo');
   }}
   if (marker) {{
-    const cor = status ? CORES_STATUS[status] : (temMensagem ? '#c2410c' : CORES_STATUS['']);
-    marker.setIcon(iconeNumerado(numero, cor));
+    // Aviso pendente e' so' a borda: o vermelho no mapa quer dizer devolucao.
+    marker.setIcon(iconeNumerado(numero, CORES_STATUS[status], !status && temMensagem ? '#f59e0b' : ''));
   }}
 }}
 
@@ -633,6 +636,9 @@ if (pontos.length > 1) {{
 }}
 if (pontos.length) {{
   mapa.fitBounds(pontos, {{ padding: [30, 30] }});
+}}
+if (window.mostrarNomesNoMapa) {{
+  mostrarNomesNoMapa(mapa, paradasEfetivas.map(p => ({{ marcador: referencias[p.codigo].marker, nome: p.cliente, raio: 13 }})));
 }}
 // O app.js mostra neste mapa a posicao do motorista andando.
 window.mapaDaRota = {{ mapa, pontos }};
@@ -838,7 +844,14 @@ _HTML_MAPA_GERAL = """<details class="mapa-geral-details" id="detalhesMapaGeral"
 """
 
 _JS_MAPA_GERAL = """
-const PALETA_CORES = ['#1f4e78','#c00000','#15803d','#a16207','#6a1b9a','#008b8b','#d2691e','#4169e1','#a0522d','#2e8b57','#dc143c','#4682b4','#8b008b','#556b2f'];
+// Uma cor por motorista. Sem verde, vermelho nem amarelo: no mapa eles dizem
+// a situacao da parada (SITUACAO_NO_MAPA).
+const PALETA_CORES = ['#1f4e78','#6a1b9a','#0891b2','#334155','#4169e1','#d946ef','#5b21b6','#78350f','#38bdf8','#0e7490','#1e1b4b','#8b7ec8','#64748b','#7dd3fc'];
+const SITUACAO_NO_MAPA = {{
+  entregue: ['#15803d', '&#10003;', 'Entregue'],
+  devolucao: ['#c81e1e', '&#10005;', 'Devolução'],
+  fechado: ['#a16207', '!', 'Voltar depois / Fechado']
+}};
 var mapaGeralInstancia = null;
 
 // Ultima localizacao conhecida de cada motorista (servico de senhas, ver
@@ -896,6 +909,43 @@ function listaAcessos(acessos) {{
   return '<br><br><b>Últimos acessos</b><br>' + linhas.join('<br>');
 }}
 
+// O pino toma a cor da situacao; a borda continua dizendo de qual motorista e'.
+function iconeParada(cor, status) {{
+  const [fundo, sinal] = SITUACAO_NO_MAPA[status] || [cor, ''];
+  return L.divIcon({{
+    className: 'icone-parada',
+    html: '<div style="background:' + fundo + ';color:#fff;border-radius:50%;width:20px;height:20px;box-sizing:border-box;' +
+          'display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1;font-weight:bold;' +
+          'border:2px solid ' + (sinal ? cor : '#fff') + ';box-shadow:0 0 0 1px #fff,0 1px 4px rgba(0,0,0,.5);">' + sinal + '</div>',
+    iconSize: [20, 20],
+    iconAnchor: [10, 10]
+  }});
+}}
+
+let paradasNoMapa = [];     // {{ codigo, cor, marcador, titulo }} do mapa que esta' na tela
+let situacaoNoMapa = {{}};  // codigo do cliente -> status marcado pelo motorista
+let ouvindoSituacao = false;
+
+function pintarSituacao(p) {{
+  const status = situacaoNoMapa[p.codigo] || '';
+  if (p.status === status) return;
+  p.status = status;
+  p.marcador.setIcon(iconeParada(p.cor, status));
+  p.marcador.setPopupContent(p.titulo + '<br><b>' + (SITUACAO_NO_MAPA[status] || ['', '', 'Pendente'])[2] + '</b>');
+}}
+
+// So' comeca quando o mapa e' aberto. Muda a cor do pino na hora, sem refazer o
+// mapa nem perder o lugar que a pessoa estava olhando.
+function acompanharSituacao() {{
+  if (ouvindoSituacao || !db) return;
+  ouvindoSituacao = true;
+  db.collection('{firestore_colecao}').where('data', '==', DIA_BANCO).onSnapshot(snapshot => {{
+    situacaoNoMapa = {{}};
+    snapshot.forEach(doc => {{ situacaoNoMapa[doc.data().codigo] = doc.data().status; }});
+    paradasNoMapa.forEach(pintarSituacao);
+  }}, err => {{ ouvindoSituacao = false; console.error('Falha ao acompanhar as marcacoes no mapa:', err); }});
+}}
+
 function construirMapaGeral(grupos) {{
   const mapa = L.map('mapaGeral', {{ preferCanvas: true }});
   L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{
@@ -918,7 +968,11 @@ function construirMapaGeral(grupos) {{
     .addTo(mapa);
 
   const legendaEl = document.getElementById('legendaMotoristas');
-  legendaEl.innerHTML = '';
+  legendaEl.innerHTML = Object.values(SITUACAO_NO_MAPA).map(([cor, sinal, nome]) =>
+    '<div class="legenda-item"><span class="legenda-cor legenda-situacao" style="background:' + cor + '">' + sinal + '</span>' + nome + '</div>').join('') +
+    '<div class="legenda-item legenda-quebra">Pendente, na cor do motorista:</div>';
+  paradasNoMapa = [];
+  const nomes = [];
   grupos.forEach((grupo, i) => {{
     const cor = corMotorista(i);
     const item = document.createElement('div');
@@ -927,11 +981,14 @@ function construirMapaGeral(grupos) {{
     legendaEl.appendChild(item);
     grupo.paradas.forEach(p => {{
       pontos.push([p.lat, p.lon]);
-      L.circleMarker([p.lat, p.lon], {{
-        radius: 7, color: '#fff', weight: 1.5, fillColor: cor, fillOpacity: 0.9
-      }}).bindPopup('<b>' + escaparHtml(grupo.rotulo) + '</b><br>' + p.seq + '. ' + escaparHtml(p.cliente)).addTo(mapa);
+      const parada = {{ codigo: p.codigo, cor, titulo: '<b>' + escaparHtml(grupo.rotulo) + '</b><br>' + p.seq + '. ' + escaparHtml(p.cliente) }};
+      parada.marcador = L.marker([p.lat, p.lon]).bindPopup('').addTo(mapa);
+      pintarSituacao(parada);
+      paradasNoMapa.push(parada);
+      nomes.push({{ marcador: parada.marcador, nome: p.cliente, raio: 10 }});
     }});
   }});
+  acompanharSituacao();
 
   const iconeLocalizacao = L.divIcon({{
     className: 'icone-localizacao-motorista',
@@ -966,6 +1023,7 @@ function construirMapaGeral(grupos) {{
   }});
 
   if (pontos.length) mapa.fitBounds(pontos, {{ padding: [30, 30] }});
+  if (window.mostrarNomesNoMapa) mostrarNomesNoMapa(mapa, nomes);
   return mapa;
 }}
 
@@ -1130,6 +1188,7 @@ _PAINEL_BASE = """<!doctype html>
 <footer>[edicao]<a href="admin.html">Painel ADM Geral</a> &middot; <a href="vendas.html">Painel do supervisor de vendas</a> &middot; <a href="index.html">Ver lista de rotas</a>[/edicao]<div class="marca">{marca}</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{site_rel}nomes-no-mapa.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="{site_rel}acesso.js"></script>
@@ -1700,6 +1759,7 @@ _ADMIN_TEMPLATE = """<!doctype html>
 <footer><div class="marca">{marca}</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{site_rel}nomes-no-mapa.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="{site_rel}acesso.js"></script>
@@ -1835,6 +1895,7 @@ _ANALISTA_TEMPLATE = """<!doctype html>
 <footer><a href="index.html">Ver lista de rotas</a><div class="marca">{marca}</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{site_rel}nomes-no-mapa.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="{site_rel}acesso.js"></script>
@@ -1954,6 +2015,7 @@ def gerar_admin(
         rotas_hoje_json=_json_script(_rotas_hoje_json(resultados)),
         origem_json=json.dumps({"lat": origem_lat, "lon": origem_lon}),
         firebase_config_json=json.dumps(FIREBASE_CONFIG),
+        firestore_colecao=FIRESTORE_COLECAO_STATUS,
         js_ajuste_rotas=_JS_AJUSTE_ROTAS_RENDERED,
         manifest_rel=manifest_rel,
         historico_base_rel=historico_base_rel,
@@ -1994,6 +2056,7 @@ def gerar_analista(
         rotas_hoje_json=_json_script(_rotas_hoje_json(resultados)),
         origem_json=json.dumps({"lat": origem_lat, "lon": origem_lon}),
         firebase_config_json=json.dumps(FIREBASE_CONFIG),
+        firestore_colecao=FIRESTORE_COLECAO_STATUS,
         js_ajuste_rotas=_JS_AJUSTE_ROTAS_RENDERED,
         manifest_rel=manifest_rel,
         historico_base_rel=historico_base_rel,
