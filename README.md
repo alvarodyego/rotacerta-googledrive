@@ -57,6 +57,8 @@ gestor das senhas abre.
   (painéis, lista e rota aberta) "Voltar", "Todas as rotas" e o menu "Painéis",
   no mesmo dia e revenda. Vem de `mostrarMenu` em `docs/acesso.js`, por isso vale
   também para os dias antigos. Motorista e supervisor de vendas não a veem.
+  "Todas as rotas" abre a lista com as três revendas juntas (`mostrarTodas`), o
+  mesmo que "Todas as revendas" no seletor da lista.
 - Duas chaves no painel ligam a exigência: uma para o app dos motoristas, outra
   para painel, analista e administração. **Desligadas**, o motorista entra sem
   senha e a gestão usa a senha antiga, única para todos (tabela

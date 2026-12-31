@@ -222,15 +222,19 @@
 
     let clientes = null;
     let falhas = 0;
+    // rotas-outra: as das outras revendas, que so' a gestao junta (acesso.js).
+    const itens = () => [...document.querySelectorAll('.lista-rotas li:not(.de-outro), .rotas-outra li')];
+    let carregados = 0;
     async function carregar() {
       falhas = 0;
-      const partes = await Promise.all([...lista.querySelectorAll('li:not(.de-outro)')].map(async li => {
+      carregados = itens().length;
+      const partes = await Promise.all(itens().map(async li => {
         const a = li.querySelector('a');
         try {
           const r = await fetch(a.href);
           if (!r.ok) throw new Error(r.status);
           const paradas = JSON.parse((await r.text()).match(/const PARADAS = (\[.*\]);/)[1]);
-          const rota = a.querySelector('.placa').textContent + ' · ' + a.querySelector('.nome').firstChild.textContent;
+          const rota = (li.dataset.revenda ? li.dataset.revenda + ' · ' : '') + a.querySelector('.placa').textContent + ' · ' + a.querySelector('.nome').firstChild.textContent;
           return paradas.map(p => ({ li, p, rota, href: a.href,
             texto: limpar([p.cliente, p.codigo, p.pedido, p.endereco].join(' ')) }));
         } catch (err) {
@@ -271,7 +275,7 @@
       tela.showModal();
       campo.focus();
       procurar();
-      if (!clientes || falhas) carregar();
+      if (!clientes || falhas || itens().length !== carregados) carregar();
     });
     fechar.addEventListener('click', () => tela.close());
     campo.addEventListener('input', procurar);
