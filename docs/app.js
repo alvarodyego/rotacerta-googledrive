@@ -224,7 +224,7 @@
     let falhas = 0;
     async function carregar() {
       falhas = 0;
-      const partes = await Promise.all([...lista.querySelectorAll('li')].map(async li => {
+      const partes = await Promise.all([...lista.querySelectorAll('li:not(.de-outro)')].map(async li => {
         const a = li.querySelector('a');
         try {
           const r = await fetch(a.href);
@@ -248,7 +248,7 @@
       if (!clientes) { situacao.textContent = 'Carregando os clientes...'; return; }
       const aviso = falhas ? ' ' + falhas + ' rota(s) não carregaram; confira a internet.' : '';
       // Rota excluida pelo administrativo fica escondida na lista.
-      const visiveis = clientes.filter(c => c.li.style.display !== 'none');
+      const visiveis = clientes.filter(c => c.li.style.display !== 'none' && !c.li.classList.contains('de-outro'));
       if (!palavras.length) { situacao.textContent = visiveis.length + ' entregas nesta data.' + aviso; return; }
       const encontrados = visiveis.filter(c => palavras.every(w => c.texto.includes(w)));
       // Quem tem a palavra no nome vem antes de quem so' tem no endereco.
