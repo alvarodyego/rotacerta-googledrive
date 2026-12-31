@@ -104,6 +104,7 @@ window.Acesso = (function () {
     '.acesso-tela button{width:100%;min-height:48px;border-radius:8px;border:0;background:#0a6b41;color:#fff;font:inherit;font-weight:600;cursor:pointer}' +
     '.acesso-tela button.outro{background:none;color:#0a6b41;font-size:.9rem;margin-top:6px}.acesso-tela button:disabled{opacity:.6}' +
     '.acesso-tela .erro{color:#c81e1e;margin:12px 0 0;min-height:1.4em}' +
+    '.lista-rotas li.de-outro,[hidden].acesso-revenda,#semRotaMinha[hidden]{display:none!important}' +
     '.acesso-quem{padding:12px 16px;text-align:center;font-size:.85rem;color:#55625b}.acesso-quem button{border:0;background:none;color:#0a6b41;font:inherit;font-weight:600;text-decoration:underline;min-height:44px;padding:0 8px;cursor:pointer}' }));
 
   let tela = null;
@@ -234,15 +235,78 @@ window.Acesso = (function () {
   // Voltar no navegador traz a tela com a escolha que tinha sido feita.
   addEventListener('pageshow', e => { if (e.persisted) mostrarRevendas(); });
 
+  // ---- quem entrou como motorista ve so' a propria rota ----
+  // Isto organiza a tela; as paginas das rotas continuam publicas no site.
+  // O numero sai do texto da tela, que ja' acompanha a troca feita no painel.
+  const doMotorista = texto => {
+    const eu = login();
+    if (!eu || eu.usuario.perfil !== 'motorista') return true;
+    const numero = /Motorista (\d+)/.exec(texto);
+    return !!numero && numero[1] === eu.usuario.codigo;
+  };
+
+  function prenderLista(lista) {
+    const eu = login();
+    const preso = !!eu && eu.usuario.perfil === 'motorista';
+    let minhas = 0;
+    lista.querySelectorAll('li').forEach(li => {
+      // So' o nome: no texto inteiro o numero emenda no de paradas.
+      const nome = li.querySelector('.quem') || li.querySelector('.nome').firstChild;
+      const minha = doMotorista(nome.textContent);
+      li.classList.toggle('de-outro', !minha);
+      if (minha && li.style.display !== 'none') minhas++;
+    });
+    let aviso = document.getElementById('semRotaMinha');
+    if (!aviso) {
+      aviso = el('p', { id: 'semRotaMinha', className: 'rota-excluida' });
+      lista.after(aviso);
+    }
+    aviso.hidden = !preso || minhas > 0;
+    aviso.textContent = preso ? 'Nenhuma rota do motorista ' + eu.usuario.codigo + ' nesta data e revenda.' : '';
+    // Sem rota aqui, a escolha da revenda fica: a dele pode ser outra.
+    const revenda = document.querySelector('.acesso-revenda');
+    if (revenda) revenda.hidden = preso && minhas > 0;
+  }
+
+  // Sem internet a troca de motorista vem da copia do banco no celular.
+  let telaDeOutro = false;
+  function prenderRota(titulo) {
+    if (doMotorista(titulo.textContent)) {
+      if (telaDeOutro) { telaDeOutro = false; fechar(); }
+    } else if (!telaDeOutro) {
+      const eu = login();
+      mostrar({ titulo: 'Esta rota não é sua', campos: [], botao: 'Ver a minha rota',
+        texto: 'Você entrou como motorista ' + eu.usuario.codigo + '. Se trocou de caminhão, peça ao controlador para mudar a rota para o seu código.',
+        enviar: async () => { location.href = RAIZ + PASTA + 'index.html'; },
+        outro: { texto: 'Entrar com outro código', acao: sair } });
+      telaDeOutro = true;
+    }
+  }
+
+  function prender() {
+    const lista = document.querySelector('.lista-rotas');
+    const titulo = document.querySelector('header h1');
+    if (lista) prenderLista(lista);
+    else if (titulo) prenderRota(titulo);
+  }
+
   // ---- telas do motorista: nunca prendem quem ja' entrou, mesmo sem internet ----
   function motorista() {
     let ultima = 0;
+    const alvo = document.querySelector('.lista-rotas') || document.querySelector('header h1');
+    // style: a rota excluida no painel some da lista por ele.
+    if (alvo) new MutationObserver(() => { if (!tela || telaDeOutro) prender(); })
+      .observe(alvo, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style'] });
     const aplicar = () => {
       const c = ler('acesso_config');
       if (c && c.motorista && !abre('motorista')) {
-        const pronto = () => { fechar(); mostrarQuem(); };
+        const pronto = () => { fechar(); mostrarQuem(); prender(); };
+        if (telaDeOutro) { telaDeOutro = false; fechar(); }
         if (!tela) (login() ? pedirOutro : pedirLogin)('motorista', pronto);
-      } else if (tela) fechar();
+      } else {
+        if (tela && !telaDeOutro) fechar();
+        prender();
+      }
       mostrarQuem();
     };
     const reconferir = () => {
