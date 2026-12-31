@@ -201,6 +201,14 @@ window.Acesso = (function () {
     const antes = document.querySelector('.acesso-quem');
     if (antes) antes.remove();
     const eu = login();
+    if (!eu && soLivres()) {
+      const entrar = el('button', { type: 'button', textContent: 'Entrar com código e senha' });
+      entrar.addEventListener('click', () => {
+        sessionStorage.removeItem('so_placa_livre');
+        location.href = RAIZ + PASTA + 'index.html';
+      });
+      document.querySelector('footer').before(el('div', { className: 'acesso-quem' }, 'Placa ' + PLACA_LIVRE + ', sem senha ·', entrar));
+    }
     if (!eu) return;
     const b = el('button', { type: 'button', textContent: 'Sair' });
     b.addEventListener('click', sair);
@@ -238,6 +246,12 @@ window.Acesso = (function () {
   // ---- quem entrou como motorista ve so' a propria rota ----
   // Isto organiza a tela; as paginas das rotas continuam publicas no site.
   // O numero sai do texto da tela, que ja' acompanha a troca feita no painel.
+  // As rotas desta placa abrem sem senha (pedido da empresa, 31/12/2026).
+  const PLACA_LIVRE = 'OLL-3030';
+  const livre = texto => texto.trim().startsWith(PLACA_LIVRE);
+  const exigida = () => { const c = ler('acesso_config'); return !!c && c.motorista; };
+  // Sem entrada, na lista: so' as rotas da placa livre, ate' fechar a aba.
+  const soLivres = () => exigida() && !login() && sessionStorage.getItem('so_placa_livre') === 'sim';
   const doMotorista = texto => {
     const eu = login();
     if (!eu || eu.usuario.perfil !== 'motorista') return true;
@@ -247,12 +261,13 @@ window.Acesso = (function () {
 
   function prenderLista(lista) {
     const eu = login();
-    const preso = !!eu && eu.usuario.perfil === 'motorista';
+    const semSenha = soLivres();
+    const preso = semSenha || (!!eu && eu.usuario.perfil === 'motorista');
     let minhas = 0;
     lista.querySelectorAll('li').forEach(li => {
       // So' o nome: no texto inteiro o numero emenda no de paradas.
       const nome = li.querySelector('.quem') || li.querySelector('.nome').firstChild;
-      const minha = doMotorista(nome.textContent);
+      const minha = semSenha ? livre(li.querySelector('.placa').textContent) : doMotorista(nome.textContent);
       li.classList.toggle('de-outro', !minha);
       if (minha && li.style.display !== 'none') minhas++;
     });
@@ -262,7 +277,8 @@ window.Acesso = (function () {
       lista.after(aviso);
     }
     aviso.hidden = !preso || minhas > 0;
-    aviso.textContent = preso ? 'Nenhuma rota do motorista ' + eu.usuario.codigo + ' nesta data e revenda.' : '';
+    aviso.textContent = semSenha ? 'Nenhuma rota da placa ' + PLACA_LIVRE + ' nesta data.'
+      : preso ? 'Nenhuma rota do motorista ' + eu.usuario.codigo + ' nesta data e revenda.' : '';
     // Sem rota aqui, a escolha da revenda fica: a dele pode ser outra.
     const revenda = document.querySelector('.acesso-revenda');
     if (revenda) revenda.hidden = preso && minhas > 0;
@@ -271,7 +287,7 @@ window.Acesso = (function () {
   // Sem internet a troca de motorista vem da copia do banco no celular.
   let telaDeOutro = false;
   function prenderRota(titulo) {
-    if (doMotorista(titulo.textContent)) {
+    if (livre(titulo.textContent) || doMotorista(titulo.textContent)) {
       if (telaDeOutro) { telaDeOutro = false; fechar(); }
     } else if (!telaDeOutro) {
       const eu = login();
@@ -293,16 +309,27 @@ window.Acesso = (function () {
   // ---- telas do motorista: nunca prendem quem ja' entrou, mesmo sem internet ----
   function motorista() {
     let ultima = 0;
-    const alvo = document.querySelector('.lista-rotas') || document.querySelector('header h1');
+    const lista = document.querySelector('.lista-rotas');
+    const alvo = lista || document.querySelector('header h1');
+    const abreSemSenha = () => !login() && (lista ? soLivres() : !!alvo && livre(alvo.textContent));
+    // So' em Araguaina: a placa livre nao roda nas outras revendas.
+    const verLivres = PASTA ? undefined : { texto: 'Placa ' + PLACA_LIVRE + ': entrar sem senha', acao: () => {
+      sessionStorage.setItem('so_placa_livre', 'sim');
+      if (lista) aplicar(); else location.href = RAIZ + 'index.html';
+    } };
     // style: a rota excluida no painel some da lista por ele.
-    if (alvo) new MutationObserver(() => { if (!tela || telaDeOutro) prender(); })
+    if (alvo) new MutationObserver(() => {
+      // A troca de placa no painel pode abrir ou fechar a rota sem senha.
+      if (!lista && exigida() && !login()) aplicar();
+      else if (!tela || telaDeOutro) prender();
+    })
       .observe(alvo, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style'] });
     const aplicar = () => {
-      const c = ler('acesso_config');
-      if (c && c.motorista && !abre('motorista')) {
+      if (exigida() && !abre('motorista') && !abreSemSenha()) {
         const pronto = () => { fechar(); mostrarQuem(); prender(); };
         if (telaDeOutro) { telaDeOutro = false; fechar(); }
-        if (!tela) (login() ? pedirOutro : pedirLogin)('motorista', pronto);
+        if (!tela && login()) pedirOutro('motorista', pronto);
+        else if (!tela) pedirLogin('motorista', pronto, '', verLivres);
       } else {
         if (tela && !telaDeOutro) fechar();
         prender();
