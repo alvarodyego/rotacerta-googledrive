@@ -1128,7 +1128,7 @@ _PAINEL_BASE = """<!doctype html>
   </form>
 </dialog>
 [/edicao]<div class="painel-atualizado" id="statusConexao">Conectando ao painel em tempo real...</div>
-<footer>[edicao]<a href="admin.html">Painel ADM Geral</a> &middot; <a href="vendas.html">Painel do supervisor de vendas</a> &middot; <a href="index.html">Ver lista de rotas</a>[/edicao]<div class="marca">{marca}</div></footer>
+<footer><div class="marca">{marca}</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1668,13 +1668,6 @@ _ADMIN_TEMPLATE = """<!doctype html>
     <div class="sub">Rotas de {data_atual_br}</div>
   </div>
 </header>
-<nav class="atalhos" aria-label="Outros painéis">
-  <a href="{site_rel}senhas.html">Senhas e acessos</a>
-  <a href="painel.html">Painel do controlador</a>
-  <a href="vendas.html">Painel do supervisor de vendas</a>
-  <a href="analista.html">Painel do analista</a>
-  <a href="index.html">Lista de rotas</a>
-</nav>
 """ + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + """<main>
   <h2 class="secao-titulo">Excluir ou recolocar rotas</h2>
   <p class="secao-ajuda">
@@ -1833,7 +1826,7 @@ _ANALISTA_TEMPLATE = """<!doctype html>
   </p>
   <div id="listaAjustes"></div>
 </main>
-<footer><a href="index.html">Ver lista de rotas</a><div class="marca">{marca}</div></footer>
+<footer><div class="marca">{marca}</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
