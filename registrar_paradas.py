@@ -27,7 +27,7 @@ from math import cos, hypot, radians
 from statistics import median
 
 from enviar_confirmacoes import DIAS_ACERTO, DIAS_ROTA_ABERTA
-from localizar_caminhoes import POR_PAGINA, InfleetError, consultar_infleet
+from localizar_caminhoes import HORA_FIM, HORA_INICIO, POR_PAGINA, InfleetError, consultar_infleet
 from pedidos_parser import PedidosError, _placa, ler_clientes
 from publicar_pedidos import BASE, BRASILIA, REVENDA
 from relatorio_motoristas import montar_relatorio
@@ -50,9 +50,11 @@ MINIMO_CLIENTE_MIN = 3  # menos que isso e' semaforo ou passagem
 MINIMO_FORA_MIN = 10
 BORDA_MAX_MIN = 5    # quanto, no maximo, se estima antes da primeira e depois da ultima leitura
 
+VERSAO = 6  # mudar quando mudar o calculo, para refazer os dias ja' fechados
+
 PASTA = f"{REVENDA}/GERAL/LOCALIZACAO"
 CONTROLE = f"{PASTA}/PARADAS/controle.json"
-CLIENTE, FORA, NA_BASE, PONTA = "No cliente", "Fora dos clientes", "Na distribuidora", "Início ou fim do dia"
+CLIENTE, FORA, NA_BASE, PONTA = "No cliente", "Fora dos clientes", "Na distribuidora", "Noite, início ou fim do dia"
 COLUNAS = ("Data", "DataRota", "Revenda", "Romaneio", "Placa", "Motorista", "Tipo", "CodigoCliente", "Cliente",
            "Endereco", "Chegada", "Saida", "Minutos", "MargemMin", "ClientesJunto", "Observacao",
            "Latitude", "Longitude", "Fonte")
@@ -134,13 +136,25 @@ def achar_paradas(pontos: list[Ponto]) -> list[Parada]:
                    pontos[g[-1] + 1] if g[-1] + 1 < len(pontos) else None) for g in grupos]
 
 
+def separar_pontas(paradas: list[Parada], dia_fechado: bool) -> set[int]:
+    """Posicao, na lista, das paradas da noite: a primeira e a ultima do dia e as
+    coladas nelas no mesmo lugar. O rastreador as vezes acusa um movimento de
+    madrugada, que corta a noite em duas."""
+    pontas: set[int] = set()
+    for ordem in (range(len(paradas)), range(len(paradas) - 1, -1, -1) if dia_fechado else ()):
+        for i in ordem:
+            ponta = paradas[ordem[0]]
+            if (ponta.antes if ordem[0] == 0 else ponta.depois) is not None:
+                break  # o dia comecou, ou acabou, com o caminhao andando
+            if metros(ponta.lat, ponta.lon, paradas[i].lat, paradas[i].lon) > NO_CLIENTE_M:
+                break
+            pontas.add(i)
+    return pontas
+
+
 def _texto(valor: object) -> str:
     """Sem quebra de linha e sem comeco que a planilha leia como formula."""
     return " ".join(str(valor or "").split()).lstrip("=+-@")
-
-
-def _juntar(valores) -> str:
-    return " / ".join(dict.fromkeys(v for v in valores if v))
 
 
 def ler_csv(conteudo: bytes) -> list[dict]:
@@ -178,11 +192,14 @@ def ler_veiculos(chave: str) -> dict[str, str]:
         pular += POR_PAGINA
 
 
-def ler_historico(chave: str, veiculo: str, dia: date) -> list[Ponto]:
-    de = datetime.combine(dia, time(), BRASILIA)
+def ler_historico(chave: str, veiculo: str, dia: date, partes: int = 1) -> list[Ponto]:
+    """O dia inteiro, em uma consulta ou dividido em `partes`."""
+    inicio, passo = datetime.combine(dia, time(), BRASILIA), timedelta(days=1) / partes
     utc = lambda t: f"{t.astimezone(timezone.utc):%Y-%m-%dT%H:%M:%SZ}"
-    posicoes = consultar_infleet(chave, HISTORICO, {
-        "id": veiculo, "de": utc(de), "ate": utc(de + timedelta(days=1))})["listVehiclePositions"]
+    posicoes = []
+    for n in range(partes):
+        posicoes += consultar_infleet(chave, HISTORICO, {
+            "id": veiculo, "de": utc(inicio + n * passo), "ate": utc(inicio + (n + 1) * passo)})["listVehiclePositions"]
     pontos = []
     for p in posicoes:
         quando = datetime.fromisoformat(p["fixTime"].replace("Z", "+00:00"))
@@ -196,9 +213,10 @@ def ler_historico(chave: str, veiculo: str, dia: date) -> list[Ponto]:
 
 
 def esta_completo(historico: list[Ponto], gravados: list[Ponto]) -> bool:
-    """O historico tem de cobrir, com mais detalhe, o que ja' foi gravado."""
+    """O historico tem de cobrir o que ja' foi gravado. Pode ter algumas
+    leituras a menos: o rastreador descarta umas depois."""
     folga = timedelta(minutes=30)
-    return (len(historico) >= len(gravados)
+    return (len(historico) >= 0.8 * len(gravados)
             and historico[0].quando <= min(p.quando for p in gravados) + folga
             and historico[-1].quando >= max(p.quando for p in gravados) - folga)
 
@@ -211,19 +229,21 @@ def montar_linhas(dia: date, placa: str, pontos: list[Ponto], entregas: list[dic
     for l in sorted(entregas, key=lambda l: l["DataRota"]):
         if l.get("Latitude") and l.get("Longitude"):
             clientes[l["CodigoCliente"]] = l  # o mesmo cliente em duas rotas: vale a mais nova
-    rota = {c: _juntar(l[c] for l in sorted(entregas, key=lambda l: (l["DataRota"], l["Romaneio"])))
-            for c in ("DataRota", "Romaneio", "Motorista")}
+    sem_rota = {"DataRota": "", "Romaneio": "", "Motorista": ""}
+    # Com duas cargas no caminhao, a parada fora dos clientes fica com a carga que
+    # ele estava entregando (ver o fim da funcao); esta so' vale se nao houver nenhuma.
+    rota = max(entregas, key=lambda l: (l["DataRota"], l["Romaneio"]), default=sem_rota)
     paradas = achar_paradas(pontos)
+    pontas = separar_pontas(paradas, dia < hoje)
     linhas = []
-    for parada in paradas:
+    for i, parada in enumerate(paradas):
         chegada, saida, minutos, margem = parada.tempos()
         perto = sorted(((metros(parada.lat, parada.lon, float(c["Latitude"]), float(c["Longitude"])), codigo)
                         for codigo, c in clientes.items()))
         no_local = [codigo for m, codigo in perto if m <= NO_CLIENTE_M]
         aberta = parada.depois is None and dia == hoje
         # Onde o caminhao dormiu ou foi guardado nao e' tempo de entrega.
-        ponta = parada.antes is None or (parada.depois is None and dia < hoje)
-        if ponta:
+        if i in pontas or not HORA_INICIO <= chegada.hour < HORA_FIM:  # de madrugada ninguem entrega
             tipo = PONTA
         elif no_local:
             tipo = CLIENTE
@@ -251,6 +271,12 @@ def montar_linhas(dia: date, placa: str, pontos: list[Ponto], entregas: list[dic
             f"{chegada:%H:%M}", f"{saida:%H:%M}", str(round(minutos)), str(round(margem)),
             " / ".join(no_local[1:]) if cliente else "", _texto(". ".join(observacao)),
             f"{parada.lat:.6f}", f"{parada.lon:.6f}", fonte))))
+    atual = next((l for l in linhas if l["Tipo"] == CLIENTE), None)
+    for l in linhas:
+        if l["Tipo"] == CLIENTE:
+            atual = l
+        elif atual:
+            l.update({c: atual[c] for c in ("DataRota", "Romaneio", "Motorista")})
     return linhas
 
 
@@ -286,7 +312,9 @@ def main() -> None:
         try:
             controle = json.loads(ler_da_biblioteca(token, biblioteca, CONTROLE))
         except ArquivoNaoEncontrado:
-            controle = {"fechados": [], "feito": ""}
+            controle = {}
+        if controle.get("versao") != VERSAO:
+            controle = {"versao": VERSAO, "fechados": [], "feito": ""}
         if controle["feito"] and agora - datetime.fromisoformat(controle["feito"]) < timedelta(minutes=INTERVALO_MIN):
             print("Tempo de parada: ja' atualizado nesta hora.")
             return
@@ -315,21 +343,29 @@ def main() -> None:
             veiculos = {}
         paradas = {m: _ler(token, biblioteca, f"{PASTA}/PARADAS/PARADAS {m:%m%Y}.csv")
                    for m in sorted({d.replace(day=1) for d in dias} | set(meses))}
-        caminhoes = reserva = 0
+        caminhoes = reserva = falhas = 0
+        cortados: list[str] = []  # so' quantidades de leituras: o log e' publico
         for dia in dias:
             posicoes = _ler(token, biblioteca, f"{PASTA}/{dia:%m%Y}/POSICOES {dia.isoformat()}.csv")
             gravados = pontos_gravados(posicoes)
             linhas, completo = [], True
             for placa, romaneios in sorted(rotas_do_dia(posicoes).items()):
-                fonte, pontos = "Histórico do rastreador", []
-                try:
-                    if placa in veiculos:
-                        pontos = ler_historico(chave, veiculos[placa], dia)
-                except InfleetError:
-                    pass
+                fonte, pontos, tamanhos = "Histórico do rastreador", [], []
+                # Dia com muitas leituras pode vir cortado: a segunda tentativa pede aos pedacos.
+                for partes in (1, 8) if placa in veiculos else ():
+                    try:
+                        pontos = ler_historico(chave, veiculos[placa], dia, partes)
+                    except InfleetError:
+                        falhas += 1
+                    tamanhos.append(f"{len(pontos)}/{len(gravados[placa])}")
+                    if esta_completo(pontos, gravados[placa]):
+                        break
                 if not esta_completo(pontos, gravados[placa]):  # falhou ou veio cortado
-                    fonte, pontos, completo = "Posições de 10 em 10 min", gravados[placa], False
+                    # O que veio do historico se aproveita; as posicoes gravadas tapam o buraco.
+                    fonte = "Histórico e posições de 10 em 10 min" if pontos else "Posições de 10 em 10 min"
+                    pontos, completo = pontos + gravados[placa], False
                     reserva += 1
+                    cortados.append(" e ".join(tamanhos))
                 caminhoes += 1
                 das_rotas = [l for r in romaneios for l in por_romaneio.get(r, [])]
                 linhas += montar_linhas(dia, placa, pontos, das_rotas, enderecos, base, fonte, hoje)
@@ -362,7 +398,8 @@ def main() -> None:
     except (SharePointError, InfleetError, PedidosError) as exc:
         sys.exit(f"NAO DEU CERTO: {exc}")
     print(f"Tempo de parada: {len(dias)} dia(s), {caminhoes} caminhoes, {len(todas)} paradas no periodo, "
-          f"{reserva} pelas posicoes de 10 em 10 min")
+          f"{reserva} completados pelas posicoes de 10 em 10 min, {falhas} falha(s) do historico"
+          + (f"; leituras do historico/gravadas: {', '.join(cortados)}" if cortados else ""))
 
 
 if __name__ == "__main__":

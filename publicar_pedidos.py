@@ -26,7 +26,7 @@ from pedidos_parser import (
     separar_ignoradas,
 )
 from revendas import ARAGUAINA, OUTRAS, Revenda
-from route_optimizer import otimizar_todas
+from route_optimizer import ParadaOtimizada, ResultadoRota, otimizar_todas
 from sharepoint_client import (
     ArquivoNaoEncontrado, SharePointError, baixar, consultar, ler_lista, obter_token,
 )
@@ -41,10 +41,11 @@ INICIO = date(2026, 12, 27)  # primeiro dia montado pelos Pedidos
 HORA_VIRADA = 17
 # Aumente ao mudar o visual ou os botoes da rota, para o robo refazer as
 # paginas ja' publicadas mesmo sem arquivo novo.
-VERSAO_PAGINAS = 23
+VERSAO_PAGINAS = 26
 # Na virada do mes o ultimo dia do mes anterior ainda pode mudar.
 DIAS_MES_ANTERIOR = 5
 ARQUIVO_ESTADO = ".pedidos_state.json"
+SO_AS_OUTRAS = 3  # o workflow publica o que as outras revendas atualizaram e termina em erro
 
 
 def _aviso(texto: str) -> str:
@@ -59,7 +60,7 @@ def _clientes_fora(carga: Carga) -> str:
 def montar_avisos(validas: dict[str, Carga], suspeitas: list[Carga]) -> tuple[dict[str, str], str]:
     """Avisos de cada rota (por romaneio) e da lista de rotas do dia."""
     por_rota = {
-        r: _aviso("<b>Também estão nesta carga, sem localização no mapa:</b> " + _clientes_fora(c))
+        r: _aviso("<b>Sem localização no mapa (ficam no fim da lista):</b> " + _clientes_fora(c))
         for r, c in validas.items() if c.entregas and c.sem_coordenada
     }
     lista = ""
@@ -71,6 +72,19 @@ def montar_avisos(validas: dict[str, Carga], suspeitas: list[Carga]) -> tuple[di
         lista += _aviso(f"<b>Conferir a placa:</b> a carga {html.escape(c.romaneio)} tem {n} paradas, mas está "
                         f"na placa {html.escape(c.placa)}, que não entra nas rotas.")
     return por_rota, lista
+
+
+def montar_resultados(validas: dict[str, Carga], origem_lat: float, origem_lon: float) -> dict[str, ResultadoRota]:
+    """Rotas na melhor ordem. Cliente sem localizacao no cadastro vai para o fim
+    da lista, com os mesmos botoes, mas fora do mapa: antes so' aparecia num
+    aviso, e o motorista nao tinha como marcar a entrega. Carga em que ninguem
+    tem localizacao (funcionario, fabrica, outra filial) segue fora das rotas."""
+    resultados = otimizar_todas(rotas_das_cargas(validas), origem_lat, origem_lon)
+    for r, resultado in resultados.items():
+        inicio = len(resultado.ordem_otimizada) + 1
+        resultado.ordem_otimizada += [
+            ParadaOtimizada(n, e, 0.0, None) for n, e in enumerate(validas[r].sem_coordenada, inicio)]
+    return resultados
 
 
 def montar_contatos(itens: list[dict]) -> dict[str, str]:
@@ -134,7 +148,7 @@ def atualizar(textos: list[str], texto_clientes: str, docs_dir: str, estado: dic
         vira_inicial = dia == inicial and estado.get("inicial") != iso
         if marcas.get(iso) == marca and not vira_inicial:
             continue
-        resultados = otimizar_todas(rotas_das_cargas(validas), origem_lat, origem_lon)
+        resultados = montar_resultados(validas, origem_lat, origem_lon)
         por_rota, lista = montar_avisos(validas, suspeitas)
         gerar_site(resultados, docs_dir, origem_lat, origem_lon, data_referencia=dia,
                    tela_inicial=dia == inicial, avisos_rotas=por_rota, aviso_lista=lista, contatos=contatos, revenda=revenda)
@@ -196,8 +210,12 @@ def main() -> None:
         with open(caminho_estado, encoding="utf-8") as f:
             estado = json.load(f)
     agora = datetime.now(BRASILIA)
+    falha = ""
     try:
         token = obter_token()
+    except SharePointError as exc:
+        sys.exit(f"NAO DEU CERTO: {exc}")
+    try:
         contatos = estado.get("contatos", {})
         try:
             contatos = montar_contatos(ler_lista(token, LISTA_CONTATOS, ("Title", "Telefone", "Revenda"))) or contatos
@@ -206,9 +224,9 @@ def main() -> None:
         atualizar_revenda(token, ARAGUAINA, docs, estado, agora,
                           (float(os.environ["ORIGEM_LAT"]), float(os.environ["ORIGEM_LON"])), contatos)
     except (SharePointError, PedidosError) as exc:
-        sys.exit(f"NAO DEU CERTO: {exc}")
-    # O estado das outras fica separado. Problema numa delas nao pode segurar a
-    # rota de Araguaina, entao so' avisa. Vao sem telefone de vendedor e de
+        falha = str(exc)
+    # O estado das outras fica separado. Problema em uma revenda nao
+    # segura as rotas das outras; nestas duas so' avisa. Vao sem telefone de vendedor e de
     # supervisor: publicar os de Araguaina foi decisao da empresa, os delas nao.
     for revenda in OUTRAS:
         dela = estado.setdefault("revendas", {}).setdefault(revenda.codigo, {})
@@ -220,6 +238,9 @@ def main() -> None:
             print(f"::warning::{revenda.nome} nao foi atualizada: {texto}")
     with open(caminho_estado, "w", encoding="utf-8") as f:
         json.dump(estado, f, indent=2)
+    if falha:
+        print(f"NAO DEU CERTO: {ARAGUAINA.nome}: {falha}", file=sys.stderr)
+        sys.exit(SO_AS_OUTRAS)
 
 
 if __name__ == "__main__":

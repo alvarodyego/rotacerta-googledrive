@@ -23,6 +23,19 @@ class TestTrocas(unittest.TestCase):
             self.assertEqual(tr.ler_trocas(date(2026, 12, 22)),
                              {"2026-12-29": {"R1": ["722", "DEF-4G56"], "R2": ["", "ABC-1234"]}})
 
+    def test_rota_excluida_e_cliente_retirado(self):
+        def fora(*codigos, **kw):
+            d = doc(data="2026-12-29", **kw)
+            d["fields"]["removidos"] = {"arrayValue": {"values": [{"stringValue": c} for c in codigos]}}
+            return d
+        docs = [doc(data="2026-12-29", rota_id="excluida_R1", pagina="X"), fora("00010001", "=1", rota_id="R1", veiculo="ABC-1234"),
+                fora("00010002", rota_id="R2"), fora(rota_id="R3")]
+        with mock.patch.object(tr, "_consultar", return_value=docs):
+            do_dia = tr.ler_trocas(date(2026, 12, 22))["2026-12-29"]
+        self.assertEqual(do_dia, {"R1": ["", "ABC-1234", tr.TUDO], "R2": ["", "", "00010002"]})
+        self.assertEqual([tr.saiu_da_rota(do_dia, *x) for x in (("R1", "1"), ("R2", "00010002"), ("R2", "1"), ("R9", "1"))],
+                         [True, True, False, False])
+
 
 if __name__ == "__main__":
     unittest.main()
