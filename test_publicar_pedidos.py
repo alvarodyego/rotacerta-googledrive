@@ -31,7 +31,7 @@ class TestAtualizar(unittest.TestCase):
                      mock.patch.object(pp, "INICIO", date(2026, 12, 1))):
             alvo.start()
             self.addCleanup(alvo.stop)
-        self.estado = {}
+        self.estado, self.contatos = {}, {}
 
     def manifesto(self, *dias):
         with open(f"{self.docs}/historico/manifest.json", "w") as f:
@@ -39,7 +39,7 @@ class TestAtualizar(unittest.TestCase):
 
     def rodar(self, hora, mot="720"):
         return pp.atualizar([pedidos(mot)], CLIENTES, self.docs, self.estado,
-                            datetime(2026, 12, 28, hora, tzinfo=pp.BRASILIA), -7.2, -48.2)
+                            datetime(2026, 12, 28, hora, tzinfo=pp.BRASILIA), -7.2, -48.2, contatos=self.contatos)
 
     def test_dia_corrente_so_vira_tela_inicial_depois_da_hora(self):
         self.assertEqual(len(self.rodar(12)), 1)
@@ -137,12 +137,25 @@ class TestAtualizar(unittest.TestCase):
             c("Supervisor 100"), c("Diretoria", revenda="Todas"), c("Faturamento Araguaína"),
             c("Vendedor 201", revenda="Guaraí"), c("Vendedor 103", "9999"), c("Vendedor 104", None)])
         self.assertEqual(contatos, {"101": "5563999990001", "102": "5563999990002", "400": "5563999990400"})
-        self.estado["contatos"] = contatos
+        self.assertEqual(pp.montar_contatos([c("Vendedor 201", revenda="guarai "), c("Supervisor 200", revenda="Guaraí"),
+                                             c("Supervisor 400", revenda="Guaraí"), c("Vendedor 101")], pp.OUTRAS[0]),
+                         {"201": "5563999990001", "200": "5563999990001"})
+        self.contatos = contatos
         self.rodar(20)
         with open(f"{self.docs}/rotas/ABC-1D23-Motorista-720.html", encoding="utf-8") as f:
             self.assertIn('TELEFONES_AVISO = {"101": "5563999990001", "400": "5563999990400"};', f.read())
-        self.estado["contatos"] = {"101": "5563999990009"}
+        self.contatos = {"101": "5563999990009"}
         self.assertEqual(len(self.rodar(20)), 1)
+        # O estado vai para o repositorio, que e' publico.
+        self.assertNotRegex(json.dumps(self.estado), r"55639\d")
+        # Lista fora do ar: nada e' refeito a' toa; o dia que mudou sai sem telefone e volta com ele depois.
+        self.contatos = None
+        self.assertEqual(self.rodar(20), [])
+        self.assertEqual(len(self.rodar(20, mot="721")), 1)
+        self.assertEqual(self.rodar(20, mot="721"), [])
+        self.contatos = {"101": "5563999990009"}
+        self.assertEqual(len(self.rodar(20, mot="721")), 1)
+        self.assertEqual(self.rodar(20, mot="721"), [])
 
     def test_dia_que_saiu_pelo_drive_e_refeito_pelos_pedidos(self):
         self.manifesto("2026-12-28")
