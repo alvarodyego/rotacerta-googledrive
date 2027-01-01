@@ -36,6 +36,9 @@ from sharepoint_client import (
 )
 
 INICIO = date(2026, 12, 30)  # primeiro dia com as posicoes do dia inteiro
+# As rotas ate' 30/12/2026 foram marcadas Entregue em lote, na implantacao: a
+# marcacao delas nao diz nada do motorista e fica fora do relatorio.
+ENTREGAS_DESDE = date(2026, 12, 31)
 DIAS_ATRAS = 10      # ate' quanto volta para fechar um dia que ficou faltando
 INTERVALO_MIN = 55   # o robo roda de 10 em 10; isto refaz uma vez por hora
 NO_CLIENTE_M = 150   # o mesmo de docs/caminhoes.js
@@ -343,7 +346,7 @@ def main() -> None:
         todas = [l for linhas in paradas.values() for l in linhas]
         pendente = False
         for mes in meses:
-            conteudo = montar_relatorio(mes, todas, entregas.get(mes, []), enderecos, INICIO, agora)
+            conteudo = montar_relatorio(mes, todas, entregas.get(mes, []), enderecos, INICIO, ENTREGAS_DESDE, agora)
             if not conteudo:
                 continue
             try:

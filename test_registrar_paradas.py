@@ -86,13 +86,13 @@ class TestRelatorio(unittest.TestCase):
         r = linhas(no_meio(p("08:00", BAR), p("08:10", BAR), p("08:11", BAR, 30)), [entrega("1", BAR), entrega("2", VIZINHO)])
         entregas = [entrega("1", BAR), entrega("2", VIZINHO), entrega("3", POSTO), entrega("4", POSTO, placa="OLL-3030"),
                     entrega("1", BAR, "2026-12-29", "R9"), entrega("5", BAR, "2026-12-26"), entrega("6", BAR, da_rota="Programada")]
-        c = {(l["CodigoCliente"], l["Romaneio"]): (l["Local"], l["Minutos"]) for l in clientes_das_rotas(entregas, r, DIA)}
+        c = {(l["CodigoCliente"], l["Romaneio"]): (l["Local"], l["Minutos"]) for l in clientes_das_rotas(entregas, r, date(2026, 12, 29))}
         self.assertEqual(c, {("1", "R1"): (LOCAL_SIM, 16), ("2", "R1"): (LOCAL_JUNTO, None), ("3", "R1"): (LOCAL_NAO, None),
                              ("4", "R1"): (LOCAL_SEM, None), ("1", "R9"): (LOCAL_JUNTO, None)})
 
     def test_cliente_com_pedido_pendente_nao_conta_como_entregue(self):
         pedidos = [entrega("1", BAR), {**entrega("1", BAR, situacao="Sem marcação"), "Pedido": "X"}]
-        c, = clientes_das_rotas(pedidos, [], DIA)
+        c, = clientes_das_rotas(pedidos, [], date(2026, 12, 29))
         self.assertEqual((c["Situacao"], c["pedidos"]), ("Sem marcação", ["P1", "X"]))
 
 

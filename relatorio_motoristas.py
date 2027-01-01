@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import io
 from calendar import monthrange
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 
 import xlsxwriter
 
@@ -27,7 +27,7 @@ def _data(iso: str) -> datetime:
     return datetime.fromisoformat(iso)
 
 
-def clientes_das_rotas(entregas: list[dict], paradas: list[dict], inicio: date) -> list[dict]:
+def clientes_das_rotas(entregas: list[dict], paradas: list[dict], desde: date) -> list[dict]:
     """Um cliente por rota, com a situacao e o tempo somado das paradas nele."""
     tempo: dict[tuple[str, str], list[int]] = {}
     junto: dict[tuple[str, str], tuple[str, str]] = {}  # placa e cliente -> ultimo dia e onde a parada foi contada
@@ -42,8 +42,7 @@ def clientes_das_rotas(entregas: list[dict], paradas: list[dict], inicio: date) 
             junto[p["Placa"], codigo] = max(junto.get((p["Placa"], codigo), ("", "")), (p["Data"], onde))
     por_cliente: dict[tuple[str, str], dict] = {}
     for l in entregas:
-        # A rota do dia anterior ao inicio ja' saiu com a localizacao ligada.
-        if l["EmRota"] != "Sim" or l["SituacaoRota"] == "Programada" or (inicio - date.fromisoformat(l["DataRota"])).days > 1:
+        if l["EmRota"] != "Sim" or l["SituacaoRota"] == "Programada" or l["DataRota"] < desde.isoformat():
             continue
         c = por_cliente.setdefault((l["Romaneio"], l["CodigoCliente"]), {**l, "situacoes": set(), "pedidos": []})
         c["situacoes"].add(l["Situacao"])
@@ -65,10 +64,10 @@ def clientes_das_rotas(entregas: list[dict], paradas: list[dict], inicio: date) 
 
 
 def montar_relatorio(mes: date, paradas: list[dict], entregas: list[dict], enderecos: dict[str, str],
-                     inicio: date, agora: datetime) -> bytes:
+                     inicio: date, entregas_desde: date, agora: datetime) -> bytes:
     do_mes = [p for p in paradas if p["Data"].startswith(f"{mes:%Y-%m}") and p["Tipo"] in (CLIENTE, FORA)]
     do_mes.sort(key=lambda p: (p["Data"], p["Motorista"], p["Chegada"]))
-    clientes = clientes_das_rotas(entregas, paradas, inicio)
+    clientes = clientes_das_rotas(entregas, paradas, entregas_desde)
     if not do_mes and not clientes:
         return b""
     quem = lambda l: l["Motorista"] or SEM_MOTORISTA
@@ -204,8 +203,8 @@ def montar_relatorio(mes: date, paradas: list[dict], entregas: list[dict], ender
             "conferir, não prova: pode ser localização errada no cadastro, placa trocada no pedido ou entrega em outro dia.",
             "Motorista com dois números (723 / 724): o caminhão levava rotas dos dois no mesmo dia, e a parada fora dos clientes não diz de qual era.",
             "Uma rota pode levar 2 ou 3 dias. Por isso as paradas contam pela data em que aconteceram e as entregas pela data da rota.",
-            f"Só entram aqui rotas de {inicio - timedelta(days=1):%d/%m/%Y} em diante: as mais antigas rodaram antes de existir o registro. "
-            "As paradas delas aparecem, mas as entregas não.",
+            f"Entregas e devoluções contam só nas rotas de {entregas_desde:%d/%m/%Y} em diante: as anteriores foram marcadas Entregue em lote, "
+            "na implantação. As paradas delas aparecem normalmente.",
             f"Os tempos começam em {inicio:%d/%m/%Y}. Esta planilha é refeita pelo sistema a cada hora: para guardar anotações, salve uma cópia.")):
         ajuda.write_string(n, 0, linha, nota)
         ajuda.set_row(n, 34)
