@@ -50,7 +50,7 @@ MINIMO_CLIENTE_MIN = 3  # menos que isso e' semaforo ou passagem
 MINIMO_FORA_MIN = 10
 BORDA_MAX_MIN = 5    # quanto, no maximo, se estima antes da primeira e depois da ultima leitura
 
-VERSAO = 3  # mudar quando mudar o calculo, para refazer os dias ja' fechados
+VERSAO = 4  # mudar quando mudar o calculo, para refazer os dias ja' fechados
 
 PASTA = f"{REVENDA}/GERAL/LOCALIZACAO"
 CONTROLE = f"{PASTA}/PARADAS/controle.json"
@@ -341,7 +341,9 @@ def main() -> None:
                     if esta_completo(pontos, gravados[placa]):
                         break
                 if not esta_completo(pontos, gravados[placa]):  # falhou ou veio cortado
-                    fonte, pontos, completo = "Posições de 10 em 10 min", gravados[placa], False
+                    # O que veio do historico se aproveita; as posicoes gravadas tapam o buraco.
+                    fonte = "Histórico e posições de 10 em 10 min" if pontos else "Posições de 10 em 10 min"
+                    pontos, completo = pontos + gravados[placa], False
                     reserva += 1
                     cortados.append(" e ".join(tamanhos))
                 caminhoes += 1
@@ -376,7 +378,7 @@ def main() -> None:
     except (SharePointError, InfleetError, PedidosError) as exc:
         sys.exit(f"NAO DEU CERTO: {exc}")
     print(f"Tempo de parada: {len(dias)} dia(s), {caminhoes} caminhoes, {len(todas)} paradas no periodo, "
-          f"{reserva} pelas posicoes de 10 em 10 min, {falhas} falha(s) do historico"
+          f"{reserva} completados pelas posicoes de 10 em 10 min, {falhas} falha(s) do historico"
           + (f"; leituras do historico/gravadas: {', '.join(cortados)}" if cortados else ""))
 
 
