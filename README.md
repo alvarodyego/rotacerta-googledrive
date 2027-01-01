@@ -201,6 +201,8 @@ disparado na mão em **Actions** → **Publicar rotas** → **Run workflow**.
   clientes que têm venda (coluna `Ocorr` = 001).
 - `sharepoint_client.py` — leitura do SharePoint, sem senha guardada. Usa os
   Secrets `MS_TENANT_ID`, `MS_CLIENT_ID` e `SP_SITE_ID` (identificadores).
+- `enviar_paineis.py` — grava no SharePoint as rotas que os painéis de lá mostram.
+- `sharepoint/` — monta os painéis para o pacote do sistema de pedidos.
 - `enviar_confirmacoes.py` — grava na biblioteca **Confirmações de Entrega** do
   SharePoint o que os motoristas marcam, uma linha por pedido, em um arquivo por
   vendedor e mês e em um geral. Leva também o acerto do financeiro
@@ -314,6 +316,25 @@ do supervisor também não mostra), e fica só naquele aparelho. A
 senha do painel não protege isso. A chave e as posições nunca podem ir para este
 repositório nem para o Firestore. Quem consulta a Infleet é a função `posicoes`
 do Supabase.
+
+## Painéis da gestão dentro do SharePoint
+
+A aba **Rotas** do sistema de pedidos (pacote `pedidos-og`, desde a 1.51) abre os
+mesmos painéis do site sem sair do SharePoint. A tela do motorista continua só no site.
+
+- **Dados:** `enviar_paineis.py` grava, a cada execução do robô, as rotas de cada dia em
+  `ConfirmacoesEntrega/<revenda>/GERAL/ROTAS/` (um arquivo por dia e o `DIAS.json`).
+  Só sobe o dia que mudou. As marcações e os ajustes seguem no Firestore, na hora.
+- **Telas:** `sharepoint/montar_paineis.py` monta um arquivo só, a partir de
+  `site_generator.py` e de `docs/*.js`. Nada é copiado à mão: **mudou o painel do site,
+  é preciso montar e publicar outro pacote** para mudar também no SharePoint. Se um
+  trecho esperado mudou, a montagem para com erro.
+  `cd sharepoint && npm ci && python montar_paineis.py <pasta de saída>`
+- **Quem vê:** a permissão da pasta `ROTAS`. A conta "Supervisor NNN" cai direto no
+  painel de vendas da própria revenda, sem código e sem nada de caminhão. Os painéis
+  que alteram rota (Controlador, Analista, ADM Geral) pedem o mesmo código e senha do site.
+- **Caminhões:** a chave vem de `LOCALIZACAO/ao-vivo.json`, com a permissão de quem abriu.
+  O supervisor de vendas não lê essa pasta, e o painel dele não traz esse código.
 
 ## Telefone do cliente na rota
 

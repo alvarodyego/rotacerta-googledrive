@@ -72,6 +72,16 @@ jobs:
           git push || { git pull --rebase || { git rebase --abort; exit 1; }; git push; }
           exit $resultado
 
+      # Os mesmos dados das paginas, para os paineis que abrem dentro do SharePoint.
+      - name: Gravar no SharePoint as rotas dos paineis da gestao
+        if: always() && inputs.origem != 'google-drive'
+        env:
+          MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+          SP_SITE_ID: ${{ secrets.SP_SITE_ID }}
+          SP_LISTA_CONFIRMACOES: ${{ secrets.SP_LISTA_CONFIRMACOES }}
+        run: python enviar_paineis.py
+
       # Roda mesmo se a etapa das rotas falhar: uma coisa nao depende da outra.
       - name: Enviar as confirmacoes de entrega para o SharePoint
         if: always() && inputs.origem != 'google-drive'

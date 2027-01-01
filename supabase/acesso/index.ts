@@ -4,8 +4,8 @@
 // Nenhuma senha, sessao ou convite pode ir para o log.
 import postgres from 'npm:postgres@3.4.5';
 
-// Enderecos do site que podem chamar o servico: o novo e o antigo.
-const ORIGENS = ['https://rota.distribuidoraog.com.br', 'https://alvarodyego.github.io'];
+// Quem pode chamar o servico: o site (novo e antigo) e os paineis dentro do SharePoint.
+const ORIGENS = ['https://rota.distribuidoraog.com.br', 'https://alvarodyego.github.io', 'https://distribuidoraog907.sharepoint.com'];
 const origemAceita = (req: Request) => ORIGENS.find((o) => o === req.headers.get('origin')) ?? ORIGENS[0];
 const PERFIS = ['motorista', 'controlador', 'supervisor', 'analista', 'adm'];
 const DIAS_SESSAO: Record<string, number> = { motorista: 180, controlador: 7, supervisor: 7, analista: 7, adm: 7 };

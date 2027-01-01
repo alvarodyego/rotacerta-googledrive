@@ -7,8 +7,8 @@
 import postgres from 'npm:postgres@3.4.5';
 import { createRemoteJWKSet, importPKCS8, jwtVerify, SignJWT } from 'npm:jose@5.9.6';
 
-// Enderecos do site que podem chamar o servico: o novo e o antigo.
-const ORIGENS = ['https://rota.distribuidoraog.com.br', 'https://alvarodyego.github.io'];
+// Quem pode chamar o servico: o site (novo e antigo) e os paineis dentro do SharePoint.
+const ORIGENS = ['https://rota.distribuidoraog.com.br', 'https://alvarodyego.github.io', 'https://distribuidoraog907.sharepoint.com'];
 const origemAceita = (req: Request) => ORIGENS.find((o) => o === req.headers.get('origin')) ?? ORIGENS[0];
 const ROBO = 'alvarodyego/rotacerta-googledrive';
 const GITHUB = 'https://token.actions.githubusercontent.com';

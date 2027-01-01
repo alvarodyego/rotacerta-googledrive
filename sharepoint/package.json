@@ -1,0 +1,13 @@
+{
+  "name": "paineis-og",
+  "private": true,
+  "description": "Monta os paineis do Rota Certa para dentro do SharePoint (ver montar_paineis.py)",
+  "dependencies": {
+    "firebase": "10.12.2",
+    "leaflet": "1.9.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.9",
+    "eslint": "9.37.0"
+  }
+}
