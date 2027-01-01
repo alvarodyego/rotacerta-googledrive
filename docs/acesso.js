@@ -80,12 +80,25 @@ window.Acesso = (function () {
     await pedir({ acao: 'config' });
   }
 
-  async function sair() {
+  async function encerrar() {
     try { await pedir({ acao: 'sair' }); } catch (err) { /* sem internet: sai so' neste aparelho */ }
     gravar('acesso_login', null);
     sessionStorage.removeItem('painel_desbloqueado');
     sessionStorage.removeItem('analista_desbloqueado');
+  }
+
+  async function sair() {
+    await encerrar();
     location.reload();
+  }
+
+  // Encerra o acesso atual e ja' pede o do proximo, que cai na tela dele.
+  let trocando = false;
+  async function trocarUsuario(qual) {
+    trocando = true;
+    await encerrar();
+    sessionStorage.removeItem(TODAS);
+    pedirLogin(qual, () => location.reload(), 'Digite o código e a senha de quem vai usar agora.');
   }
 
   function el(tag, props, ...filhos) {
@@ -215,6 +228,7 @@ window.Acesso = (function () {
     '.acesso-menu>*,.acesso-menu summary{box-sizing:border-box;min-height:44px}.acesso-menu>button,.acesso-menu>a,.acesso-menu summary{display:flex;align-items:center;justify-content:center;padding:0 12px;border:1px solid #7cc4a0;border-radius:8px;background:none;color:#fff;font:inherit;text-decoration:none;white-space:nowrap;cursor:pointer}' +
     '.acesso-menu>a{background:#fff;color:#07502f}.acesso-menu>button:disabled{opacity:.5;cursor:default}.acesso-menu details{position:relative;margin-left:auto}.acesso-menu summary{list-style:none}.acesso-menu summary::-webkit-details-marker{display:none}.acesso-menu summary::after{content:"\\25BE";margin-left:6px}' +
     '.acesso-menu details div{position:absolute;right:0;top:50px;width:max-content;max-width:calc(100vw - 24px);padding:6px;border-radius:10px;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.35)}.acesso-menu details a{display:flex;align-items:center;min-height:46px;padding:0 14px;border-radius:6px;color:#17211c;text-decoration:none}.acesso-menu details a[aria-current]{background:#e8f3ed;color:#07502f}' +
+    '.acesso-menu details button{width:100%;min-height:46px;margin-top:6px;border:1px solid #0a6b41;border-radius:6px;background:#fff;color:#07502f;font:inherit;cursor:pointer}' +
     '.acesso-menu :focus-visible{outline:3px solid #7cc4a0;outline-offset:2px}html.instalado .acesso-menu~header{top:60px}.acesso-menu~main .parada{scroll-margin-top:150px}' }));
 
   function mostrarMenu() {
@@ -246,6 +260,12 @@ window.Acesso = (function () {
     };
     const menu = el('details', {}, el('summary', { textContent: 'Painéis' }), el('div', {}, ...telas.map(q =>
       link((q === 'senhas' ? RAIZ : pasta) + TELAS[q], TITULO[q], !naRota && tela === TELAS[q]))));
+    const trocar = el('button', { type: 'button', textContent: 'Trocar de usuário' });
+    trocar.addEventListener('click', () => {
+      trocar.disabled = true;
+      trocarUsuario(Object.keys(TELAS).find(q => !naRota && TELAS[q] === tela) || 'motorista');
+    });
+    menu.lastChild.append(trocar);
     document.addEventListener('click', ev => { if (!menu.contains(ev.target)) menu.open = false; });
     menu.addEventListener('keydown', ev => {
       if (ev.key === 'Escape') { menu.open = false; menu.firstChild.focus(); }
@@ -473,6 +493,7 @@ window.Acesso = (function () {
     })
       .observe(alvo, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style'] });
     const aplicar = () => {
+      if (trocando) return;
       if (exigida() && !abre('motorista') && !abreSemSenha()) {
         const pronto = () => { fechar(); aplicar(); };
         if (telaDeOutro) { telaDeOutro = false; fechar(); }
