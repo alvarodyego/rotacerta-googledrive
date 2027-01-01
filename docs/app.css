@@ -63,8 +63,7 @@ html.finalizada .finalizar-ajuda { display: none; }
 html .btn-finalizar[hidden], html .rota-finalizada[hidden], html .confirmar-fim button[hidden], html.pesquisando .finalizar { display: none; }
 html .finalizar-aviso { margin: 8px 0 0; color: #c81e1e; font-weight: 600; font-size: 0.9rem; }
 html .finalizar-aviso:empty { display: none; }
-html .rota-finalizada { max-width: 696px; margin: 12px auto; padding: 14px 16px; background: #06432a; color: #fff; font-weight: 600; }
-@media (min-width: 720px) { html .rota-finalizada { border-radius: 12px; } }
+html .rota-finalizada { margin: 12px 16px; text-align: center; font-size: 15px; font-weight: 600; }
 html.finalizada .status-btn:disabled { cursor: default; }
 html.finalizada .status-btn:not(.ativo) { opacity: .4; }
 html .confirmar-fim { width: min(420px, calc(100vw - 32px)); padding: 20px; border: 0; border-radius: 14px; color: #14201a; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
@@ -183,7 +182,5 @@ html .resumo > div { display: flex; flex-direction: column-reverse; align-items:
 html .resumo > div + div { border-top: 0; border-left: 1px solid var(--borda); }
 html .resumo b { font-size: 17px; } html .resumo span { font-size: 12.5px; }
 html.rota footer > div { margin: 0 0 4px; }
-html .rota-finalizada { border-radius: 12px; }
-@media (max-width: 719px) { html .rota-finalizada { margin-left: 12px; margin-right: 12px; } }
 html .proxima .parada.aberta .linha-parada .ico { display: none; }
 html.rota .ao-vivo { padding-bottom: 34px; }

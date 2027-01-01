@@ -212,6 +212,13 @@
 
     // ---- controlador e vendas: a pagina refaz os cartoes a cada marcacao ----
     const abertas = new Set();
+    // Pedido e nota fiscal embaixo do nome do cliente (pedido da empresa, 01/01/2027).
+    function porNotas(onde, parada) {
+      const texto = parada && Acesso.pedidosENotas ? Acesso.pedidosENotas(parada) : '';
+      if (texto) onde.append(el('small', 'pedido-nota', texto));
+    }
+
+    /* global aplicarAjustePartadas, ultimosAjustes */
     function arrumarCartoes() {
       linhas.clear();
       lista.querySelectorAll('.painel-rota').forEach(card => {
@@ -231,7 +238,11 @@
         detalhe.append(topo);
         if (fimEl) detalhe.append(fimEl);
         detalhe.append(card.querySelector('.painel-linhas'));
-        detalhe.querySelectorAll('.painel-linha').forEach(p => {
+        // A pagina escreve as linhas nesta mesma ordem.
+        const dados = rotas.find(r => r.id === rota);
+        const efetivas = dados ? aplicarAjustePartadas(dados.paradas, ultimosAjustes[rota] || null) : [];
+        detalhe.querySelectorAll('.painel-linha').forEach((p, i) => {
+          porNotas(p.querySelector('.p-seq'), efetivas[i]);
           const nome = p.querySelector('.p-seq').firstChild, aviso = p.querySelector('.btn-aviso');
           nome.textContent = bonito(nome.textContent);
           if (!aviso) return;
@@ -306,6 +317,7 @@
       original.forEach(l => {
         const nome = l.querySelector('.ap-nome'), cliente = nome.firstChild.textContent.replace(/^\d+\.\s*/, '').trim();
         nome.firstChild.textContent = bonito(cliente) + ' ';
+        porNotas(nome, rota.paradas.find(p => p.codigo === l.dataset.codigo));
         const pos = l.querySelector('.ap-pos'), mensagem = l.querySelector('.ap-mensagem'), tirar = l.querySelector('.ap-excluir');
         pos.setAttribute('aria-label', 'Posição de ' + cliente);
         pos.min = 1;

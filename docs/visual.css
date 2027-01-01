@@ -297,3 +297,4 @@ html .falta-finalizar a span { flex: 1; min-width: 0; } html .falta-finalizar a 
 html .falta-finalizar p { margin: 8px 0 0; font-size: 13px; color: #8f1a1a; }
 html ul.lista-rotas:has(+ #semRotaMinha:not([hidden])) { display: none; }
 html.rota main .falta-finalizar { width: 100%; }
+html .pedido-nota { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--texto-2); }
