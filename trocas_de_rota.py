@@ -16,8 +16,8 @@ from dataclasses import replace
 from datetime import date
 
 from pedidos_parser import Carga, _placa
-from sharepoint_client import _abrir
 from revendas import ARAGUAINA, Revenda
+from sharepoint_client import _abrir
 from site_generator import FIREBASE_CONFIG, FIRESTORE_COLECAO_AJUSTES
 
 FIRESTORE = (f"https://firestore.googleapis.com/v1/projects/{FIREBASE_CONFIG['projectId']}"
@@ -29,7 +29,7 @@ TUDO = "*"
 Trocas = dict[str, dict[str, list[str]]]
 
 
-def _consultar(desde: date) -> list[dict]:
+def consultar_ajustes(desde: date) -> list[dict]:
     consulta = {"from": [{"collectionId": FIRESTORE_COLECAO_AJUSTES}], "where": {"fieldFilter": {
         "field": {"fieldPath": "data"}, "op": "GREATER_THAN_OR_EQUAL", "value": {"stringValue": desde.isoformat()}}}}
     req = urllib.request.Request(FIRESTORE, data=json.dumps({"structuredQuery": consulta}).encode(),
@@ -37,10 +37,12 @@ def _consultar(desde: date) -> list[dict]:
     return [r["document"] for r in json.loads(_abrir(req, "Ler trocas do painel")) if "document" in r]
 
 
-def ler_trocas(desde: date, revenda: Revenda = ARAGUAINA) -> Trocas:
+def ler_trocas(desde: date, revenda: Revenda = ARAGUAINA, docs: list[dict] | None = None) -> Trocas:
+    """As trocas de uma revenda. "docs" aproveita uma consulta ja' feita, que
+    vem com as tres revendas."""
     trocas: Trocas = {}
     excluidas = []
-    for doc in _consultar(desde):
+    for doc in consultar_ajustes(desde) if docs is None else docs:
         campos = doc.get("fields", {})
         dia, rota, motorista, placa = (str(campos.get(c, {}).get("stringValue", "")).strip()
                                        for c in ("data", "rota_id", "motorista_numero", "veiculo"))

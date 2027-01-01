@@ -144,19 +144,19 @@ class TestExecucao(unittest.TestCase):
         def rodar():
             with mock.patch("builtins.print") as p:
                 ec.main()
-            return p.call_args[0][0]
+            return p.call_args_list[0][0][0].removeprefix("Confirmacoes, Araguaína: ")
 
         with mock.patch.dict("os.environ", SP_LISTA_CONFIRMACOES="x"), mock.patch.multiple(
-                ec, obter_token=lambda: "t", ler_da_biblioteca=ler, ultima_marcacao=lambda: ultima[0],
+                ec, OUTRAS=(), obter_token=lambda: "t", consultar_ajustes=lambda d: [], ler_da_biblioteca=ler, ultima_marcacao=lambda: ultima[0],
                 gravar_na_biblioteca=lambda t, b, c, d: gravados.__setitem__(c, d),
-                consultar=lambda t, c: "v1", arquivos_de_pedidos=lambda h, d: ["PED"],
+                consultar=lambda t, c: "v1", arquivos_de_pedidos=lambda h, d, r: ["PED"],
                 baixar=lambda t, c: (textos["PED" if c == "PED" else "CLI"].encode("latin-1"), ""),
-                ler_marcacoes=lambda d: dict(marcas), ler_trocas=lambda d: json.loads(json.dumps(trocas)),
-                ler_finalizadas=lambda d: dict(fins),
+                ler_marcacoes=lambda d, r: dict(marcas), ler_trocas=lambda d, r, a: json.loads(json.dumps(trocas)),
+                ler_finalizadas=lambda d, r: dict(fins),
                 dias_com_novidade=lambda d: novas,
-                contar_marcacoes=lambda d: len(marcas) if d == DIA else 0, datetime=Agora):
+                contar_marcacoes=lambda d, r: len(marcas) if d == DIA else 0, datetime=Agora):
             self.assertIn("0 marcados, 0 com acerto, 2 arquivo(s)", rodar())
-            self.assertEqual(rodar(), "Nenhuma confirmacao nova.")
+            self.assertEqual(rodar(), "nenhuma confirmacao nova.")
             marcas["00010001"], ultima[0] = ["Devolução", "2026-12-19T12:00:00Z"], "b"
             self.assertIn("1 marcados, 0 com acerto, 2 arquivo(s)", rodar())
             self.assertIn("Devolução", gravados["3674/101/ENTREGAS 122026.csv"].decode("utf-8-sig"))
@@ -167,7 +167,7 @@ class TestExecucao(unittest.TestCase):
             self.assertIn("2 arquivo(s)", rodar())
             for pasta in ("101", "GERAL"):
                 self.assertIn(";DEF-4G56;722;", gravados[f"3674/{pasta}/ENTREGAS 122026.csv"].decode("utf-8-sig"))
-            self.assertEqual(rodar(), "Nenhuma confirmacao nova.")
+            self.assertEqual(rodar(), "nenhuma confirmacao nova.")
             # Finalizar a rota, sem mais nada novo, tambem regrava.
             fins[linha["DataRota"]] = [linha["Romaneio"]]
             self.assertIn("2 arquivo(s)", rodar())
@@ -181,12 +181,51 @@ class TestExecucao(unittest.TestCase):
             marcas.clear()
             self.assertIn("2 arquivo(s)", rodar())
             self.assertIn(";Sem marcação;;", gravados["3674/101/ENTREGAS 122026.csv"].decode("utf-8-sig"))
-            self.assertEqual(rodar(), "Nenhuma confirmacao nova.")
+            self.assertEqual(rodar(), "nenhuma confirmacao nova.")
             # Fora da janela relida, a troca guardada no controle continua valendo.
             trocas.clear()
             with mock.patch.object(ec, "DIAS_TROCA", 0):
                 rodar()
             self.assertIn(";DEF-4G56;722;", gravados["3674/101/ENTREGAS 122026.csv"].decode("utf-8-sig"))
+
+    def test_cada_revenda_le_e_grava_so_o_dela(self):
+        """O mesmo romaneio e o mesmo cliente nas tres: nada pode passar de uma para a outra."""
+        gravados, perguntas = {}, []
+        ped = "\n".join([CAB_PED, pedido("0001", "0001-0001")])
+        cli = "\n".join([CAB_CLI, cliente(1)])
+
+        def banco(consulta, colecao=ec.FIRESTORE_COLECAO_STATUS):
+            perguntas.append(json.dumps(consulta))
+            if "orderBy" in consulta:
+                return []
+            docs = [{"updateTime": "2026-12-19T12:00:00Z", "fields": {
+                "data": {"stringValue": "2026-12-18_3675"}, "codigo": {"stringValue": "00010001"},
+                "status": {"stringValue": "entregue"}}}]
+            return docs if "2026-12-18_3675" in perguntas[-1] and colecao == ec.FIRESTORE_COLECAO_STATUS else []
+
+        def ler(token, bib, caminho):
+            if caminho not in gravados:
+                raise ArquivoNaoEncontrado()
+            return gravados[caminho]
+
+        def baixar(token, caminho):
+            if "2737" in caminho and "PEDIDOS" in caminho:
+                raise ec.SharePointError("fora do ar")
+            return (ped if "PEDIDOS" in caminho else cli).encode("latin-1"), ""
+
+        ajuste = [{"fields": {"data": {"stringValue": "2026-12-18_3675"}, "rota_id": {"stringValue": "000000001"},
+                              "motorista_numero": {"stringValue": "781"}}}]
+        with mock.patch.dict("os.environ", SP_LISTA_CONFIRMACOES="x"), mock.patch("builtins.print") as p, mock.patch.multiple(
+                ec, obter_token=lambda: "t", consultar_ajustes=lambda d: ajuste, ler_da_biblioteca=ler,
+                gravar_na_biblioteca=lambda t, b, c, d: gravados.__setitem__(c, d), consultar=lambda t, c: "v1",
+                baixar=baixar, _consultar_marcacoes=banco, contar_marcacoes=lambda d, r: 0, datetime=Agora):
+            ec.main()
+        self.assertEqual(set(gravados), {f"{r}/{v}/ENTREGAS 122026.csv" for r in ("3674", "3675") for v in ("GERAL", "101")}
+                         | {"controle-do-robo.json", "controle-do-robo 3675.json"})
+        self.assertIn(";3674;", gravados["3674/101/ENTREGAS 122026.csv"].decode("utf-8-sig"))
+        self.assertIn(";Sem marcação;", gravados["3674/101/ENTREGAS 122026.csv"].decode("utf-8-sig"))
+        self.assertIn(";Entregue;", gravados["3675/101/ENTREGAS 122026.csv"].decode("utf-8-sig"))
+        self.assertIn("::warning::Confirmacoes de Araguatins nao gravadas: fora do ar", [c[0][0] for c in p.call_args_list])
 
 
 if __name__ == "__main__":
