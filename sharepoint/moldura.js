@@ -43,7 +43,14 @@ html .og-gestao[hidden] { display: none; }
   html .acesso-menu.aberto .menu-folha { animation: og-folha .22s ease-out; }
   @keyframes og-folha { from { transform: translateY(40px); opacity: 0; } }
 }
-@media (min-width: 1280px) { html .acesso-menu.aberto .menu-folha { animation: none; } }`;
+@media (min-width: 1280px) { html .acesso-menu.aberto .menu-folha { animation: none; } }
+/* computador: ocupa a largura toda, e o mapa ao lado da lista cresce junto */
+@media (min-width: 1380px) {
+  html.painel header, html .conteudo { max-width: none; }
+  html.painel .filtros { margin-right: 28px; }
+  html .palco.ao-lado { grid-template-columns: minmax(0, 1fr) minmax(380px, 42%); }
+  html .palco.ao-lado .mapa-geral { max-height: none; }
+}`;
 const br = dia => dia.split('-').reverse().join('/');
 
 // opcoes: { entregas: pasta ConfirmacoesEntrega, conta: nome da conta, ler(caminho) -> Response, inicio: pasta da revenda da pagina, aoFechar }
