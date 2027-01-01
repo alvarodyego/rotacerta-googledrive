@@ -49,7 +49,7 @@ gestor das senhas abre.
 |---|---|
 | motorista | rotas |
 | controlador | rotas, `painel.html` (acompanha, troca motorista e placa, manda aviso) e `vendas.html` |
-| supervisor (de vendas) | só `vendas.html`: acompanha, não muda nada |
+| supervisor (de vendas) | só `vendas.html`: vê se foi entregue ou não, com o mapa dos clientes; nada de caminhão, nem posição nem situação |
 | analista | rotas e tela do analista |
 | adm (ADM Geral) | tudo, a partir de `admin.html`; o painel de senhas, só quem é gestor |
 
@@ -82,7 +82,7 @@ rotas do dia da tela, nas três revendas, com hora, placa, motorista e romaneio
 motorista vê, só da revenda da tela.
 
 - A última localização de cada motorista fica na tabela `acesso.localizacao`: só
-  lê quem entrou como controlador, supervisor de vendas ou ADM Geral.
+  lê quem entrou como controlador ou ADM Geral.
 
 ### Regras do banco (Firestore)
 

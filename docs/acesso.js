@@ -874,11 +874,14 @@ window.Acesso = (function () {
   // Ultima localizacao de cada motorista no dia, para o mapa dos paineis.
   // Chame depois de liberada a tela; avisa so' quando algo muda.
   function acompanharPosicoes(dia, aoMudar) {
+    // O supervisor de vendas nao ve onde o caminhao esta' (decisao da empresa,
+    // 30/12/2026 e 01/01/2027). Vale para quem abrir a tela dele e para os dias antigos.
+    if (/\/vendas(\.html)?$/.test(location.pathname)) return;
     let antes = '', ultima = 0, relogio = null;
     const buscar = async () => {
       if (document.hidden || Date.now() - ultima < 55000) return;
       ultima = Date.now();
-      const sessao = abre('painel') || abre('vendas') ? login().sessao : sessionStorage.getItem('painel_desbloqueado');
+      const sessao = abre('painel') ? login().sessao : sessionStorage.getItem('painel_desbloqueado');
       try {
         const { posicoes } = await pedir({ acao: 'posicoes', dia, sessao });
         const texto = JSON.stringify(posicoes);
