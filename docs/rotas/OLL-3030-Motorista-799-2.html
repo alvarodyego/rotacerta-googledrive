@@ -250,7 +250,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../index.html"><img src="../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>OLL-3030 - Motorista 799</h1>
-    <div class="sub">Rota de 31/12/2026 &middot; Atualizado em 01/01/2027 08:47</div>
+    <div class="sub">Rota de 31/12/2026 &middot; Atualizado em 01/01/2027 12:32</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -270,7 +270,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "01002118", "pedido": "0010", "cliente": "JR DIST BEBIDAS LTDA", "endereco": "RU1 1 DE JANEIRO 2795 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77800000", "lat": -7.196118, "lon": -48.195909, "dist_anterior_km": 8.218, "dist_proxima_km": null, "vendedores": {"600": ["0010"]}, "telefones": ["5563992027852"]}];
+const PARADAS = [{"seq": 1, "codigo": "01002118", "pedido": "0010", "cliente": "JR DIST BEBIDAS LTDA", "endereco": "RU1 1 DE JANEIRO 2795 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77800000", "lat": -7.196118, "lon": -48.195909, "dist_anterior_km": 8.218, "dist_proxima_km": null, "vendedores": {"600": ["0010"]}, "notas": {"0010": ["296617"]}, "telefones": ["5563992027852"]}];
 const ORIGEM = {"lat": -7.22722092594843, "lon": -48.24978544427654};
 const TRACADO_IDA = [[-7.22693, -48.250414], [-7.214238, -48.244759], [-7.207152, -48.241101], [-7.20786, -48.239589], [-7.208275, -48.236456], [-7.208161, -48.234652], [-7.203712, -48.223746], [-7.201798, -48.21526], [-7.203045, -48.205468], [-7.202583, -48.201627], [-7.19995, -48.19682], [-7.199605, -48.197036], [-7.19844, -48.194895], [-7.196643, -48.195782], [-7.196534, -48.196134], [-7.19609, -48.196007]];
 const TRACADO_VOLTA = [[-7.19609, -48.196007], [-7.196534, -48.196134], [-7.19667, -48.196969], [-7.199161, -48.195664], [-7.202135, -48.201101], [-7.202763, -48.203333], [-7.201754, -48.215578], [-7.203626, -48.223875], [-7.207513, -48.233078], [-7.208176, -48.235404], [-7.207592, -48.239863], [-7.207057, -48.241057], [-7.206163, -48.240633], [-7.205925, -48.241098], [-7.228225, -48.251482], [-7.232451, -48.252836], [-7.232299, -48.252231], [-7.229477, -48.251564], [-7.22693, -48.250414]];
@@ -417,6 +417,7 @@ function montarAvisoVendedor(li, p) {
   const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
   avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
   avisos.forEach(([cargo, codigo, pedidos]) => {
+    const notas = pedidos.flatMap(n => (p.notas || {})[n] || []);
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
     const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
@@ -439,6 +440,7 @@ function montarAvisoVendedor(li, p) {
         '*' + titulo + '*\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (notas.length ? (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') + '\n' : '') +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
         'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);

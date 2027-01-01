@@ -250,7 +250,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>OLL-3030 - Motorista 6</h1>
-    <div class="sub">Rota de 28/12/2026 &middot; Atualizado em 01/01/2027 08:46</div>
+    <div class="sub">Rota de 28/12/2026 &middot; Atualizado em 01/01/2027 12:32</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -270,7 +270,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "01002363", "pedido": "0178", "cliente": "GELO BOM MIX      01", "endereco": "AV FILADELFIA 5130 - BAIRRO SANTA TEREZIN - ARAGUAINA/TO - CEP 77808420", "lat": -7.199773, "lon": -48.19629, "dist_anterior_km": 7.6479, "dist_proxima_km": 0.9773, "vendedores": {"103": ["0178"]}, "telefones": ["5563992869797"]}, {"seq": 2, "codigo": "01000822", "pedido": "0190", "cliente": "PRIME HOOKAH", "endereco": "AV PRIMEIRO DE JANEIRO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77803140", "lat": -7.195448, "lon": -48.19969, "dist_anterior_km": 0.9773, "dist_proxima_km": null, "vendedores": {"104": ["0190"]}, "telefones": ["5563992203576"]}];
+const PARADAS = [{"seq": 1, "codigo": "01002363", "pedido": "0178", "cliente": "GELO BOM MIX      01", "endereco": "AV FILADELFIA 5130 - BAIRRO SANTA TEREZIN - ARAGUAINA/TO - CEP 77808420", "lat": -7.199773, "lon": -48.19629, "dist_anterior_km": 7.6479, "dist_proxima_km": 0.9773, "vendedores": {"103": ["0178"]}, "notas": {"0178": ["296176"]}, "telefones": ["5563992869797"]}, {"seq": 2, "codigo": "01000822", "pedido": "0190", "cliente": "PRIME HOOKAH", "endereco": "AV PRIMEIRO DE JANEIRO - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77803140", "lat": -7.195448, "lon": -48.19969, "dist_anterior_km": 0.9773, "dist_proxima_km": null, "vendedores": {"104": ["0190"]}, "notas": {"0190": ["296177"]}, "telefones": ["5563992203576"]}];
 const ORIGEM = {"lat": -7.22722092594843, "lon": -48.24978544427654};
 const TRACADO_IDA = [[-7.22693, -48.250414], [-7.214238, -48.244759], [-7.207152, -48.241101], [-7.20786, -48.239589], [-7.208226, -48.235007], [-7.203712, -48.223746], [-7.201942, -48.215988], [-7.201807, -48.214185], [-7.203045, -48.205468], [-7.202849, -48.203067], [-7.202546, -48.201508], [-7.19979, -48.196324], [-7.200539, -48.195937], [-7.200884, -48.196521], [-7.197101, -48.198064], [-7.196015, -48.197817], [-7.195432, -48.199685]];
 const TRACADO_VOLTA = [[-7.195432, -48.199685], [-7.191105, -48.213703], [-7.191934, -48.213989], [-7.18975, -48.221311], [-7.189424, -48.221576], [-7.193116, -48.234056], [-7.19281, -48.23501], [-7.199315, -48.23777], [-7.228225, -48.251482], [-7.232451, -48.252836], [-7.232299, -48.252231], [-7.229477, -48.251564], [-7.22693, -48.250414]];
@@ -417,6 +417,7 @@ function montarAvisoVendedor(li, p) {
   const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
   avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
   avisos.forEach(([cargo, codigo, pedidos]) => {
+    const notas = pedidos.flatMap(n => (p.notas || {})[n] || []);
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
     const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
@@ -439,6 +440,7 @@ function montarAvisoVendedor(li, p) {
         '*' + titulo + '*\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (notas.length ? (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') + '\n' : '') +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
         'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);

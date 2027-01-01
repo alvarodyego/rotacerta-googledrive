@@ -291,7 +291,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="../../../acesso.js"></script>
 <script>
-const ROTAS = [{"id": "20261231002", "pagina": "QKA-2010-Motorista-740", "exclusao": "20261231002", "rotulo": "QKA-2010 - Motorista 740", "veiculo": "QKA-2010", "motorista_numero": "740", "paradas": [{"seq": 1, "codigo": "00012860", "cliente": "CASA MOISES", "lat": -5.654065, "lon": -48.112349}, {"seq": 2, "codigo": "00011459", "cliente": "AJUDANTE MARCELO", "lat": null, "lon": null}]}, {"id": "20261231003", "pagina": "QKA-2010-Motorista-740-2", "exclusao": "20261231003", "rotulo": "QKA-2010 - Motorista 740", "veiculo": "QKA-2010", "motorista_numero": "740", "paradas": [{"seq": 1, "codigo": "00012323", "cliente": "OPEN-DRINKS", "lat": -5.648184, "lon": -48.105305}]}];
+const ROTAS = [{"id": "20261231002", "pagina": "QKA-2010-Motorista-740", "exclusao": "20261231002", "rotulo": "QKA-2010 - Motorista 740", "veiculo": "QKA-2010", "motorista_numero": "740", "paradas": [{"seq": 1, "codigo": "00012860", "cliente": "CASA MOISES", "lat": -5.654065, "lon": -48.112349, "notas": {"0017": ["636336"]}}, {"seq": 2, "codigo": "00011459", "cliente": "AJUDANTE MARCELO", "lat": null, "lon": null, "notas": {"0015": ["636335"]}}]}, {"id": "20261231003", "pagina": "QKA-2010-Motorista-740-2", "exclusao": "20261231003", "rotulo": "QKA-2010 - Motorista 740", "veiculo": "QKA-2010", "motorista_numero": "740", "paradas": [{"seq": 1, "codigo": "00012323", "cliente": "OPEN-DRINKS", "lat": -5.648184, "lon": -48.105305, "notas": {"0016": ["636334"]}}]}];
 const DATA_ISO = '2026-12-31';
 const DIA_BANCO = '2026-12-31_2737';  // o dia no Firestore, por revenda (ver revendas.py)
 const ORIGEM_GERAL = {"lat": -5.6462, "lon": -48.1168};
@@ -386,7 +386,7 @@ function clientesEmDuasCargas(rotas, ajustes) {
     rota.paradas.filter(p => !(ajuste.removidos || []).includes(p.codigo)).forEach(p => {
       if (!clientes.has(p.codigo)) clientes.set(p.codigo, { codigo: p.codigo, cliente: p.cliente, cargas: [] });
       clientes.get(p.codigo).cargas.push({ romaneio: rota.id, placa: ajuste.veiculo || rota.veiculo,
-        motorista: ajuste.motorista_numero || rota.motorista_numero, vendedores: p.vendedores || {} });
+        motorista: ajuste.motorista_numero || rota.motorista_numero, vendedores: p.vendedores || {}, notas: p.notas || {} });
     });
   });
   return [...clientes.values()].filter(c => c.cargas.length > 1);
@@ -396,7 +396,8 @@ function mostrarDuasCargas(rotas, ajustes) {
   const achados = clientesEmDuasCargas(rotas, ajustes);
   const carga = c => '<li><b>Romaneio ' + escaparHtml(c.romaneio) + '</b> &middot; ' + escaparHtml(c.placa || 'sem placa') +
     ' &middot; ' + (c.motorista ? 'Motorista ' + escaparHtml(c.motorista) : 'Sem motorista definido') +
-    Object.entries(c.vendedores).map(([v, pedidos]) => ' &middot; Pedido ' + escaparHtml(pedidos.join(', ')) + ' (Vend. ' + escaparHtml(v) + ')').join('') + '</li>';
+    Object.entries(c.vendedores).map(([v, pedidos]) => ' &middot; Pedido ' + escaparHtml(pedidos.join(', ')) + ' (Vend. ' + escaparHtml(v) + ')' +
+      (pedidos.some(n => (c.notas[n] || []).length) ? ', NF ' + escaparHtml(pedidos.flatMap(n => c.notas[n] || []).join(', ')) : '')).join('') + '</li>';
   const html = !achados.length ? '' : '<div><h2>Apurar: ' + (achados.length === 1 ? '1 cliente' : achados.length + ' clientes') +
     ' em mais de uma carga nesta data</h2><p>O mesmo cliente não deveria sair em romaneios diferentes no mesmo dia.</p>' +
     achados.map(c => '<div class="dc-cliente"><b>' + escaparHtml(c.codigo) + ' - ' + escaparHtml(c.cliente) + '</b>: ' + c.cargas.length + ' cargas, ' +

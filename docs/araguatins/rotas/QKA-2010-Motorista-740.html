@@ -250,7 +250,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../index.html"><img src="../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>QKA-2010 - Motorista 740</h1>
-    <div class="sub">Araguatins &middot; Rota de 31/12/2026 &middot; Atualizado em 01/01/2027 08:48</div>
+    <div class="sub">Araguatins &middot; Rota de 31/12/2026 &middot; Atualizado em 01/01/2027 12:34</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -271,7 +271,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "00012860", "pedido": "0017", "cliente": "CASA MOISES", "endereco": "RU1 QUINTINO BOCAIUVA 2179 - NOVA ARAGUATINS - ARAGUATINS/TO - CEP 77950000", "lat": -5.654065, "lon": -48.112349, "dist_anterior_km": 1.861, "dist_proxima_km": null, "vendedores": {"316": ["0017"]}, "telefones": ["5563999978896"]}, {"seq": 2, "codigo": "00011459", "pedido": "0015", "cliente": "AJUDANTE MARCELO", "endereco": "RUA RUA 20 58 - CONJUNTO VITORIA - ARAGUATINS/TO - CEP 77950000", "lat": null, "lon": null, "dist_anterior_km": 0.0, "dist_proxima_km": null, "vendedores": {"999": ["0015"]}, "telefones": ["5563999863228"]}];
+const PARADAS = [{"seq": 1, "codigo": "00012860", "pedido": "0017", "cliente": "CASA MOISES", "endereco": "RU1 QUINTINO BOCAIUVA 2179 - NOVA ARAGUATINS - ARAGUATINS/TO - CEP 77950000", "lat": -5.654065, "lon": -48.112349, "dist_anterior_km": 1.861, "dist_proxima_km": null, "vendedores": {"316": ["0017"]}, "notas": {"0017": ["636336"]}, "telefones": ["5563999978896"]}, {"seq": 2, "codigo": "00011459", "pedido": "0015", "cliente": "AJUDANTE MARCELO", "endereco": "RUA RUA 20 58 - CONJUNTO VITORIA - ARAGUATINS/TO - CEP 77950000", "lat": null, "lon": null, "dist_anterior_km": 0.0, "dist_proxima_km": null, "vendedores": {"999": ["0015"]}, "notas": {"0015": ["636335"]}, "telefones": ["5563999863228"]}];
 const ORIGEM = {"lat": -5.6462, "lon": -48.1168};
 const TRACADO_IDA = [[-5.646437, -48.116867], [-5.646171, -48.117816], [-5.646951, -48.118541], [-5.647872, -48.11914], [-5.64844, -48.119401], [-5.650908, -48.120141], [-5.653399, -48.111507], [-5.654272, -48.111864], [-5.654128, -48.112367]];
 const TRACADO_VOLTA = [[-5.654128, -48.112367], [-5.653307, -48.115211], [-5.652317, -48.114941], [-5.650813, -48.120113], [-5.64844, -48.119401], [-5.647872, -48.11914], [-5.646951, -48.118541], [-5.646171, -48.117816], [-5.646437, -48.116867]];
@@ -418,6 +418,7 @@ function montarAvisoVendedor(li, p) {
   const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
   avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
   avisos.forEach(([cargo, codigo, pedidos]) => {
+    const notas = pedidos.flatMap(n => (p.notas || {})[n] || []);
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
     const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
@@ -440,6 +441,7 @@ function montarAvisoVendedor(li, p) {
         '*' + titulo + '*\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (notas.length ? (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') + '\n' : '') +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
         'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);

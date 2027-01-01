@@ -298,7 +298,7 @@ const NUMERO_MIN = 720;
 const NUMERO_MAX = 731;
 const DATA_ISO = '2026-12-31';
 const DIA_BANCO = '2026-12-31';  // o dia no Firestore, por revenda (ver revendas.py)
-const ROTAS_HOJE = [{"id": "20261231001", "pagina": "OLL-3030-Motorista-799", "exclusao": "20261231001", "rotulo": "OLL-3030 - Motorista 799", "veiculo": "OLL-3030", "motorista_numero": "799", "paradas": [{"seq": 1, "codigo": "01000759", "cliente": "DIST BEBIDAS MARRA", "lat": -7.190972, "lon": -48.226331}]}, {"id": "20261231002", "pagina": "OLL-3030-Motorista-799-2", "exclusao": "20261231002", "rotulo": "OLL-3030 - Motorista 799", "veiculo": "OLL-3030", "motorista_numero": "799", "paradas": [{"seq": 1, "codigo": "01002118", "cliente": "JR DIST BEBIDAS LTDA", "lat": -7.196118, "lon": -48.195909}]}];
+const ROTAS_HOJE = [{"id": "20261231001", "pagina": "OLL-3030-Motorista-799", "exclusao": "20261231001", "rotulo": "OLL-3030 - Motorista 799", "veiculo": "OLL-3030", "motorista_numero": "799", "paradas": [{"seq": 1, "codigo": "01000759", "cliente": "DIST BEBIDAS MARRA", "lat": -7.190972, "lon": -48.226331, "notas": {"0008": ["296616"]}}]}, {"id": "20261231002", "pagina": "OLL-3030-Motorista-799-2", "exclusao": "20261231002", "rotulo": "OLL-3030 - Motorista 799", "veiculo": "OLL-3030", "motorista_numero": "799", "paradas": [{"seq": 1, "codigo": "01002118", "cliente": "JR DIST BEBIDAS LTDA", "lat": -7.196118, "lon": -48.195909, "notas": {"0010": ["296617"]}}]}];
 const ORIGEM_GERAL = {"lat": -7.22722092594843, "lon": -48.24978544427654};
 
 let db = null;
@@ -632,7 +632,7 @@ function clientesEmDuasCargas(rotas, ajustes) {
     rota.paradas.filter(p => !(ajuste.removidos || []).includes(p.codigo)).forEach(p => {
       if (!clientes.has(p.codigo)) clientes.set(p.codigo, { codigo: p.codigo, cliente: p.cliente, cargas: [] });
       clientes.get(p.codigo).cargas.push({ romaneio: rota.id, placa: ajuste.veiculo || rota.veiculo,
-        motorista: ajuste.motorista_numero || rota.motorista_numero, vendedores: p.vendedores || {} });
+        motorista: ajuste.motorista_numero || rota.motorista_numero, vendedores: p.vendedores || {}, notas: p.notas || {} });
     });
   });
   return [...clientes.values()].filter(c => c.cargas.length > 1);
@@ -642,7 +642,8 @@ function mostrarDuasCargas(rotas, ajustes) {
   const achados = clientesEmDuasCargas(rotas, ajustes);
   const carga = c => '<li><b>Romaneio ' + escaparHtml(c.romaneio) + '</b> &middot; ' + escaparHtml(c.placa || 'sem placa') +
     ' &middot; ' + (c.motorista ? 'Motorista ' + escaparHtml(c.motorista) : 'Sem motorista definido') +
-    Object.entries(c.vendedores).map(([v, pedidos]) => ' &middot; Pedido ' + escaparHtml(pedidos.join(', ')) + ' (Vend. ' + escaparHtml(v) + ')').join('') + '</li>';
+    Object.entries(c.vendedores).map(([v, pedidos]) => ' &middot; Pedido ' + escaparHtml(pedidos.join(', ')) + ' (Vend. ' + escaparHtml(v) + ')' +
+      (pedidos.some(n => (c.notas[n] || []).length) ? ', NF ' + escaparHtml(pedidos.flatMap(n => c.notas[n] || []).join(', ')) : '')).join('') + '</li>';
   const html = !achados.length ? '' : '<div><h2>Apurar: ' + (achados.length === 1 ? '1 cliente' : achados.length + ' clientes') +
     ' em mais de uma carga nesta data</h2><p>O mesmo cliente não deveria sair em romaneios diferentes no mesmo dia.</p>' +
     achados.map(c => '<div class="dc-cliente"><b>' + escaparHtml(c.codigo) + ' - ' + escaparHtml(c.cliente) + '</b>: ' + c.cargas.length + ' cargas, ' +

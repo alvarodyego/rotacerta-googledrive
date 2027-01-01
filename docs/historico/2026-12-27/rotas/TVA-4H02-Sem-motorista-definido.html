@@ -250,7 +250,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>TVA-4H02 - Sem motorista definido</h1>
-    <div class="sub">Rota de 27/12/2026 &middot; Atualizado em 01/01/2027 08:46</div>
+    <div class="sub">Rota de 27/12/2026 &middot; Atualizado em 01/01/2027 12:31</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -270,7 +270,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "01002859", "pedido": "0138", "cliente": "PESQUE PAGUE FISHER", "endereco": "RUA GLB XIXEBAL LT 14I3 - ZONA RURAL - ARAGUAINA/TO - CEP 77834899", "lat": -7.243259, "lon": -48.149659, "dist_anterior_km": 15.186200000000001, "dist_proxima_km": 0.2685, "vendedores": {"110": ["0138"]}, "telefones": ["5563992491569", "5563992692547"]}, {"seq": 2, "codigo": "01002469", "pedido": "0126", "cliente": "RESTAURANTE DO PEQUI", "endereco": "RUA JOAQUIM QD 03 LT10 - JARDIM BELO - ARAGUAINA/TO - CEP 77824010", "lat": -7.24481, "lon": -48.150611, "dist_anterior_km": 0.2685, "dist_proxima_km": 4.487, "vendedores": {"110": ["0126"]}, "telefones": ["5563991252299"]}, {"seq": 3, "codigo": "01000486", "pedido": "0135", "cliente": "CHACARA RANCHO VERDE", "endereco": "RUA CHACARA RANCHO V - JACUBA - ARAGUAINA/TO - CEP 77807010", "lat": -7.215699, "lon": -48.169994, "dist_anterior_km": 4.487, "dist_proxima_km": null, "vendedores": {"110": ["0135"]}, "telefones": ["5563992282794"]}];
+const PARADAS = [{"seq": 1, "codigo": "01002859", "pedido": "0138", "cliente": "PESQUE PAGUE FISHER", "endereco": "RUA GLB XIXEBAL LT 14I3 - ZONA RURAL - ARAGUAINA/TO - CEP 77834899", "lat": -7.243259, "lon": -48.149659, "dist_anterior_km": 15.186200000000001, "dist_proxima_km": 0.2685, "vendedores": {"110": ["0138"]}, "notas": {"0138": ["295816"]}, "telefones": ["5563992491569", "5563992692547"]}, {"seq": 2, "codigo": "01002469", "pedido": "0126", "cliente": "RESTAURANTE DO PEQUI", "endereco": "RUA JOAQUIM QD 03 LT10 - JARDIM BELO - ARAGUAINA/TO - CEP 77824010", "lat": -7.24481, "lon": -48.150611, "dist_anterior_km": 0.2685, "dist_proxima_km": 4.487, "vendedores": {"110": ["0126"]}, "notas": {"0126": ["295814"]}, "telefones": ["5563991252299"]}, {"seq": 3, "codigo": "01000486", "pedido": "0135", "cliente": "CHACARA RANCHO VERDE", "endereco": "RUA CHACARA RANCHO V - JACUBA - ARAGUAINA/TO - CEP 77807010", "lat": -7.215699, "lon": -48.169994, "dist_anterior_km": 4.487, "dist_proxima_km": null, "vendedores": {"110": ["0135"]}, "notas": {"0135": ["295815"]}, "telefones": ["5563992282794"]}];
 const ORIGEM = {"lat": -7.22722092594843, "lon": -48.24978544427654};
 const TRACADO_IDA = [[-7.22693, -48.250414], [-7.207152, -48.241101], [-7.20786, -48.239589], [-7.208161, -48.234652], [-7.203712, -48.223746], [-7.201798, -48.21526], [-7.202998, -48.206099], [-7.202821, -48.202811], [-7.198492, -48.194041], [-7.198394, -48.190491], [-7.204471, -48.180867], [-7.212952, -48.169548], [-7.221209, -48.164911], [-7.243247, -48.149666], [-7.244798, -48.15062], [-7.245374, -48.151436], [-7.244772, -48.151864], [-7.243214, -48.149614], [-7.221209, -48.164911], [-7.213401, -48.169162], [-7.21548, -48.170369]];
 const TRACADO_VOLTA = [[-7.21548, -48.170369], [-7.213401, -48.169162], [-7.212659, -48.169838], [-7.198571, -48.188184], [-7.197786, -48.189778], [-7.197574, -48.191546], [-7.19804, -48.193477], [-7.202135, -48.201101], [-7.202732, -48.203209], [-7.201754, -48.215578], [-7.203626, -48.223875], [-7.208109, -48.234907], [-7.208174, -48.23658], [-7.207592, -48.239863], [-7.207057, -48.241057], [-7.206163, -48.240633], [-7.205925, -48.241098], [-7.228225, -48.251482], [-7.232451, -48.252836], [-7.232299, -48.252231], [-7.229477, -48.251564], [-7.22693, -48.250414]];
@@ -417,6 +417,7 @@ function montarAvisoVendedor(li, p) {
   const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
   avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
   avisos.forEach(([cargo, codigo, pedidos]) => {
+    const notas = pedidos.flatMap(n => (p.notas || {})[n] || []);
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
     const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
@@ -439,6 +440,7 @@ function montarAvisoVendedor(li, p) {
         '*' + titulo + '*\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (notas.length ? (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') + '\n' : '') +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
         'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);

@@ -250,7 +250,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../index.html"><img src="../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>MVX-7A14 - Motorista 783</h1>
-    <div class="sub">Guaraí &middot; Rota de 30/12/2026 &middot; Atualizado em 01/01/2027 08:48</div>
+    <div class="sub">Guaraí &middot; Rota de 30/12/2026 &middot; Atualizado em 01/01/2027 12:33</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -270,7 +270,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "02000318", "pedido": "0023", "cliente": "BAR DO DO", "endereco": "AV PERNAMBUCO 2591 - SETOR UNIVERSITARIO - GUARAI/TO - CEP 77700000", "lat": -8.840321, "lon": -48.503936, "dist_anterior_km": 1.6456, "dist_proxima_km": null, "vendedores": {"201": ["0023"]}, "telefones": ["5563999888177"]}];
+const PARADAS = [{"seq": 1, "codigo": "02000318", "pedido": "0023", "cliente": "BAR DO DO", "endereco": "AV PERNAMBUCO 2591 - SETOR UNIVERSITARIO - GUARAI/TO - CEP 77700000", "lat": -8.840321, "lon": -48.503936, "dist_anterior_km": 1.6456, "dist_proxima_km": null, "vendedores": {"201": ["0023"]}, "notas": {"0023": ["186994"]}, "telefones": ["5563999888177"]}];
 const ORIGEM = {"lat": -8.836716, "lon": -48.513202};
 const TRACADO_IDA = [[-8.836722, -48.513281], [-8.83654, -48.513296], [-8.836519, -48.512382], [-8.837917, -48.512359], [-8.838854, -48.512247], [-8.841605, -48.511699], [-8.841632, -48.511648], [-8.841621, -48.511404], [-8.841507, -48.511169], [-8.841035, -48.511273], [-8.840881, -48.509849], [-8.840027, -48.504014], [-8.840326, -48.503969]];
 const TRACADO_VOLTA = [[-8.840326, -48.503969], [-8.840027, -48.504014], [-8.840881, -48.509849], [-8.841035, -48.511273], [-8.838396, -48.511781], [-8.837366, -48.511837], [-8.83728, -48.511938], [-8.837237, -48.512107], [-8.837263, -48.512311], [-8.837321, -48.512374], [-8.838072, -48.51235], [-8.83808, -48.513173], [-8.836722, -48.513281]];
@@ -417,6 +417,7 @@ function montarAvisoVendedor(li, p) {
   const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
   avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
   avisos.forEach(([cargo, codigo, pedidos]) => {
+    const notas = pedidos.flatMap(n => (p.notas || {})[n] || []);
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
     const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
@@ -439,6 +440,7 @@ function montarAvisoVendedor(li, p) {
         '*' + titulo + '*\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (notas.length ? (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') + '\n' : '') +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
         'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);

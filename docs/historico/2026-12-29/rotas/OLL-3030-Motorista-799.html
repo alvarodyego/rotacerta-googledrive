@@ -250,7 +250,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>OLL-3030 - Motorista 799</h1>
-    <div class="sub">Rota de 29/12/2026 &middot; Atualizado em 01/01/2027 08:47</div>
+    <div class="sub">Rota de 29/12/2026 &middot; Atualizado em 01/01/2027 12:32</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -270,7 +270,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "01180025", "pedido": "0012", "cliente": "BUTIQUIM ADEGA", "endereco": "RUA GONCALVES DIAS - CENTRO - NOVA OLINDA/TO - CEP 77790000", "lat": -7.632463, "lon": -48.422983, "dist_anterior_km": 52.6614, "dist_proxima_km": null, "vendedores": {"101": ["0012"]}, "telefones": ["5563991116755"]}];
+const PARADAS = [{"seq": 1, "codigo": "01180025", "pedido": "0012", "cliente": "BUTIQUIM ADEGA", "endereco": "RUA GONCALVES DIAS - CENTRO - NOVA OLINDA/TO - CEP 77790000", "lat": -7.632463, "lon": -48.422983, "dist_anterior_km": 52.6614, "dist_proxima_km": null, "vendedores": {"101": ["0012"]}, "notas": {"0012": ["296229"]}, "telefones": ["5563991116755"]}];
 const ORIGEM = {"lat": -7.22722092594843, "lon": -48.24978544427654};
 const TRACADO_IDA = [[-7.22693, -48.250414], [-7.220546, -48.247688], [-7.232203, -48.25296], [-7.24812, -48.255362], [-7.275842, -48.267774], [-7.294808, -48.289984], [-7.333003, -48.312614], [-7.385637, -48.35729], [-7.429232, -48.362852], [-7.500624, -48.384525], [-7.55446, -48.419351], [-7.57691, -48.422341], [-7.59336, -48.419923], [-7.60787, -48.426034], [-7.62423, -48.426885], [-7.628972, -48.427098], [-7.628987, -48.424216], [-7.632719, -48.422998]];
 const TRACADO_VOLTA = [[-7.632719, -48.422998], [-7.632609, -48.425292], [-7.625574, -48.426948], [-7.60787, -48.426034], [-7.59336, -48.419923], [-7.57691, -48.422341], [-7.55446, -48.419351], [-7.500624, -48.384525], [-7.429232, -48.362852], [-7.385637, -48.35729], [-7.333003, -48.312614], [-7.294808, -48.289984], [-7.275842, -48.267774], [-7.24812, -48.255362], [-7.22693, -48.250414]];
@@ -417,6 +417,7 @@ function montarAvisoVendedor(li, p) {
   const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
   avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
   avisos.forEach(([cargo, codigo, pedidos]) => {
+    const notas = pedidos.flatMap(n => (p.notas || {})[n] || []);
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
     const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
@@ -439,6 +440,7 @@ function montarAvisoVendedor(li, p) {
         '*' + titulo + '*\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (notas.length ? (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') + '\n' : '') +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
         'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);

@@ -250,7 +250,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>QKA-2010 - Motorista 740</h1>
-    <div class="sub">Araguatins &middot; Rota de 31/12/2026 &middot; Atualizado em 01/01/2027 08:48</div>
+    <div class="sub">Araguatins &middot; Rota de 31/12/2026 &middot; Atualizado em 01/01/2027 12:34</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -270,7 +270,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "00012323", "pedido": "0016", "cliente": "OPEN-DRINKS", "endereco": "AL ALAMEDA 01 - VILA CIDINHA - ARAGUATINS/TO - CEP 77950000", "lat": -5.648184, "lon": -48.105305, "dist_anterior_km": 1.4235, "dist_proxima_km": null, "vendedores": {"316": ["0016"]}, "telefones": ["5563999774449"]}];
+const PARADAS = [{"seq": 1, "codigo": "00012323", "pedido": "0016", "cliente": "OPEN-DRINKS", "endereco": "AL ALAMEDA 01 - VILA CIDINHA - ARAGUATINS/TO - CEP 77950000", "lat": -5.648184, "lon": -48.105305, "dist_anterior_km": 1.4235, "dist_proxima_km": null, "vendedores": {"316": ["0016"]}, "notas": {"0016": ["636334"]}, "telefones": ["5563999774449"]}];
 const ORIGEM = {"lat": -5.6462, "lon": -48.1168};
 const TRACADO_IDA = [[-5.646437, -48.116867], [-5.648664, -48.108271], [-5.64743, -48.10787], [-5.64809, -48.105281]];
 const TRACADO_VOLTA = [[-5.64809, -48.105281], [-5.64743, -48.10787], [-5.648664, -48.108271], [-5.646437, -48.116867]];
@@ -417,6 +417,7 @@ function montarAvisoVendedor(li, p) {
   const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
   avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
   avisos.forEach(([cargo, codigo, pedidos]) => {
+    const notas = pedidos.flatMap(n => (p.notas || {})[n] || []);
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
     const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
@@ -439,6 +440,7 @@ function montarAvisoVendedor(li, p) {
         '*' + titulo + '*\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (notas.length ? (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') + '\n' : '') +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
         'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);

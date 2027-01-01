@@ -250,7 +250,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>OLL-3030 - Motorista 799</h1>
-    <div class="sub">Rota de 29/12/2026 &middot; Atualizado em 01/01/2027 08:47</div>
+    <div class="sub">Rota de 29/12/2026 &middot; Atualizado em 01/01/2027 12:32</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -271,7 +271,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "01001135", "pedido": "0137", "cliente": "CAMPELO 14", "endereco": "RUA 14 DE DEZEMBRO 447 - SETOR DOM ORIONE - ARAGUAINA/TO - CEP 77823310", "lat": -7.179666, "lon": -48.217308, "dist_anterior_km": 7.019699999999999, "dist_proxima_km": 2.5136, "vendedores": {"600": ["0137"]}, "telefones": ["556334138800"]}, {"seq": 2, "codigo": "01001142", "pedido": "0139", "cliente": "CAMPELO CENTRO", "endereco": "RUA DAS MANGUEIRAS 1213 - CENTRO - ARAGUAINA/TO - CEP 77804110", "lat": -7.189941, "lon": -48.208353, "dist_anterior_km": 2.5136, "dist_proxima_km": 2.0219, "vendedores": {"600": ["0139"]}, "telefones": ["556334138800"]}, {"seq": 3, "codigo": "01000865", "pedido": "0138", "cliente": "CAMPELO ATACADO", "endereco": "AV FILADELFIA LT 01 QD206 4044 - JARDIM FILADELFIA - ARAGUAINA/TO - CEP 77823010", "lat": -7.202933, "lon": -48.205806, "dist_anterior_km": 2.0219, "dist_proxima_km": 2.1413, "vendedores": {"600": ["0138"]}, "telefones": ["556334138800"]}, {"seq": 4, "codigo": "01001143", "pedido": "0142", "cliente": "CAMPELO VIA LAGO", "endereco": "AV FILADELFIA 2490 - JARDIM FILADELFIA - ARAGUAINA/TO - CEP 77825040", "lat": -7.203631, "lon": -48.220513, "dist_anterior_km": 2.1413, "dist_proxima_km": null, "vendedores": {"600": ["0142"]}, "telefones": ["556334138835"]}, {"seq": 5, "codigo": "01002853", "pedido": "0135", "cliente": "CAMPELO ARN SUL", "endereco": "AV AMAZONAS 988 - LOTEAMENTO ARAGUAINA - ARAGUAINA/TO - CEP 77826170", "lat": null, "lon": null, "dist_anterior_km": 0.0, "dist_proxima_km": null, "vendedores": {"600": ["0135"]}, "telefones": ["556334138835"]}];
+const PARADAS = [{"seq": 1, "codigo": "01001135", "pedido": "0137", "cliente": "CAMPELO 14", "endereco": "RUA 14 DE DEZEMBRO 447 - SETOR DOM ORIONE - ARAGUAINA/TO - CEP 77823310", "lat": -7.179666, "lon": -48.217308, "dist_anterior_km": 7.019699999999999, "dist_proxima_km": 2.5136, "vendedores": {"600": ["0137"]}, "notas": {"0137": ["296233"]}, "telefones": ["556334138800"]}, {"seq": 2, "codigo": "01001142", "pedido": "0139", "cliente": "CAMPELO CENTRO", "endereco": "RUA DAS MANGUEIRAS 1213 - CENTRO - ARAGUAINA/TO - CEP 77804110", "lat": -7.189941, "lon": -48.208353, "dist_anterior_km": 2.5136, "dist_proxima_km": 2.0219, "vendedores": {"600": ["0139"]}, "notas": {"0139": ["296235"]}, "telefones": ["556334138800"]}, {"seq": 3, "codigo": "01000865", "pedido": "0138", "cliente": "CAMPELO ATACADO", "endereco": "AV FILADELFIA LT 01 QD206 4044 - JARDIM FILADELFIA - ARAGUAINA/TO - CEP 77823010", "lat": -7.202933, "lon": -48.205806, "dist_anterior_km": 2.0219, "dist_proxima_km": 2.1413, "vendedores": {"600": ["0138"]}, "notas": {"0138": ["296234"]}, "telefones": ["556334138800"]}, {"seq": 4, "codigo": "01001143", "pedido": "0142", "cliente": "CAMPELO VIA LAGO", "endereco": "AV FILADELFIA 2490 - JARDIM FILADELFIA - ARAGUAINA/TO - CEP 77825040", "lat": -7.203631, "lon": -48.220513, "dist_anterior_km": 2.1413, "dist_proxima_km": null, "vendedores": {"600": ["0142"]}, "notas": {"0142": ["296236"]}, "telefones": ["556334138835"]}, {"seq": 5, "codigo": "01002853", "pedido": "0135", "cliente": "CAMPELO ARN SUL", "endereco": "AV AMAZONAS 988 - LOTEAMENTO ARAGUAINA - ARAGUAINA/TO - CEP 77826170", "lat": null, "lon": null, "dist_anterior_km": 0.0, "dist_proxima_km": null, "vendedores": {"600": ["0135"]}, "notas": {"0135": ["296232"]}, "telefones": ["556334138835"]}];
 const ORIGEM = {"lat": -7.22722092594843, "lon": -48.24978544427654};
 const TRACADO_IDA = [[-7.22693, -48.250414], [-7.214238, -48.244759], [-7.208713, -48.24213], [-7.208031, -48.241507], [-7.204999, -48.240341], [-7.189829, -48.23306], [-7.17986, -48.223453], [-7.178845, -48.222058], [-7.181429, -48.220786], [-7.179686, -48.217298], [-7.179511, -48.216949], [-7.18102, -48.216215], [-7.182923, -48.220075], [-7.185729, -48.21856], [-7.190196, -48.214206], [-7.191604, -48.209527], [-7.189944, -48.208344], [-7.18934, -48.208149], [-7.189686, -48.206939], [-7.193653, -48.208164], [-7.193924, -48.207244], [-7.197103, -48.208186], [-7.20267, -48.208175], [-7.203012, -48.20581], [-7.202828, -48.205326], [-7.201701, -48.215182], [-7.202837, -48.220956], [-7.203237, -48.220862], [-7.202934, -48.2203], [-7.203808, -48.220197], [-7.203656, -48.220596]];
 const TRACADO_VOLTA = [[-7.203656, -48.220596], [-7.202813, -48.22084], [-7.203626, -48.223875], [-7.208164, -48.235271], [-7.207592, -48.239863], [-7.207057, -48.241057], [-7.206163, -48.240633], [-7.205925, -48.241098], [-7.228225, -48.251482], [-7.232451, -48.252836], [-7.232299, -48.252231], [-7.229477, -48.251564], [-7.22693, -48.250414]];
@@ -418,6 +418,7 @@ function montarAvisoVendedor(li, p) {
   const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
   avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
   avisos.forEach(([cargo, codigo, pedidos]) => {
+    const notas = pedidos.flatMap(n => (p.notas || {})[n] || []);
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
     const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
@@ -440,6 +441,7 @@ function montarAvisoVendedor(li, p) {
         '*' + titulo + '*\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (notas.length ? (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') + '\n' : '') +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
         'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);

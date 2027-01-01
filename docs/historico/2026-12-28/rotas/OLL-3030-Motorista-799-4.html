@@ -250,7 +250,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>OLL-3030 - Motorista 799</h1>
-    <div class="sub">Rota de 28/12/2026 &middot; Atualizado em 01/01/2027 08:46</div>
+    <div class="sub">Rota de 28/12/2026 &middot; Atualizado em 01/01/2027 12:32</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -270,7 +270,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "01000759", "pedido": "0141", "cliente": "DIST BEBIDAS MARRA", "endereco": "AV SANTOS DUMONT 1162 - LOT MANOEL GOMES DA - ARAGUAINA/TO - CEP 77818010", "lat": -7.190972, "lon": -48.226331, "dist_anterior_km": 5.067, "dist_proxima_km": null, "vendedores": {"600": ["0141"]}, "telefones": ["5563984167046"]}];
+const PARADAS = [{"seq": 1, "codigo": "01000759", "pedido": "0141", "cliente": "DIST BEBIDAS MARRA", "endereco": "AV SANTOS DUMONT 1162 - LOT MANOEL GOMES DA - ARAGUAINA/TO - CEP 77818010", "lat": -7.190972, "lon": -48.226331, "dist_anterior_km": 5.067, "dist_proxima_km": null, "vendedores": {"600": ["0141"]}, "notas": {"0141": ["296180"]}, "telefones": ["5563984167046"]}];
 const ORIGEM = {"lat": -7.22722092594843, "lon": -48.24978544427654};
 const TRACADO_IDA = [[-7.22693, -48.250414], [-7.214238, -48.244759], [-7.193476, -48.234603], [-7.190941, -48.22634]];
 const TRACADO_VOLTA = [[-7.190941, -48.22634], [-7.190654, -48.225211], [-7.193146, -48.234182], [-7.19281, -48.23501], [-7.199315, -48.23777], [-7.228225, -48.251482], [-7.232451, -48.252836], [-7.232299, -48.252231], [-7.229477, -48.251564], [-7.22693, -48.250414]];
@@ -417,6 +417,7 @@ function montarAvisoVendedor(li, p) {
   const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
   avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
   avisos.forEach(([cargo, codigo, pedidos]) => {
+    const notas = pedidos.flatMap(n => (p.notas || {})[n] || []);
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
     const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
@@ -439,6 +440,7 @@ function montarAvisoVendedor(li, p) {
         '*' + titulo + '*\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (notas.length ? (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') + '\n' : '') +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
         'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);

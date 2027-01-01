@@ -250,7 +250,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>RAS-6161 - Motorista 786</h1>
-    <div class="sub">Guaraí &middot; Rota de 29/12/2026 &middot; Atualizado em 01/01/2027 08:48</div>
+    <div class="sub">Guaraí &middot; Rota de 29/12/2026 &middot; Atualizado em 01/01/2027 12:33</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -270,7 +270,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "02050079", "pedido": "0040", "cliente": "DISTRIB DO CABECA", "endereco": "AV LONGUINHO VIEIRA JUNIOR SN SN - CENTRO - COLMEIA/TO - CEP 77725000", "lat": -8.737625, "lon": -48.749016, "dist_anterior_km": 33.5358, "dist_proxima_km": null, "vendedores": {"201": ["0040"]}, "telefones": ["5563984865920"]}];
+const PARADAS = [{"seq": 1, "codigo": "02050079", "pedido": "0040", "cliente": "DISTRIB DO CABECA", "endereco": "AV LONGUINHO VIEIRA JUNIOR SN SN - CENTRO - COLMEIA/TO - CEP 77725000", "lat": -8.737625, "lon": -48.749016, "dist_anterior_km": 33.5358, "dist_proxima_km": null, "vendedores": {"201": ["0040"]}, "notas": {"0040": ["186781"]}, "telefones": ["5563984865920"]}];
 const ORIGEM = {"lat": -8.836716, "lon": -48.513202};
 const TRACADO_IDA = [[-8.836722, -48.513281], [-8.83808, -48.513173], [-8.837935, -48.5193], [-8.827416, -48.530184], [-8.825742, -48.545299], [-8.823123, -48.554263], [-8.820035, -48.560513], [-8.814373, -48.566795], [-8.811949, -48.576896], [-8.812455, -48.579012], [-8.820595, -48.58847], [-8.818229, -48.604437], [-8.803723, -48.621536], [-8.798746, -48.625036], [-8.794448, -48.633261], [-8.787621, -48.634774], [-8.785876, -48.64277], [-8.777654, -48.658426], [-8.776884, -48.667611], [-8.778676, -48.673842], [-8.77536, -48.68042], [-8.771631, -48.682247], [-8.765542, -48.690862], [-8.769027, -48.697149], [-8.761168, -48.706067], [-8.76292, -48.711228], [-8.763087, -48.717909], [-8.769112, -48.728327], [-8.765565, -48.73331], [-8.765504, -48.742926], [-8.763621, -48.744536], [-8.754389, -48.744447], [-8.737647, -48.748911]];
 const TRACADO_VOLTA = [[-8.737647, -48.748911], [-8.754389, -48.744447], [-8.763621, -48.744536], [-8.765504, -48.742926], [-8.765565, -48.73331], [-8.769112, -48.728327], [-8.763087, -48.717909], [-8.76292, -48.711228], [-8.761168, -48.706067], [-8.769027, -48.697149], [-8.765542, -48.690862], [-8.771631, -48.682247], [-8.77536, -48.68042], [-8.778676, -48.673842], [-8.776884, -48.667611], [-8.777654, -48.658426], [-8.785876, -48.64277], [-8.787621, -48.634774], [-8.794448, -48.633261], [-8.798746, -48.625036], [-8.803723, -48.621536], [-8.818229, -48.604437], [-8.820595, -48.58847], [-8.812455, -48.579012], [-8.811949, -48.576896], [-8.814373, -48.566795], [-8.820035, -48.560513], [-8.823123, -48.554263], [-8.825742, -48.545299], [-8.827416, -48.530184], [-8.837935, -48.5193], [-8.838171, -48.513166], [-8.836722, -48.513281]];
@@ -417,6 +417,7 @@ function montarAvisoVendedor(li, p) {
   const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
   avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
   avisos.forEach(([cargo, codigo, pedidos]) => {
+    const notas = pedidos.flatMap(n => (p.notas || {})[n] || []);
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
     const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
@@ -439,6 +440,7 @@ function montarAvisoVendedor(li, p) {
         '*' + titulo + '*\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (notas.length ? (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') + '\n' : '') +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
         'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);

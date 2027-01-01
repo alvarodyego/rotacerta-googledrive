@@ -250,7 +250,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>QKA-2010 - Motorista 700</h1>
-    <div class="sub">Araguatins &middot; Rota de 30/12/2026 &middot; Atualizado em 01/01/2027 08:48</div>
+    <div class="sub">Araguatins &middot; Rota de 30/12/2026 &middot; Atualizado em 01/01/2027 12:34</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -270,7 +270,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"chave": "20261230004-00012849", "seq": 1, "codigo": "00012849", "pedido": "0088", "cliente": "COMERCIAL LOPES", "endereco": "RU1 MONTANO DIAS - CENTRO - ARAGUATINS/TO - CEP 77950000", "lat": -5.64732, "lon": -48.126141, "dist_anterior_km": 1.2404000000000002, "dist_proxima_km": 0.7265, "vendedores": {"316": ["0088"]}, "telefones": ["5563992037927"]}, {"seq": 2, "codigo": "00012629", "pedido": "0049", "cliente": "BAR DO BAIANO     03", "endereco": "RU1 QUINTINO BOCAIUVA - CENTRO - ARAGUATINS/TO - CEP 77950000", "lat": -5.64738, "lon": -48.131436, "dist_anterior_km": 0.7265, "dist_proxima_km": 0.30639999999999995, "vendedores": {"316": ["0049"]}, "telefones": ["5563991314237"]}, {"seq": 3, "codigo": "00010375", "pedido": "0065", "cliente": "HOT LINE", "endereco": "RUA SIQUEIRA CAMPOS BEIRA RIO - BEIRA RIO - ARAGUATINS/TO - CEP 77950000", "lat": -5.649894, "lon": -48.131581, "dist_anterior_km": 0.30639999999999995, "dist_proxima_km": 0.29569999999999996, "vendedores": {"316": ["0065"]}, "telefones": ["5563999126588"]}, {"seq": 4, "codigo": "00012557", "pedido": "0082", "cliente": "BAR CHAPEU DE PALHA", "endereco": "RU1 SIQUEIRA CAMPOS 332 - NOVA ARAGUATINS - ARAGUATINS/TO - CEP 77950000", "lat": -5.650647, "lon": -48.129022, "dist_anterior_km": 0.29569999999999996, "dist_proxima_km": 0.0047, "vendedores": {"316": ["0082"]}, "telefones": ["5563992134634"]}, {"seq": 5, "codigo": "00012826", "pedido": "0034", "cliente": "ADEGA DA MARY", "endereco": "RUA VICENTE BERNADINHO 1000 - CENTRO - ARAGUATINS/TO - CEP 77950000", "lat": -5.650725, "lon": -48.129001, "dist_anterior_km": 0.0047, "dist_proxima_km": null, "vendedores": {"316": ["0034"]}, "telefones": ["5563999398312"]}];
+const PARADAS = [{"chave": "20261230004-00012849", "seq": 1, "codigo": "00012849", "pedido": "0088", "cliente": "COMERCIAL LOPES", "endereco": "RU1 MONTANO DIAS - CENTRO - ARAGUATINS/TO - CEP 77950000", "lat": -5.64732, "lon": -48.126141, "dist_anterior_km": 1.2404000000000002, "dist_proxima_km": 0.7265, "vendedores": {"316": ["0088"]}, "notas": {"0088": ["636265"]}, "telefones": ["5563992037927"]}, {"seq": 2, "codigo": "00012629", "pedido": "0049", "cliente": "BAR DO BAIANO     03", "endereco": "RU1 QUINTINO BOCAIUVA - CENTRO - ARAGUATINS/TO - CEP 77950000", "lat": -5.64738, "lon": -48.131436, "dist_anterior_km": 0.7265, "dist_proxima_km": 0.30639999999999995, "vendedores": {"316": ["0049"]}, "notas": {"0049": ["636262"]}, "telefones": ["5563991314237"]}, {"seq": 3, "codigo": "00010375", "pedido": "0065", "cliente": "HOT LINE", "endereco": "RUA SIQUEIRA CAMPOS BEIRA RIO - BEIRA RIO - ARAGUATINS/TO - CEP 77950000", "lat": -5.649894, "lon": -48.131581, "dist_anterior_km": 0.30639999999999995, "dist_proxima_km": 0.29569999999999996, "vendedores": {"316": ["0065"]}, "notas": {"0065": ["636263"]}, "telefones": ["5563999126588"]}, {"seq": 4, "codigo": "00012557", "pedido": "0082", "cliente": "BAR CHAPEU DE PALHA", "endereco": "RU1 SIQUEIRA CAMPOS 332 - NOVA ARAGUATINS - ARAGUATINS/TO - CEP 77950000", "lat": -5.650647, "lon": -48.129022, "dist_anterior_km": 0.29569999999999996, "dist_proxima_km": 0.0047, "vendedores": {"316": ["0082"]}, "notas": {"0082": ["636264"]}, "telefones": ["5563992134634"]}, {"seq": 5, "codigo": "00012826", "pedido": "0034", "cliente": "ADEGA DA MARY", "endereco": "RUA VICENTE BERNADINHO 1000 - CENTRO - ARAGUATINS/TO - CEP 77950000", "lat": -5.650725, "lon": -48.129001, "dist_anterior_km": 0.0047, "dist_proxima_km": null, "vendedores": {"316": ["0034"]}, "notas": {"0034": ["636261"]}, "telefones": ["5563999398312"]}];
 const ORIGEM = {"lat": -5.6462, "lon": -48.1168};
 const TRACADO_IDA = [[-5.646437, -48.116867], [-5.646171, -48.117816], [-5.646333, -48.118004], [-5.647389, -48.118858], [-5.648027, -48.119223], [-5.649071, -48.119616], [-5.647318, -48.12614], [-5.646015, -48.131145], [-5.64734, -48.131557], [-5.649796, -48.131858], [-5.649871, -48.131575], [-5.65054, -48.128991], [-5.650551, -48.12895]];
 const TRACADO_VOLTA = [[-5.650551, -48.12895], [-5.651217, -48.126677], [-5.650119, -48.126302], [-5.65181, -48.120402], [-5.648753, -48.119518], [-5.647389, -48.118858], [-5.646721, -48.118364], [-5.646171, -48.117816], [-5.646437, -48.116867]];
@@ -417,6 +417,7 @@ function montarAvisoVendedor(li, p) {
   const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
   avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
   avisos.forEach(([cargo, codigo, pedidos]) => {
+    const notas = pedidos.flatMap(n => (p.notas || {})[n] || []);
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
     const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
@@ -439,6 +440,7 @@ function montarAvisoVendedor(li, p) {
         '*' + titulo + '*\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (notas.length ? (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') + '\n' : '') +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
         'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);

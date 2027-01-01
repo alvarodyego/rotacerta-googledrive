@@ -250,7 +250,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>OLL-3030 - Motorista 799</h1>
-    <div class="sub">Rota de 28/12/2026 &middot; Atualizado em 01/01/2027 08:46</div>
+    <div class="sub">Rota de 28/12/2026 &middot; Atualizado em 01/01/2027 12:32</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -270,7 +270,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "01002805", "pedido": "0067", "cliente": "WISKYTORIO BAR 2", "endereco": "RUI BELO HORIZONTE QD72 LTD44 - SETOR BELO HORIZONTE - ARAGUAINA/TO - CEP 77500000", "lat": -7.196518, "lon": -48.205233, "dist_anterior_km": 7.296600000000001, "dist_proxima_km": null, "vendedores": {"104": ["0067"]}, "telefones": ["5563992372512"]}];
+const PARADAS = [{"seq": 1, "codigo": "01002805", "pedido": "0067", "cliente": "WISKYTORIO BAR 2", "endereco": "RUI BELO HORIZONTE QD72 LTD44 - SETOR BELO HORIZONTE - ARAGUAINA/TO - CEP 77500000", "lat": -7.196518, "lon": -48.205233, "dist_anterior_km": 7.296600000000001, "dist_proxima_km": null, "vendedores": {"104": ["0067"]}, "notas": {"0067": ["295817"]}, "telefones": ["5563992372512"]}];
 const ORIGEM = {"lat": -7.22722092594843, "lon": -48.24978544427654};
 const TRACADO_IDA = [[-7.22693, -48.250414], [-7.214238, -48.244759], [-7.207152, -48.241101], [-7.20786, -48.239589], [-7.208226, -48.235007], [-7.203712, -48.223746], [-7.201814, -48.215384], [-7.202684, -48.208091], [-7.197105, -48.208078], [-7.197381, -48.205408], [-7.197233, -48.205012], [-7.196544, -48.205297]];
 const TRACADO_VOLTA = [[-7.196544, -48.205297], [-7.195441, -48.205914], [-7.192676, -48.215221], [-7.195252, -48.214869], [-7.19636, -48.215152], [-7.19747, -48.215993], [-7.198546, -48.217759], [-7.201863, -48.221205], [-7.203143, -48.221787], [-7.204045, -48.225145], [-7.208136, -48.235081], [-7.207592, -48.239863], [-7.207057, -48.241057], [-7.206163, -48.240633], [-7.205925, -48.241098], [-7.228225, -48.251482], [-7.232451, -48.252836], [-7.232299, -48.252231], [-7.229477, -48.251564], [-7.22693, -48.250414]];
@@ -417,6 +417,7 @@ function montarAvisoVendedor(li, p) {
   const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
   avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
   avisos.forEach(([cargo, codigo, pedidos]) => {
+    const notas = pedidos.flatMap(n => (p.notas || {})[n] || []);
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
     const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
@@ -439,6 +440,7 @@ function montarAvisoVendedor(li, p) {
         '*' + titulo + '*\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\n' +
+        (notas.length ? (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') + '\n' : '') +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\n' : '') +
         'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);
