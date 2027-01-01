@@ -34,6 +34,16 @@ class TestLinhas(unittest.TestCase):
         self.assertEqual({l["Pedido"][-4:]: l["EmRota"] for l in ec.linhas_do_dia(DIA, cargas, {})},
                          {"0001": "Sim", "0002": "Não", "0003": "Sim", "0004": "Não"})
 
+    def test_lugar_do_cliente_vai_para_o_mapa_e_fica_vazio_sem_coordenada(self):
+        cargas = montar(pedido("0001", "0001-0001"))
+        carga = next(iter(cargas.values()))
+        (linha,) = ec.linhas_do_dia(DIA, cargas, {})
+        e = carga.entregas[0]
+        self.assertEqual((linha["Latitude"], linha["Longitude"]), (e.latitude, e.longitude))
+        carga.sem_coordenada, carga.entregas = carga.entregas, []
+        (linha,) = ec.linhas_do_dia(DIA, cargas, {})
+        self.assertEqual((linha["Latitude"], linha["Longitude"]), ("", ""))
+
     def test_troca_do_painel_vai_para_o_sharepoint(self):
         cargas = montar(pedido("0001", "0001-0001", rom="R3", placa="OLL3030"), pedido("0002", "0001-0002", rom="R4"))
         antes = ec.linhas_do_dia(DIA, cargas, {})
