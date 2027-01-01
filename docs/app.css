@@ -140,6 +140,13 @@ html .linha-parada .ico { color: #8b9891; } html .linha-parada em:not(:empty) + 
 html .parada.aberta .linha-parada .ico { display: block; transform: rotate(-90deg); }
 html .parada .info { display: none; padding: 0 12px 14px; }
 html .parada.aberta .info, html .proxima .parada .info { display: block; }
+/* Parada fechada na lista: nota fiscal, telefone do cliente e avisos ficam a' vista, sem precisar
+   tocar nela (pedido da empresa em 01/01/2027). O resto abre no toque. */
+html ol.paradas .parada:not(.aberta) .info { display: flex; flex-wrap: wrap; gap: 8px 6px; padding: 0 8px 12px; }
+html ol.paradas .parada:not(.aberta) .info > *, html ol.paradas .parada:not(.aberta) .btn-maps, html ol.paradas .parada:not(.aberta) .avisar-vendedor p { display: none; }
+html ol.paradas .parada:not(.aberta) .info > .codigo { display: block; flex: 1 0 100%; box-sizing: border-box; margin: -6px 0 0; padding-left: 50px; }
+html ol.paradas .parada:not(.aberta) .info > .acoes { display: contents; }
+html ol.paradas .parada:not(.aberta):is(.status-entregue, .status-devolucao, .status-fechado) .info > .avisar-vendedor:not(:empty) { display: contents; }
 html .parada .topo, html .parada .info > .cliente, html .parada .meta.dispensavel { display: none; }
 html .parada .endereco { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
 html .parada .codigo, html .parada .meta { margin-top: 4px; font-size: 13px; }
@@ -176,6 +183,8 @@ html .avisar-vendedor:empty { display: none !important; }
 html .avisar-vendedor p { flex: 1 0 100%; margin: 6px 0 -2px; font-size: 13px; color: var(--texto-2); }
 html .btn-whats { flex: 1 1 auto; color: #0b6b4a; font-size: 14px; white-space: normal; text-align: center; line-height: 1.2; }
 html .btn-whats svg { width: 18px; height: 18px; }
+html ol.paradas .parada:not(.aberta) :is(.btn-telefone, .btn-whats) { flex: 1 1 auto; gap: 4px; min-height: 46px; padding: 0 4px; font-size: 12.5px; letter-spacing: -.01em; }
+html ol.paradas .parada:not(.aberta) :is(.btn-telefone .ico, .btn-whats svg) { width: 16px; height: 16px; }
 
 html .resumo { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 14px 0; padding: 14px 0; border: 1px solid var(--borda); border-radius: 14px; }
 html .resumo > div { display: flex; flex-direction: column-reverse; align-items: center; gap: 0; padding: 0; text-align: center; }
