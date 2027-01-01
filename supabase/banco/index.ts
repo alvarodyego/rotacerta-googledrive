@@ -7,7 +7,9 @@
 import postgres from 'npm:postgres@3.4.5';
 import { createRemoteJWKSet, importPKCS8, jwtVerify, SignJWT } from 'npm:jose@5.9.6';
 
-const ORIGEM = 'https://alvarodyego.github.io';
+// Enderecos do site que podem chamar o servico: o novo e o antigo.
+const ORIGENS = ['https://rota.distribuidoraog.com.br', 'https://alvarodyego.github.io'];
+const origemAceita = (req: Request) => ORIGENS.find((o) => o === req.headers.get('origin')) ?? ORIGENS[0];
 const ROBO = 'alvarodyego/rotacerta-googledrive';
 const GITHUB = 'https://token.actions.githubusercontent.com';
 const chavesGithub = createRemoteJWKSet(new URL(GITHUB + '/.well-known/jwks'));
@@ -53,7 +55,7 @@ async function emitir([codigo, perfil]: [string, string]) {
 
 Deno.serve(async (req: Request) => {
   const headers = {
-    'Access-Control-Allow-Origin': ORIGEM, 'Access-Control-Allow-Headers': 'content-type',
+    'Access-Control-Allow-Origin': origemAceita(req), 'Vary': 'Origin', 'Access-Control-Allow-Headers': 'content-type',
     'Access-Control-Allow-Methods': 'POST', 'Access-Control-Max-Age': '86400',
     'Content-Type': 'application/json', 'Cache-Control': 'no-store',
   };
