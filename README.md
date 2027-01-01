@@ -221,7 +221,9 @@ disparado na mão em **Actions** → **Publicar rotas** → **Run workflow**.
 - `registrar_paradas.py` — uma vez por hora, grava em `3674/GERAL/LOCALIZACAO/PARADAS/`
   quanto tempo cada caminhão em rota ficou parado e onde (`PARADAS <mmaaaa>.csv`) e a
   planilha para analisar os motoristas (`RELATORIO MOTORISTAS <mmaaaa>.xlsx`, montada em
-  `relatorio_motoristas.py`). Usa o histórico do rastreador; se ele falhar, as posições de
+  `relatorio_motoristas.py`). O botão **Exportar relatório dos motoristas** (`docs/caminhoes.js`),
+  no painel do controlador e no ADM Geral de Araguaína, só leva ao arquivo: quem entrega é o
+  SharePoint, com a conta da empresa. Usa o histórico do rastreador; se ele falhar, as posições de
   10 em 10 minutos. Os limites (150 m, 3 min no cliente, 10 min fora) ficam no começo do
   arquivo. A pasta é só da gestão: **nunca** publique esses dados no site, no Firestore ou no log.
 - `testar_sharepoint.py` — teste manual de leitura; não publica nada.

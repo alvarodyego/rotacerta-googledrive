@@ -243,6 +243,12 @@ class TestExecucao(unittest.TestCase):
         for esperado in ("Código do cliente", "CLIENTE 1", "RUA UM 10"):
             self.assertIn(esperado, textos)
 
+    def test_mes_novo_ja_tem_planilha_para_o_botao_do_painel(self):
+        self.rodar(datetime(2027, 1, 1, 6, 0, tzinfo=rp.BRASILIA))
+        for mes, vazio in (("122026", False), ("012027", True)):
+            z = zipfile.ZipFile(io.BytesIO(self.arquivos[f"{GERAL}/PARADAS/RELATORIO MOTORISTAS {mes}.xlsx"]))
+            self.assertEqual("Ainda sem paradas" in z.read("xl/sharedStrings.xml").decode(), vazio)
+
     def test_sem_chave_fica_desligado(self):
         with mock.patch.dict(os.environ, {"INFLEET_TOKEN": ""}), mock.patch.object(rp, "obter_token") as t:
             rp.main()
