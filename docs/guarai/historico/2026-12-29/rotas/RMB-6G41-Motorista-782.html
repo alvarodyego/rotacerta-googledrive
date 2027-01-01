@@ -46,7 +46,6 @@ header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
 .filtro-data a { font-size: 0.85rem; font-weight: 600; text-decoration: none; white-space: nowrap; padding: 10px 4px; }
 .atalhos { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: #fff; border-bottom: 1px solid var(--borda); }
 .atalhos a { display: flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid #c3ccc7; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; }
-.link-painel { display: block; max-width: 720px; margin: 0 auto; padding: 12px 16px; font-size: 0.9rem; font-weight: 600; text-align: center; }
 
 @media (max-width: 560px) {
   .filtro-data label, .filtro-motorista label { flex: 1 1 100%; }
@@ -61,6 +60,8 @@ header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
 .legenda-motoristas { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; font-size: 0.8rem; }
 .legenda-item { display: flex; align-items: center; gap: 6px; }
 .legenda-cor { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+.legenda-situacao { width: 18px; height: 18px; color: #fff; font-size: 11px; line-height: 18px; font-weight: 700; text-align: center; }
+.legenda-quebra { flex: 1 1 100%; color: var(--texto-2); }
 
 /* avisos */
 .aviso-linha-reta { background: #fef6dc; color: #6b4e05; font-size: 0.85rem; padding: 10px 16px; }
@@ -226,7 +227,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>RMB-6G41 - Motorista 782</h1>
-    <div class="sub">Guaraí &middot; Rota de 29/12/2026 &middot; Atualizado em 30/12/2026 14:45</div>
+    <div class="sub">Guaraí &middot; Rota de 29/12/2026 &middot; Atualizado em 01/01/2027 06:32</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -242,6 +243,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <footer><div class="marca">Distribuidora OG de Bebidas &middot; Revendedor Autorizado Heineken</div></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../../../../nomes-no-mapa.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
@@ -336,13 +338,13 @@ function salvarStatusRemoto(p, status) {
     ref.delete().catch(err => console.error('Falha ao limpar status remoto:', err));
   }
 }
-function iconeNumerado(numero, cor) {
+function iconeNumerado(numero, cor, borda) {
   cor = cor || '#334155';
   return L.divIcon({
     className: 'icone-parada',
     html: '<div style="background:' + cor + ';color:#fff;border-radius:50%;width:26px;height:26px;' +
           'display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;' +
-          'border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);">' + numero + '</div>',
+          'border:2px solid ' + (borda || '#fff') + ';box-shadow:0 1px 3px rgba(0,0,0,.4);">' + numero + '</div>',
     iconSize: [26, 26],
     iconAnchor: [13, 13]
   });
@@ -357,8 +359,8 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {
     if (btn) btn.classList.add('ativo');
   }
   if (marker) {
-    const cor = status ? CORES_STATUS[status] : (temMensagem ? '#c2410c' : CORES_STATUS['']);
-    marker.setIcon(iconeNumerado(numero, cor));
+    // Aviso pendente e' so' a borda: o vermelho no mapa quer dizer devolucao.
+    marker.setIcon(iconeNumerado(numero, CORES_STATUS[status], !status && temMensagem ? '#f59e0b' : ''));
   }
 }
 
@@ -543,6 +545,9 @@ if (pontos.length > 1) {
 }
 if (pontos.length) {
   mapa.fitBounds(pontos, { padding: [30, 30] });
+}
+if (window.mostrarNomesNoMapa) {
+  mostrarNomesNoMapa(mapa, paradasEfetivas.map(p => ({ marcador: referencias[p.codigo].marker, nome: p.cliente, raio: 13 })));
 }
 // O app.js mostra neste mapa a posicao do motorista andando.
 window.mapaDaRota = { mapa, pontos };
