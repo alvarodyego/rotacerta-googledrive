@@ -604,6 +604,8 @@ window.Acesso = (function () {
 
   function mostrarQuem() {
     mostrarMenu();
+    acharUltima();
+    avisarPendentes();
     const antes = document.querySelector('.acesso-quem');
     if (antes) antes.remove();
     if (ehGestao()) return;  // o menu ja' diz quem entrou e tem o Sair
@@ -637,6 +639,7 @@ window.Acesso = (function () {
     [...data.children].forEach(e => e.classList.add('filtro-antigo'));
     const dia = (aqui.match(/historico\/(\d{4}-\d\d-\d\d)\//) || [])[1] || document.getElementById('seletorData').value;
     const br = d => d.split('-').reverse().join('/');
+    if (naListaDeRotas) return montarBusca(fila, data, dia, br);
     const escolha = el('select', { id: 'seletorDia' }, new Option(br(dia), dia, true, true));
     escolha.autocomplete = 'off';
     data.append(el('label', { htmlFor: 'seletorDia', textContent: 'Data' }), escolha);
@@ -658,7 +661,200 @@ window.Acesso = (function () {
       });
     }).catch(err => console.error('Lista de datas:', err));
   }
-  montarFiltros();
+
+  // ---- dias em que o motorista teve rota, para a busca e para o aviso ----
+  // Os dias das tres revendas, do mais novo ao mais antigo; no mesmo dia, a
+  // desta tela primeiro. 'novo' e' o dia da tela principal, que acompanha a rota nova.
+  let dosDias = null;
+  function diasComRota() {
+    if (!dosDias) {
+      const pastas = [PASTA, ...REVENDAS.map(([p]) => p).filter(p => p !== PASTA)];
+      dosDias = Promise.all(pastas.map(pasta => fetch(RAIZ + pasta + 'historico/manifest.json').then(r => r.ok ? r.json() : [])
+        .catch(err => { if (pasta === PASTA) throw err; return []; })
+        .then(l => l.map(d => d.data).sort().reverse().map((d, i) => ({ dia: d, pasta, novo: !i })))))
+        .then(l => l.flat().sort((a, b) => a.dia < b.dia ? 1 : a.dia > b.dia ? -1 : 0));
+      dosDias.catch(() => { dosDias = null; });
+    }
+    return dosDias;
+  }
+
+  // Codigo do motorista (ou a placa com que entrou), 'livre' na placa sem senha,
+  // ou '' se nao da' para saber. Sem entrada, na rota aberta, vale o motorista dela.
+  function quemDirige() {
+    const eu = login();
+    if (eu) return eu.usuario.perfil === 'motorista' ? eu.usuario.codigo : '';
+    if (soLivres()) return 'livre';
+    /* global motoristaAtual */
+    return !ehGestao() && typeof motoristaAtual !== 'undefined' && motoristaAtual ? 'rota ' + motoristaAtual : '';
+  }
+
+  // Como na lista: vale a troca de motorista e de placa, e a rota excluida nao conta.
+  const vistos = new Map();
+  function minhasRotas(d) {
+    const quem = quemDirige(), chave = quem + ' ' + d.pasta + d.dia;
+    if (!vistos.has(chave)) {
+      const daRota = quem.startsWith('rota ') && quem.slice(5);
+      const minha = quem === 'livre' ? livre : daRota ? texto => (/Motorista (\d+)/.exec(texto) || [])[1] === daRota : doMotorista;
+      vistos.set(chave, rotasDoDia(d, minha));
+      vistos.get(chave).catch(() => vistos.delete(chave));
+    }
+    return vistos.get(chave);
+  }
+  // O banco so' e' ligado no fim da pagina.
+  const paginaPronta = new Promise(ok => document.readyState === 'loading' ? addEventListener('DOMContentLoaded', ok) : ok());
+  async function rotasDoDia(d, minha) {
+    await paginaPronta;
+    const endereco = RAIZ + d.pasta + 'historico/' + d.dia + '/index.html';
+    const r = await fetch(endereco);
+    if (r.status === 404) return [];
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const pagina = new DOMParser().parseFromString(await r.text(), 'text/html');
+    const diaBanco = (pagina.documentElement.innerHTML.match(/where\('data', '==', '([^']+)'\)/) || [])[1];
+    const excluidas = new Set(), trocas = new Map();
+    // Sem resposta do banco, a busca usa a rota como saiu; o aviso nao cobra.
+    let conferida = true;
+    (await doBanco('ajustes_rotas', diaBanco).catch(() => { conferida = false; return []; })).forEach(a => { if (a.excluida) excluidas.add(a.rota_id); else trocas.set(a.rota_id, a); });
+    return [...pagina.querySelectorAll('.lista-rotas li')].flatMap(li => {
+      const troca = trocas.get(li.dataset.rota) || {}, nome = li.querySelector('.quem') || li.querySelector('.nome').firstChild;
+      const placa = troca.veiculo || li.querySelector('.placa').textContent;
+      if (excluidas.has('excluida_' + (li.dataset.exclusao || li.dataset.pagina)) ||
+          !minha(placa + ' - ' + (troca.motorista_numero ? 'Motorista ' + troca.motorista_numero : nome.textContent))) return [];
+      return [{ dia: d.dia, diaBanco, conferida, placa, rota: li.dataset.rota, paradas: (/\d+ paradas?/.exec((li.querySelector('small') || li).textContent) || [''])[0],
+        endereco: new URL(li.querySelector('a').getAttribute('href'), endereco).href }];
+    });
+  }
+  async function doBanco(colecao, diaBanco) {
+    if (!diaBanco || !(window.firebase && firebase.apps.length)) throw new Error('sem banco');
+    const achados = await Promise.race([firebase.firestore().collection(colecao).where('data', '==', diaBanco).get(),
+      new Promise((ok, falha) => setTimeout(() => falha(new Error('demorou')), 6000))]);
+    const l = [];
+    achados.forEach(doc => l.push(doc.data()));
+    return l;
+  }
+
+  // ---- rota de dia anterior que o motorista esqueceu de finalizar ----
+  // Pedido da empresa, 01/01/2027. Conta a partir desta data: as de dezembro
+  // eram teste e nunca foram finalizadas. Depois de 16 dias o banco nao aceita
+  // mais a finalizacao (firestore.rules), entao nao adianta cobrar.
+  const COBRA_DESDE = '2027-01-01', COBRA_DIAS = 15;
+  const diaLocal = menos => { const d = new Date(Date.now() - menos * 864e5); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
+  let cobrancas = 0;
+  async function avisarPendentes() {
+    const naRota = /(^|\/)rotas\//.test(aqui), vez = ++cobrancas;
+    if (!naListaDeRotas && !naRota) return;
+    const tirar = () => { const antes = document.querySelector('.falta-finalizar'); if (antes) antes.remove(); };
+    if (!quemDirige()) return tirar();
+    try {
+      const hoje = diaLocal(0), limite = diaLocal(COBRA_DIAS);
+      const dias = (await diasComRota()).filter(d => d.dia < hoje && d.dia >= COBRA_DESDE && d.dia >= limite);
+      const rotas = (await Promise.all(dias.map(minhasRotas))).flat();
+      if (rotas.some(r => !r.conferida)) throw new Error('sem as trocas do painel');
+      const fins = new Map(await Promise.all([...new Set(rotas.map(r => r.diaBanco))].map(async dia =>
+        [dia, new Set((await doBanco('rotas_finalizadas', dia)).filter(f => !f.reaberta_em && Date.parse(f.marcada_em)).map(f => f.rota))])));
+      const daqui = decodeURIComponent(aqui.replace(/^.*\/rotas\//, 'rotas/'));
+      const diaDaqui = typeof DATA_ISO !== 'undefined' ? DATA_ISO : '';
+      const faltam = rotas.filter(r => !fins.get(r.diaBanco).has(r.rota) &&
+        !(naRota && r.dia === diaDaqui && decodeURIComponent(r.endereco).endsWith(daqui))).sort((a, b) => a.dia < b.dia ? -1 : 1);
+      if (vez !== cobrancas) return;
+      tirar();
+      if (!faltam.length) return;
+      const caixa = el('section', { className: 'falta-finalizar' },
+        el('h2', { textContent: 'Falta finalizar ' + faltam.length + (faltam.length === 1 ? ' rota' : ' rotas') }),
+        ...faltam.map(r => {
+          const a = el('a', { href: r.endereco }, el('b', { textContent: r.dia.split('-').reverse().join('/') }),
+            el('span', { textContent: 'Rota ' + r.placa + (r.paradas ? ', ' + r.paradas : '') }));
+          a.insertAdjacentHTML('beforeend', icone('abrir'));
+          return a;
+        }),
+        el('p', { textContent: 'Toque na rota para abrir e finalizar.' }));
+      caixa.setAttribute('role', 'status');
+      // Na rota, abaixo da proxima parada: nao empurra os botoes de marcar na hora do toque.
+      const abas = naRota && document.querySelector('.abas');
+      if (abas) abas.before(caixa);
+      else if (naRota) document.querySelector('header').after(caixa);
+      else (document.querySelector('.dias-do-mes') || document.querySelector('.filtros')).after(caixa);
+    } catch (err) { console.warn('Rotas sem finalizar:', err.message); }  // sem certeza, nao cobra
+  }
+  addEventListener('pageshow', e => { if (e.persisted) avisarPendentes(); });
+  addEventListener('online', avisarPendentes);
+  // Espera a pagina da rota receber a troca de motorista feita no painel.
+  addEventListener('load', () => setTimeout(avisarPendentes, 1500));
+
+  // Na lista de rotas (pedido da empresa, 01/01/2027): um botao com a ultima
+  // data em que a pessoa teve rota, e o mes, que mostra os dias dela. Quem nao
+  // entrou como motorista ve todos os dias com rota.
+  let acharUltima = () => {};
+  function montarBusca(fila, data, dia, br) {
+    const umDia = /historico\//.test(aqui);
+    const botao = el('button', { type: 'button', id: 'ultimaRota', textContent: '...', disabled: true });
+    const mes = el('select', { id: 'seletorMesRota' }, new Option('Escolher', '', true, true));
+    mes.autocomplete = 'off';
+    const dias = el('div', { className: 'dias-do-mes', hidden: true });
+    dias.setAttribute('role', 'status');
+    data.append(el('label', { htmlFor: 'ultimaRota', textContent: 'Última rota' }), botao);
+    data.before(el('div', { className: 'filtro-mes' }, el('label', { htmlFor: 'seletorMesRota', textContent: 'Mês' }), mes));
+    fila.classList.add('por-mes');
+    fila.after(dias);
+    const titulo = document.querySelector('header h1');
+    if (titulo && dia && !umDia) titulo.textContent = 'Rotas de ' + br(dia);
+
+    const ir = d => RAIZ + d.pasta + (d.novo ? '' : 'historico/' + d.dia + '/') + 'index.html';
+    const teveRota = d => quemDirige() ? minhasRotas(d).then(l => l.length > 0) : Promise.resolve(d.pasta === PASTA);
+
+    let procurado = null;
+    acharUltima = async () => {
+      const quem = quemDirige();
+      if (procurado === quem) return;
+      procurado = quem;
+      mes.value = ''; dias.hidden = true;
+      botao.disabled = true; botao.textContent = 'Procurando';
+      let achou = null, falhou = false;
+      try {
+        // Ate' 60 dias de rota para tras, de cinco em cinco: quase sempre acha no comeco.
+        const lista = (await diasComRota()).slice(0, 60);
+        for (let i = 0; i < lista.length && !achou && procurado === quem; i += 5) {
+          const grupo = lista.slice(i, i + 5);
+          const tem = await Promise.all(grupo.map(teveRota));
+          achou = grupo[tem.indexOf(true)];
+        }
+      } catch (err) { console.error('Ultima rota:', err); falhou = true; }
+      if (procurado !== quem) return;  // entrou outra pessoa enquanto procurava
+      if (falhou) procurado = null;
+      botao.textContent = achou ? br(achou.dia) : falhou ? 'Sem conexão' : 'Nenhuma';
+      botao.disabled = !achou;
+      botao.onclick = () => { location.href = ir(achou); };
+      if (achou && achou.dia === dia && achou.pasta === PASTA) botao.setAttribute('aria-current', 'date'); else botao.removeAttribute('aria-current');
+    };
+    paginaPronta.then(() => acharUltima());
+    addEventListener('online', () => acharUltima());
+
+    const nomeDoMes = m => { const n = new Date(m + '-15T12:00').toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''); return n[0].toUpperCase() + n.slice(1) + '/' + m.slice(0, 4); };
+    diasComRota().then(l => mes.append(...[...new Set(l.map(d => d.dia.slice(0, 7)))].map(m => new Option(nomeDoMes(m), m))))
+      .catch(err => console.error('Lista de datas:', err));
+    mes.addEventListener('change', async () => {
+      const m = mes.value;
+      dias.hidden = !m;
+      if (!m) return;
+      dias.textContent = 'Procurando...';
+      let texto = '', achados = [];
+      try {
+        const lista = (await diasComRota()).filter(d => d.dia.startsWith(m));
+        const tem = await Promise.all(lista.map(teveRota));
+        achados = lista.filter((d, i) => tem[i]);
+        if (!achados.length) texto = 'Nenhuma rota em ' + nomeDoMes(m) + '.';
+      } catch (err) { console.error('Dias do mes:', err); texto = 'Não foi possível buscar as datas. Confira a internet e escolha o mês de novo.'; }
+      if (mes.value !== m) return;
+      if (texto) { dias.textContent = texto; mes.value = ''; return; }
+      dias.replaceChildren(...achados.map(d => {
+        const outra = d.pasta !== PASTA && REVENDAS.find(([p]) => p === d.pasta)[1];
+        const a = el('a', { href: ir(d) }, el('b', { textContent: d.dia.slice(8) }),
+          outra || new Date(d.dia + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''));
+        a.setAttribute('aria-label', br(d.dia) + (outra ? ', ' + outra : ''));
+        if (d.dia === dia && d.pasta === PASTA) a.setAttribute('aria-current', 'date');
+        return a;
+      }));
+    });
+  }
 
   // ---- escolha da revenda, nas listas de rotas e nos paineis ----
   // Leva para a mesma tela e o mesmo dia da outra revenda; se ela nao tem rota
@@ -691,6 +887,7 @@ window.Acesso = (function () {
     });
     data.before(el('div', { className: 'filtro-data acesso-revenda' }, el('label', { htmlFor: 'seletorRevenda', textContent: 'Revenda' }), escolha));
   }
+  montarFiltros();
   mostrarRevendas();
   // Voltar no navegador traz a tela com a escolha que tinha sido feita.
   addEventListener('pageshow', e => { if (e.persisted) mostrarRevendas(); });
