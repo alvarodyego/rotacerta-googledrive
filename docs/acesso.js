@@ -229,7 +229,14 @@ window.Acesso = (function () {
     '.acesso-menu>a{background:#fff;color:#07502f}.acesso-menu>button:disabled{opacity:.5;cursor:default}.acesso-menu details{position:relative;margin-left:auto}.acesso-menu summary{list-style:none}.acesso-menu summary::-webkit-details-marker{display:none}.acesso-menu summary::after{content:"\\25BE";margin-left:6px}' +
     '.acesso-menu details div{position:absolute;right:0;top:50px;width:max-content;max-width:calc(100vw - 24px);padding:6px;border-radius:10px;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.35)}.acesso-menu details a{display:flex;align-items:center;min-height:46px;padding:0 14px;border-radius:6px;color:#17211c;text-decoration:none}.acesso-menu details a[aria-current]{background:#e8f3ed;color:#07502f}' +
     '.acesso-menu details button{width:100%;min-height:46px;margin-top:6px;border:1px solid #0a6b41;border-radius:6px;background:#fff;color:#07502f;font:inherit;cursor:pointer}' +
-    '.acesso-menu :focus-visible{outline:3px solid #7cc4a0;outline-offset:2px}html.instalado .acesso-menu~header{top:60px}.acesso-menu~main .parada{scroll-margin-top:150px}' }));
+    '.acesso-menu :focus-visible{outline:3px solid #7cc4a0;outline-offset:2px}html.instalado .acesso-menu~header{top:60px}.acesso-menu~main .parada{scroll-margin-top:150px}' +
+    '.acesso-menu>.so-marcadas,.acesso-menu>.do-motorista{background:none;color:#fff}.acesso-menu>.so-marcadas[aria-current]{background:#fff;color:#07502f}html.vendo-marcadas .acesso-menu>a:not(.so-marcadas){background:none;color:#fff}html.vendo-marcadas{overflow:hidden}' +
+    // No celular estes botoes ficam na segunda linha da barra.
+    '@media (max-width:700px){.acesso-menu{flex-wrap:wrap}.acesso-menu>.so-marcadas,.acesso-menu>.do-motorista{order:1;flex:1 1 auto;padding:0 6px}html.instalado .acesso-menu~header{top:112px}.acesso-menu~main .parada{scroll-margin-top:202px}}' +
+    '.marcadas{position:fixed;inset:0;z-index:1550;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:16px 14px 40px;background:#f1f4f2;color:#17211c;font:400 1rem/1.45 system-ui,sans-serif}.marcadas>*{max-width:760px;margin-left:auto;margin-right:auto}' +
+    '.marcadas h2{margin-top:0;margin-bottom:2px;font-size:1.25rem}.marcadas h3{margin-top:20px;margin-bottom:8px;font-size:1.05rem}.marcadas h3 small,.marcadas p{font-weight:400;color:#55625b}.marcadas p{margin-top:0;margin-bottom:8px;font-size:.9rem}' +
+    '.marcadas .marcada{display:block;box-sizing:border-box;margin-bottom:8px;padding:12px 14px;border:1px solid #d9e0dc;border-left:5px solid #c81e1e;border-radius:10px;background:#fff;color:inherit;text-decoration:none;overflow-wrap:anywhere}.marcadas.fechado .marcada{border-left-color:#a16207}.marcadas .marcada b,.marcadas .marcada span{display:block}.marcadas .marcada span{margin-top:3px;font-size:.88rem;color:#55625b}.marcadas .marcada .rota{color:#17211c;font-weight:600}' +
+    '.marcadas .fechar-marcadas{display:block;min-height:46px;margin-top:16px;padding:0 18px;border:1px solid #0a6b41;border-radius:8px;background:#fff;color:#07502f;font:600 1rem system-ui,sans-serif;cursor:pointer}' }));
 
   function mostrarMenu() {
     const antes = document.querySelector('.acesso-menu');
@@ -274,9 +281,28 @@ window.Acesso = (function () {
     const todas = link(pasta + 'index.html', 'Todas as rotas', naListaDeRotas);
     todas.addEventListener('click', ev => {
       sessionStorage.setItem(TODAS, 'sim');
-      if (naListaDeRotas) { ev.preventDefault(); mostrarTodas(); scrollTo(0, 0); }
+      if (naListaDeRotas) {
+        ev.preventDefault();
+        if (marcadaNoEndereco()) { history.pushState(null, '', location.pathname); mostrarMarcadas(); }
+        mostrarTodas();
+        scrollTo(0, 0);
+      }
     });
-    const barra = el('nav', { className: 'acesso-menu' }, voltar, todas, menu);
+    // Na tela sem o banco (senhas), abrem na lista de rotas.
+    const semBanco = !(window.firebase && firebase.apps.length);
+    const marcadas = Object.entries(MARCADAS).map(([hash, m]) => {
+      const a = link((semBanco ? pasta + 'index.html' : '') + hash, m.botao);
+      a.className = 'so-marcadas';
+      a.dataset.hash = hash;
+      return a;
+    });
+    // O que o motorista ve: a lista do dia, so' desta revenda. E' so' de ida: a
+    // tela dele nao mostra a barra.
+    const motorista = link(pasta + 'index.html', 'Motorista', naListaDeRotas && !sessionStorage.getItem(TODAS));
+    motorista.className = 'do-motorista';
+    motorista.title = 'Painel do motorista';
+    motorista.addEventListener('click', () => sessionStorage.removeItem(TODAS));
+    const barra = el('nav', { className: 'acesso-menu' }, voltar, todas, ...marcadas, motorista, menu);
     barra.setAttribute('aria-label', 'Menu da gestão');
     barra.dataset.telas = telas.join();
     document.body.prepend(barra);
@@ -284,6 +310,125 @@ window.Acesso = (function () {
     const atalhos = document.querySelector('.atalhos');
     if (atalhos) atalhos.remove();
     if (naListaDeRotas && sessionStorage.getItem(TODAS)) mostrarTodas();
+    if (!semBanco) mostrarMarcadas();
+  }
+
+  // ---- so' as devolucoes, ou so' os "voltar depois", do dia da tela ----
+  // Pedido da empresa (01/01/2027). Junta as tres revendas, como "Todas as
+  // rotas", e acompanha as marcacoes na hora. So' le: nada e' gravado. Fica no
+  // endereco (#devolucoes) para o Voltar fechar e, vindo da rota, reabrir.
+  const MARCADAS = {
+    '#devolucoes': { status: 'devolucao', botao: 'Devoluções', titulo: 'Devoluções', nada: 'Nenhuma devolução marcada.' },
+    '#voltar-depois': { status: 'fechado', botao: 'Voltar depois', titulo: 'Voltar depois / Fechado', nada: 'Nenhum cliente para voltar depois.' },
+  };
+  const marcadaNoEndereco = () => MARCADAS[location.hash];
+  let pararMarcadas = null;
+  addEventListener('hashchange', () => mostrarMarcadas());
+  addEventListener('popstate', () => mostrarMarcadas());
+
+  function mostrarMarcadas() {
+    const qual = ehGestao() ? marcadaNoEndereco() : undefined;
+    const antes = document.querySelector('.marcadas');
+    document.querySelectorAll('.so-marcadas').forEach(a => {
+      if (qual && a.dataset.hash === location.hash) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (antes && qual && antes.dataset.status === qual.status) return;
+    if (antes) { pararMarcadas(); antes.remove(); }
+    document.documentElement.classList.toggle('vendo-marcadas', !!qual);
+    if (!qual) return;
+
+    const dia = (aqui.match(/historico\/(\d{4}-\d\d-\d\d)\//) || [])[1] ||
+      (typeof DATA_ISO === 'string' ? DATA_ISO : document.getElementById('seletorData').value);
+    const fechar = el('button', { type: 'button', className: 'fechar-marcadas', textContent: 'Fechar' });
+    fechar.addEventListener('click', () => { history.pushState(null, '', location.pathname + location.search); mostrarMarcadas(); });
+    const tela = el('section', { className: 'marcadas ' + qual.status, tabIndex: -1 },
+      el('h2', { textContent: qual.titulo }),
+      el('p', { textContent: 'Rotas de ' + dia.split('-').reverse().join('/') + ', nas três revendas. Toque no cliente para abrir a rota.' }));
+    tela.dataset.status = qual.status;
+    tela.setAttribute('aria-label', qual.titulo);
+    tela.style.top = document.querySelector('.acesso-menu').offsetHeight + 'px';
+    const paradas = [];
+    pararMarcadas = () => paradas.splice(0).forEach(parar => parar());
+    REVENDAS.forEach(([pasta, nome]) => {
+      const conta = el('small'), lista = el('div', {}, el('p', { textContent: 'Carregando...' }));
+      tela.append(el('h3', {}, nome + ' ', conta), lista);
+      acompanharMarcadas(pasta, dia, qual, conta, lista, paradas, () => tela.isConnected).catch(err => {
+        console.error(err);
+        lista.replaceChildren(el('p', { textContent: 'Não foi possível carregar ' + nome + '. Confira a internet e recarregue a página.' }));
+      });
+    });
+    tela.append(fechar);
+    document.body.append(tela);
+    tela.focus();
+  }
+
+  async function acompanharMarcadas(pasta, dia, qual, conta, lista, paradas, naTela) {
+    const base = RAIZ + pasta + 'historico/' + dia + '/';
+    const nenhuma = texto => lista.replaceChildren(el('p', { textContent: texto }));
+    const r = await fetch(base + 'painel.html');
+    if (r.status === 404) return nenhuma('Nenhuma rota nesta data.');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const pagina = await r.text();
+    const rotas = JSON.parse(pagina.match(/const ROTAS = (.*);\n/)[1]);
+    const diaBanco = (pagina.match(/const DIA_BANCO = '([^']+)'/) || [])[1] || dia;
+    if (!naTela()) return;
+
+    // O endereco do cliente so' esta' na pagina da rota.
+    const enderecos = new Map();
+    const enderecosDa = rota => {
+      if (!enderecos.has(rota.pagina)) {
+        enderecos.set(rota.pagina, fetch(base + 'rotas/' + encodeURIComponent(rota.pagina) + '.html').then(x => x.text())
+          .then(x => new Map(JSON.parse(x.match(/const PARADAS = (.*);\n/)[1]).map(p => [p.codigo, p.endereco])))
+          .catch(err => { console.error('Enderecos de ' + rota.pagina + ':', err); return new Map(); }));
+      }
+      return enderecos.get(rota.pagina);
+    };
+
+    let marcas = null, ajustes = null;
+    const desenhar = () => {
+      if (!marcas || !ajustes) return;
+      const achadas = [], codigos = new Set();
+      rotas.forEach(rota => {
+        rota.paradas.forEach(p => codigos.add(p.codigo).add(rota.id + '-' + p.codigo));
+        // Lista de dia antigo: a exclusao ainda e' pela pagina.
+        if (ajustes.has('excluida_' + (rota.exclusao || rota.pagina))) return;
+        const troca = ajustes.get(rota.id) || {};
+        rota.paradas.forEach(p => {
+          // Cliente em duas cargas do dia e' marcado como romaneio-cliente.
+          const m = marcas.get(rota.id + '-' + p.codigo) || marcas.get(p.codigo);
+          if (!m || m.status !== qual.status || (troca.removidos || []).includes(p.codigo)) return;
+          const motorista = troca.motorista_numero || rota.motorista_numero;
+          achadas.push({ m, p, rota, quem: (troca.veiculo || rota.veiculo || 'Sem placa') + ' · ' + (motorista ? 'Motorista ' + motorista : 'Sem motorista definido') });
+        });
+      });
+      // Marcacao de cliente que saiu das rotas depois de marcado: nao some calada.
+      marcas.forEach((m, codigo) => {
+        if (m.status === qual.status && !codigos.has(codigo)) achadas.push({ m, p: { codigo, cliente: m.cliente || 'Cliente' }, quem: m.rotulo || '' });
+      });
+      const hora = a => a.m.atualizado_em && a.m.atualizado_em.toDate ? a.m.atualizado_em.toDate() : null;
+      achadas.sort((a, b) => (hora(b) || Infinity) - (hora(a) || Infinity));
+      conta.textContent = '(' + achadas.length + ')';
+      if (!achadas.length) return nenhuma(qual.nada);
+      lista.replaceChildren(...achadas.map(a => {
+        const quando = hora(a), onde = el('span');
+        const item = el(a.rota ? 'a' : 'div', { className: 'marcada' }, el('b', { textContent: a.p.codigo + ' - ' + a.p.cliente }), onde,
+          el('span', { className: 'rota', textContent: a.quem }),
+          el('span', { textContent: (a.rota ? (/^RT/.test(a.rota.id) ? 'Rota ' : 'Romaneio ') + a.rota.id : 'Fora das rotas publicadas') + ' · ' +
+            (quando ? 'Marcado em ' + quando.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ' às') : 'Marcado agora') }));
+        if (a.rota) {
+          item.href = base + 'rotas/' + encodeURIComponent(a.rota.pagina) + '.html#cliente=' + encodeURIComponent(a.p.codigo);
+          enderecosDa(a.rota).then(e => { onde.textContent = e.get(a.p.codigo) || 'Endereço não informado'; });
+        }
+        return item;
+      }));
+    };
+    const banco = firebase.firestore();
+    const ouvir = (colecao, aoChegar) => paradas.push(banco.collection(colecao).where('data', '==', diaBanco).onSnapshot(achados => {
+      aoChegar(achados);
+      desenhar();
+    }, err => { console.error(colecao + ':', err); nenhuma('Não foi possível ler as marcações. Confira a internet e recarregue a página.'); }));
+    ouvir('status_entregas', achados => { marcas = new Map(); achados.forEach(doc => marcas.set(doc.data().codigo, doc.data())); });
+    ouvir('ajustes_rotas', achados => { ajustes = new Map(); achados.forEach(doc => ajustes.set(doc.data().rota_id, doc.data())); });
   }
 
   // Na lista de rotas, junta as das outras revendas, do mesmo dia. Elas ficam
@@ -293,6 +438,8 @@ window.Acesso = (function () {
   function mostrarTodas() {
     const seletor = document.getElementById('seletorRevenda');
     if (seletor) seletor.value = 'todas';
+    const doMotorista = document.querySelector('.do-motorista');
+    if (doMotorista) doMotorista.removeAttribute('aria-current');
     if (todasNaTela) return;
     todasNaTela = true;
     const lista = document.querySelector('.lista-rotas');
