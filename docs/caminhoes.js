@@ -4,7 +4,7 @@
 // SharePoint, que so' a gestao abre, e fica guardada aqui.
 // Este site e' aberto: a chave e as posicoes NUNCA podem ir para o repositorio
 // nem para o Firestore. Sem a chave, a ponte (Supabase) nao responde.
-(function () {
+(async function () {
   if (/\/vendas(\.html)?$/.test(location.pathname)) return;
   // Em aparelho ja' liberado, quem entrou como motorista ou supervisor tambem nao ve.
   try {
@@ -35,11 +35,18 @@
   const frota = noPainel && /\/painel(\.html)?$/.test(location.pathname);
 
   // A posicao e' a de agora: nao faz sentido em cima de uma rota antiga.
-  // Vale a rota do ultimo dia util: a carga de um dia e' entregue no seguinte.
+  // Vale a do ultimo dia que teve rota, porque a carga de um dia e' entregue no
+  // proximo dia de trabalho. Com feriado, a lista de datas do site e' que sabe.
   const iso = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   const anterior = new Date();
   do anterior.setDate(anterior.getDate() - 1); while (anterior.getDay() === 0);
-  if (location.pathname.includes('/historico/') && DATA_ISO < iso(anterior)) return;
+  if (location.pathname.includes('/historico/') && DATA_ISO < iso(anterior)) {
+    const raiz = location.pathname.split('/historico/')[0];
+    const ultima = await fetch(raiz + '/historico/manifest.json', { cache: 'no-cache' }).then(r => r.json())
+      .then(dias => dias.map(d => d.data).filter(d => d < iso(new Date())).sort().pop())
+      .catch(() => '');
+    if (DATA_ISO !== ultima) return;
+  }
 
   const estilo = document.createElement('style');
   estilo.textContent = '.ao-vivo{max-width:720px;margin:0 auto;padding:10px 12px 0;font-size:.9rem}.ao-vivo p{margin:0 0 6px;color:#55625b;font-size:.85rem}' +
@@ -114,7 +121,7 @@
   // Diz por escrito onde o caminhao esta', comparado com as paradas da rota.
   function situacao(v, paradas) {
     const aqui = L.latLng(v.lat, v.lon);
-    const perto = paradas.map(p => ({ p, m: aqui.distanceTo([p.lat, p.lon]) })).sort((a, b) => a.m - b.m);
+    const perto = paradas.filter(p => p.lat !== null).map(p => ({ p, m: aqui.distanceTo([p.lat, p.lon]) })).sort((a, b) => a.m - b.m);
     const mais = perto[0];
     const semSinal = Math.round((Date.now() - Date.parse(v.em)) / 60000);
     const vale = semSinal <= SEM_SINAL_MIN;
