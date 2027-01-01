@@ -287,7 +287,10 @@ todos, aparecem os que cabem, e os outros surgem ao aproximar.
 O painel do controlador e a rota aberta mostram o caminhão pelo rastreador, a
 cada 20 segundos, e dizem se ele está no cliente (até 150 m da coordenada do
 cadastro) e há quanto tempo está parado (`docs/caminhoes.js`). O painel do
-controlador mostra também os veículos fora das rotas dele, em uma lista à parte. Só funciona no
+controlador mostra também os veículos fora das rotas dele, em uma lista à parte.
+O botão **Ver todos os caminhões**, no painel do controlador e no Painel ADM
+Geral, mostra a frota toda no mapa, com ou sem rota; no ADM Geral nada aparece
+antes do toque, e em dia antigo ele leva para a tela de hoje. Só funciona no
 aparelho **liberado**: a chave vem do botão "Ver com a rota dos pedidos", na aba
 Caminhões do SharePoint, que vendedor e supervisor de vendas não abrem (o painel
 do supervisor também não mostra), e fica só naquele aparelho. A
