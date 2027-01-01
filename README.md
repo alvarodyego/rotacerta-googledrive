@@ -75,6 +75,11 @@ gestor das senhas abre.
 - Gestor sem senha: criar um convite em `acesso.convites` (resumo SHA-256 de 64
   letras hexadecimais, com validade) e abrir `senhas.html#ativar=<convite>`.
 
+Ao lado ficam **Devoluções** e **Voltar depois**: o que o motorista marcou nas
+rotas do dia da tela, nas três revendas, com hora, placa, motorista e romaneio
+(só leitura; rota excluída não conta). **Motorista** abre a lista como o
+motorista vê, só da revenda da tela.
+
 - A última localização de cada motorista fica na tabela `acesso.localizacao`: só
   lê quem entrou como controlador, supervisor de vendas ou ADM Geral.
 
