@@ -89,8 +89,14 @@ window.Acesso = (function () {
   }
 
   async function sair() {
+    const eraMotorista = !!login() && login().usuario.perfil === 'motorista';
     await encerrar();
-    location.reload();
+    sessionStorage.removeItem('so_placa_livre');
+    if (!eraMotorista) return location.reload();
+    // Quem saiu cai na entrada, nunca na lista de todos, mesmo com a exigencia
+    // de senha desligada. Fica gravado no aparelho, para valer tambem depois.
+    gravar('acesso_saiu', true);
+    location.href = RAIZ + PASTA + 'index.html';
   }
 
   // Encerra o acesso atual e ja' pede o do proximo, que cai na tela dele.
@@ -215,8 +221,8 @@ window.Acesso = (function () {
   function pedirLogin(qual, pronto, texto, outro) {
     mostrar({
       titulo: TITULO[qual], outro,
-      texto: texto || (qual === 'motorista' ? 'Entre com o seu código ou com a placa do caminhão.' : 'Digite o seu código e a sua senha.'),
-      campos: [{ nome: 'codigo', rotulo: qual === 'motorista' ? 'Código ou placa' : 'Código' },
+      texto: texto || (qual === 'motorista' ? 'Entre com o seu código de motorista e a sua senha.' : 'Digite o seu código e a sua senha.'),
+      campos: [{ nome: 'codigo', rotulo: qual === 'motorista' ? 'Código do motorista' : 'Código' },
         { nome: 'senha', rotulo: 'Senha', senha: true }],
       enviar: async v => {
         const r = await pedir({ acao: 'entrar', codigo: v.codigo, senha: v.senha });
@@ -1004,7 +1010,7 @@ window.Acesso = (function () {
   // As rotas desta placa abrem sem senha (pedido da empresa, 31/12/2026).
   const PLACA_LIVRE = 'OLL-3030';
   const livre = texto => texto.trim().startsWith(PLACA_LIVRE);
-  const exigida = () => { const c = ler('acesso_config'); return !!c && c.motorista; };
+  const exigida = () => { const c = ler('acesso_config'); return (!!c && c.motorista) || (!login() && ler('acesso_saiu') === true); };
   // Sem entrada, na lista: so' as rotas da placa livre, ate' fechar a aba.
   const soLivres = () => exigida() && !login() && sessionStorage.getItem('so_placa_livre') === 'sim';
   // texto: 'TVA-5A26 - Motorista 729', como no titulo da rota.
@@ -1058,7 +1064,7 @@ window.Acesso = (function () {
           ? 'Se trocou de caminhão, entre com a placa dele.'
           : 'Se trocou de caminhão, peça ao controlador para mudar a rota para o seu código.'),
         enviar: async () => { location.href = RAIZ + PASTA + 'index.html'; },
-        outro: { texto: 'Entrar com outro código ou placa', acao: sair } });
+        outro: { texto: 'Entrar com outro código', acao: sair } });
       telaDeOutro = true;
     }
   }
