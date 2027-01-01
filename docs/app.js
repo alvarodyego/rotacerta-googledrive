@@ -53,13 +53,11 @@
 
   if (instalado) document.documentElement.classList.add('instalado');
 
+  // As rotas da lista ja' ficam no celular, para abrirem sem sinal (porta.js).
+  if (naTelaInicial && lista && window.Porta) Porta.adiantar([...lista.querySelectorAll('a')].map(a => a.href));
+
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register(RAIZ + 'sw.js').catch(err => console.error('Sem modo offline:', err));
-    if (naTelaInicial && lista) {
-      navigator.serviceWorker.ready.then(reg => reg.active.postMessage({
-        rotas: [...lista.querySelectorAll('a')].map(a => a.href)
-      }));
-    }
   }
 
   // ---- aviso de rota nova ou de falta de internet ----
@@ -130,7 +128,6 @@
         ': pode terminar. Toque para continuar nela.', 'nova', irParaODia);
       return;
     }
-    try { await (await caches.open('paginas')).put(location.pathname, resposta); } catch (err) { /* sem copia */ }
     // Na lista troca direto; na rota espera o toque, para nao pular a tela
     // enquanto o motorista marca uma entrega.
     if (lista) location.reload();

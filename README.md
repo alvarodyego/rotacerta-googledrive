@@ -8,7 +8,7 @@ e publicadas no GitHub Pages. Roda inteiro na nuvem, sem computador ligado.
 ```
 Despertador (despertador.yml, a cada 10 min, das 5h a meia-noite)
    -> aciona publicar.yml, que roda, nesta ordem:
-      1. publicar_pedidos.py      Pedidos + Clientes -> docs/ (rotas e paineis)
+      1. publicar_pedidos.py      Pedidos + Clientes -> servico das rotas (enviar_rotas.py)
       2. enviar_confirmacoes.py   marcacoes dos motoristas -> SharePoint
       3. receber_fotos.py         fotos do local -> SharePoint
       4. avisar_vendedores.py     WhatsApp automatico (desligado)
@@ -20,6 +20,28 @@ antiga, ficou so' de reserva: as secoes abaixo sobre ele valem para esse caso.
 Quando o dia vem em mais de um arquivo (`rastro_rotas_...` e
 `rastro_rotas2_...`), as rotas são somadas. Se a mesma parte for enviada de
 novo, vale a mais recente.
+
+## As rotas só saem depois do login
+
+O site e este repositório são públicos, então **nenhuma página de rota fica
+neles**. Desde 01/01/2027 funciona assim, nas três revendas:
+
+- O robô monta as páginas em `paginas/` (fora do git) e `enviar_rotas.py` as
+  entrega à função `rotas` do Supabase (`supabase/rotas/`, tabela
+  `acesso.paginas`). Em `docs/` só muda a lista dos dias (`manifest.json`).
+- `docs/index.html`, `painel.html`, `404.html` etc. são **todos a mesma casca**.
+  Ela carrega `docs/porta.js`, que pede a entrada, busca a página do endereço
+  aberto e a escreve na tela. Mudou a casca, copie para todas
+  (`test_enviar_rotas.py` confere).
+- O motorista recebe só a própria rota, já com a troca feita no painel. O 799
+  recebe todas as da OLL-3030. Supervisor de vendas: só o painel dele.
+- A página fica guardada no aparelho para abrir sem internet, e é apagada quando
+  a pessoa sai ou o acesso é bloqueado.
+- **Emergência:** desligar a exigência de senha dos motoristas em `senhas.html`
+  faz o serviço entregar as telas do motorista sem login.
+- As páginas de antes dessa data continuam no histórico do git.
+- As marcações (Firestore) seguem com leitura aberta: código, nome do cliente e
+  situação. Os painéis do SharePoint dependem disso.
 
 ## Revendas
 
@@ -98,8 +120,7 @@ motorista vê, só da revenda da tela.
 - Robô: entra com a identidade do GitHub (sem senha guardada) para apagar as
   fotos já gravadas no SharePoint.
 
-**Limite:** o site e este repositório são abertos, então as rotas seguem
-visíveis; e, enquanto o motorista entrar sem senha, quem tem o link consegue
+**Limite:** enquanto o motorista entrar sem senha, quem tem o link consegue
 marcar entrega. **Nunca** guarde senha nem localização no Firestore.
 
 ## Finalizar a rota
@@ -277,7 +298,7 @@ WhatsApp dele com a mensagem pronta; ele só toca em enviar. Não tem custo.
 Os números vêm da lista "Contatos WhatsApp" do SharePoint, pelo código no nome
 do contato ("Vendedor 101", "Supervisor 400"). O robô confere a lista a cada
 execução; para trocar um número, basta mudar lá. Só esses contatos de Araguaína
-vão para o site, onde ficam **abertos**, por decisão da empresa em 29/12/2026.
+vão na página da rota, que só abre depois do login.
 Código sem número na lista: o botão mostra "(escolher contato)".
 
 ## Posição do motorista ao vivo na rota
@@ -360,8 +381,7 @@ Ao lado do nome de cada cliente há um botão para ligar, com os números das
 colunas `Fone(1)` (CB) e `Fone(2)` (CC) da base de clientes. Número incompleto
 ou sem DDD não aparece.
 
-Os telefones dos clientes ficam **abertos** no site, que é público, por decisão
-da empresa em 29/12/2026.
+Os telefones vão na página da rota, que só abre depois do login.
 
 ## Aviso automático ao vendedor pelo WhatsApp (desligado até ter a conta da Meta)
 
