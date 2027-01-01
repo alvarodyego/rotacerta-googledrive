@@ -10,8 +10,7 @@ daqui: so' a porcentagem e a quantidade de pedidos vao para a funcao "indices" (
 motorista apenas a dele. O site e o repositorio sao publicos e nao recebem nada.
 
 Conta as cargas que viram rota (mesmas placas de separar_ignoradas), com o
-motorista da troca feita no painel. As trocas vem do controle de
-enviar_confirmacoes.py, que so' acompanha Araguaina. O pedido ainda sem acerto
+motorista da troca feita no painel, nas tres revendas. O pedido ainda sem acerto
 entra no total com retorno zero: o indice sobe ate' o financeiro fechar.
 
 O log e' publico: imprime so' totais.
@@ -25,9 +24,9 @@ import re
 import sys
 import urllib.request
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from enviar_confirmacoes import CONTROLE, DIAS_ACERTO
+from enviar_confirmacoes import DIAS_ACERTO
 from pedidos_parser import (
     OCORRENCIA_VENDA, PLACAS_IGNORADAS, PLACAS_SO_VENDA, PedidosError, _codigo_cliente, _ler_csv, _placa, _quantidade,
 )
@@ -37,7 +36,7 @@ from sharepoint_client import (
     ArquivoNaoEncontrado, SharePointError, _abrir, baixar, consultar, gravar_na_biblioteca, identidade_do_github,
     ler_da_biblioteca, obter_token,
 )
-from trocas_de_rota import saiu_da_rota
+from trocas_de_rota import ler_trocas, saiu_da_rota
 
 COLUNAS = ("Pedido", "Romaneio", "Cliente", "Placa", "Mot", "Dt.Pedido", "Ocorr", "Vlr Total", "Vlr Retorno")
 SERVICO = "https://nehrokxgytzigccwmtru.supabase.co/functions/v1/indices"
@@ -113,7 +112,8 @@ def main() -> None:
 
     try:
         token = obter_token()
-        trocas = ler(CONTROLE).get("trocas", {})
+        desde = (hoje - timedelta(days=DIAS_ACERTO)).replace(day=1)
+        trocas = {r.codigo: ler_trocas(desde, r) for r in (ARAGUAINA, *OUTRAS)}
         versoes, da_revenda = {}, {}
         for revenda in (ARAGUAINA, *OUTRAS):
             for caminho in arquivos_de_pedidos(hoje, DIAS_ACERTO, revenda.codigo):
@@ -129,7 +129,7 @@ def main() -> None:
         somas: Somas = {}
         for caminho in versoes:
             revenda = da_revenda[caminho]
-            somar(baixar(token, caminho)[0].decode("latin-1"), revenda, trocas if revenda == ARAGUAINA.codigo else {}, somas)
+            somar(baixar(token, caminho)[0].decode("latin-1"), revenda, trocas[revenda], somas)
         indices = resultados(somas)
         enviar(indices)
         # Por ultimo: se o envio falhar, a proxima execucao tenta de novo.
