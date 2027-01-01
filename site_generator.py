@@ -20,6 +20,7 @@ import html
 import json
 import os
 import re
+from collections import Counter
 from datetime import date, datetime
 
 from revendas import ARAGUAINA, Revenda
@@ -91,7 +92,14 @@ header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
 /* mapas */
 #mapa { width: 100%; height: 48vh; min-height: 320px; background: #e6ebe8; }
 .mapa-geral-details { background: #fff; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); }
-.mapa-geral-details summary { padding: 13px 16px; font-size: 0.9rem; font-weight: 600; color: var(--verde); cursor: pointer; }
+.mapa-geral-details { padding: 12px 14px; }
+.mapa-geral-details summary, .gaveta > summary { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; max-width: 420px; margin: 0 auto; padding: 10px 16px; border: 1px solid var(--verde); border-radius: 10px; background: var(--verde); color: #fff; font-size: 0.95rem; font-weight: 600; text-align: center; cursor: pointer; list-style: none; -webkit-user-select: none; user-select: none; }
+.mapa-geral-details summary::-webkit-details-marker, .gaveta > summary::-webkit-details-marker { display: none; }
+.mapa-geral-details summary:focus-visible, .gaveta > summary:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+.mapa-geral-details summary svg { flex: none; }
+.mapa-geral-details[open] summary { margin-bottom: 12px; background: #fff; color: var(--verde); }
+details > summary .ao-fechar, details[open] > summary .ao-abrir { display: none; }
+details[open] > summary .ao-fechar { display: inline; }
 .mapa-geral { width: 100%; height: 60vh; min-height: 400px; }
 .legenda-motoristas { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; font-size: 0.8rem; }
 .legenda-item { display: flex; align-items: center; gap: 6px; }
@@ -228,6 +236,11 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 .admin-linha input, .ajuste-campo select, .ajuste-campo input[type=text] { min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; }
 .admin-linha button, .admin-topo button, .exclusao-linha button, .ajuste-botoes button { min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--verde); background: var(--verde); color: #fff; font-size: 0.9rem; font-weight: 600; }
 .exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir, .ajuste-botoes button.btn-limpar { background: #fff; border-color: var(--devolucao); color: var(--devolucao); }
+.gaveta { margin: 8px 0 28px; }
+.gaveta > summary { margin: 0; background: #fff; border-color: #c3ccc7; color: var(--texto-2); }
+.gaveta[open] > summary { margin-bottom: 14px; }
+.gaveta .gaveta { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--borda); }
+.gaveta-aviso:not(:empty) { padding: 2px 8px; border-radius: 6px; background: var(--devolucao); color: #fff; font-size: 0.72rem; white-space: nowrap; }
 .admin-topo { display: flex; gap: 8px; padding: 4px 0; flex-wrap: wrap; }
 .admin-topo button:disabled { opacity: 0.4; cursor: default; }
 .exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -293,10 +306,10 @@ def _site_rel(raiz_rel: str, revenda: Revenda) -> str:
     return raiz_rel + ("../" if revenda.pasta else "")
 
 
-def _item_lista(slug: str, rotulo: str, paradas: int | str, km: str, rota: str = "") -> str:
+def _item_lista(slug: str, rotulo: str, paradas: int | str, km: str, rota: str = "", exclusao: str = "") -> str:
     placa, _, motorista = rotulo.partition(" - ")
     return (
-        f'<li data-pagina="{slug}" data-rota="{html.escape(rota)}"><a href="rotas/{slug}.html"><span class="placa">{placa}</span>'
+        f'<li data-pagina="{slug}" data-rota="{html.escape(rota)}" data-exclusao="{html.escape(exclusao)}"><a href="rotas/{slug}.html"><span class="placa">{placa}</span>'
         f'<span class="nome"><span class="quem">{motorista or placa}</span><small>{paradas} parada{"" if int(paradas) == 1 else "s"} &middot; {km} km</small></span></a></li>'
     )
 
@@ -348,6 +361,7 @@ const ROTULO_ROTA = {rotulo_json};
 const NUMERO_MOTORISTA = {numero_motorista_json};
 const ROTA_ID = {rota_id_json};
 const PAGINA = {pagina_json};
+const EXCLUSAO = {exclusao_json};
 const VEICULO_ORIGINAL = {veiculo_json};
 // Mudam com a troca feita no painel do controlador (aplicarTroca).
 let rotuloAtual = ROTULO_ROTA, motoristaAtual = NUMERO_MOTORISTA, veiculoAtual = VEICULO_ORIGINAL;
@@ -406,27 +420,35 @@ try {{
   console.error('Firebase nao inicializou (marcacao vai funcionar so neste aparelho):', e);
 }}
 
-function chaveStatus(codigo) {{
-  return 'status_' + DIA_BANCO + '_' + codigo;
-}}
+// Cliente em duas cargas do mesmo dia: "chave" e' romaneio-cliente, para uma
+// entrega nao valer pela outra. O que foi marcado antes so' com o codigo do
+// cliente continua valendo ate' a parada ser marcada de novo.
+const CHAVES = new Map(PARADAS.filter(p => p.chave).map(p => [p.codigo, p.chave]));
+const chavesDe = codigo => CHAVES.has(codigo) ? [CHAVES.get(codigo), codigo] : [codigo];
+const chaveLocal = chave => 'status_' + DIA_BANCO + '_' + chave;
 function lerStatus(codigo) {{
-  return localStorage.getItem(chaveStatus(codigo)) || '';
+  return chavesDe(codigo).map(c => localStorage.getItem(chaveLocal(c))).find(Boolean) || '';
+}}
+function guardarStatus(codigo, status) {{
+  if (status) localStorage.setItem(chaveLocal(chavesDe(codigo)[0]), status);
+  else chavesDe(codigo).forEach(c => localStorage.removeItem(chaveLocal(c)));
 }}
 function salvarStatusRemoto(p, status) {{
   if (!db) return;
-  const ref = db.collection('{firestore_colecao}').doc(DIA_BANCO + '_' + p.codigo);
+  const [chave] = chavesDe(p.codigo);
+  const ref = c => db.collection('{firestore_colecao}').doc(DIA_BANCO + '_' + c);
   if (status) {{
-    ref.set({{
+    ref(chave).set({{
       data: DIA_BANCO,
       rotulo: rotuloAtual,
-      codigo: p.codigo,
+      codigo: chave,
       cliente: p.cliente,
       seq: p.seq,
       status: status,
       atualizado_em: firebase.firestore.FieldValue.serverTimestamp()
     }}).catch(err => console.error('Falha ao sincronizar status:', err));
   }} else {{
-    ref.delete().catch(err => console.error('Falha ao limpar status remoto:', err));
+    chavesDe(p.codigo).forEach(c => ref(c).delete().catch(err => console.error('Falha ao limpar status remoto:', err)));
   }}
 }}
 function iconeNumerado(numero, cor, borda) {{
@@ -557,11 +579,13 @@ const referencias = {{}};  // codigo -> {{ li, marker }}, usado pra aplicar o st
 paradasEfetivas.forEach(p => {{
   const li = document.createElement('li');
   li.className = 'parada' + (p.mensagem ? ' tem-mensagem' : '');
+  const noMapa = p.lat !== null;
   const origemTxt = (p.seq === 1) ? 'saída' : 'parada anterior';
-  const chegadaTxt = 'de ' + origemTxt + ': ' + p.dist_anterior_km.toFixed(2) + ' km';
-  const proximaTxt = (p.dist_proxima_km === null) ? 'última parada'
-    : ('próxima: ' + p.dist_proxima_km.toFixed(2) + ' km');
-  const mapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon;
+  const metaTxt = !noMapa ? '<b>Sem localização no mapa.</b> Confirme o endereço com o cliente ou com o vendedor.'
+    : 'de ' + origemTxt + ': ' + p.dist_anterior_km.toFixed(2) + ' km &middot; ' +
+      (p.dist_proxima_km === null ? 'última parada' : 'próxima: ' + p.dist_proxima_km.toFixed(2) + ' km');
+  const mapsUrl = noMapa ? 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon
+    : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.endereco);
   const mensagemHtml = p.mensagem ? '<div class="mensagem-admin">Aviso: ' + escaparHtml(p.mensagem) + '</div>' : '';
   const vendedorHtml = Object.keys(p.vendedores || {{}})
     .map(v => '<span class="vendedor">Vend. ' + v + '</span> ').join('');
@@ -571,9 +595,10 @@ paradasEfetivas.forEach(p => {{
       '<div class="topo"><div class="cliente">' + vendedorHtml + escaparHtml(p.cliente) + '</div><div class="telefones"></div></div>' +
       '<div class="endereco">' + escaparHtml(p.endereco) + '</div>' +
       '<div class="codigo">Pedido ' + String(p.pedido).split(' / ').map(n => parseInt(n, 10)).join(' e ') + ' &middot; ' + p.codigo + '</div>' +
-      '<div class="meta">' + chegadaTxt + ' &middot; ' + proximaTxt + '</div>' +
+      '<div class="meta">' + metaTxt + '</div>' +
       mensagemHtml +
-      '<a class="btn-maps" href="' + mapsUrl + '" target="_blank" rel="noopener">Abrir no Google Maps</a>' +
+      (noMapa || p.endereco ? '<a class="btn-maps" href="' + mapsUrl + '" target="_blank" rel="noopener">' +
+        (noMapa ? 'Abrir no Google Maps' : 'Procurar o endereço no Google Maps') + '</a>' : '') +
       '<div class="status-botoes">' +
         '<button type="button" class="status-btn entregue" data-status="entregue">Entregue</button>' +
         '<button type="button" class="status-btn devolucao" data-status="devolucao">Devolução</button>' +
@@ -584,9 +609,9 @@ paradasEfetivas.forEach(p => {{
   listaEl.appendChild(li);
   montarAvisoVendedor(li, p);
   mostrarTelefones(li, p);
-  pontos.push([p.lat, p.lon]);
+  if (noMapa) pontos.push([p.lat, p.lon]);
   const statusInicial = lerStatus(p.codigo);
-  const marker = L.marker([p.lat, p.lon], {{ icon: iconeNumerado(p.seq, CORES_STATUS[statusInicial]) }})
+  const marker = noMapa && L.marker([p.lat, p.lon], {{ icon: iconeNumerado(p.seq, CORES_STATUS[statusInicial]) }})
     .bindPopup('<b>' + p.seq + '. ' + p.codigo + ' - ' + escaparHtml(p.cliente) + '</b><br>' + escaparHtml(p.endereco))
     .addTo(mapa);
   aplicarStatus(li, statusInicial, marker, p.seq, !!p.mensagem);
@@ -595,11 +620,7 @@ paradasEfetivas.forEach(p => {{
     btn.addEventListener('click', () => {{
       const status = btn.dataset.status;
       const novo = btn.classList.contains('ativo') ? '' : status;
-      if (novo) {{
-        localStorage.setItem(chaveStatus(p.codigo), novo);
-      }} else {{
-        localStorage.removeItem(chaveStatus(p.codigo));
-      }}
+      guardarStatus(p.codigo, novo);
       aplicarStatus(li, novo, marker, p.seq, !!p.mensagem);
       salvarStatusRemoto(p, novo);
     }});
@@ -611,14 +632,14 @@ paradasEfetivas.forEach(p => {{
 // veio do localStorage, que e' so' um cache instantaneo local.
 if (db) {{
   db.collection('{firestore_colecao}').where('data', '==', DIA_BANCO).get().then(snapshot => {{
-    snapshot.forEach(doc => {{
-      const dados = doc.data();
-      const ref = referencias[dados.codigo];
-      if (ref && dados.status && dados.status !== lerStatus(dados.codigo)) {{
-        localStorage.setItem(chaveStatus(dados.codigo), dados.status);
-        const seqNum = parseInt(ref.li.querySelector('.num').textContent, 10);
-        aplicarStatus(ref.li, dados.status, ref.marker, seqNum, ref.mensagem);
-      }}
+    const marcados = new Map();
+    snapshot.forEach(doc => marcados.set(doc.data().codigo, doc.data().status));
+    Object.entries(referencias).forEach(([codigo, ref]) => {{
+      const status = chavesDe(codigo).map(c => marcados.get(c)).find(Boolean);
+      if (!status || status === lerStatus(codigo)) return;
+      guardarStatus(codigo, status);
+      const seqNum = parseInt(ref.li.querySelector('.num').textContent, 10);
+      aplicarStatus(ref.li, status, ref.marker, seqNum, ref.mensagem);
     }});
   }}).catch(err => console.error('Falha ao buscar status remoto:', err));
 }}
@@ -638,7 +659,7 @@ if (pontos.length) {{
   mapa.fitBounds(pontos, {{ padding: [30, 30] }});
 }}
 if (window.mostrarNomesNoMapa) {{
-  mostrarNomesNoMapa(mapa, paradasEfetivas.map(p => ({{ marcador: referencias[p.codigo].marker, nome: p.cliente, raio: 13 }})));
+  mostrarNomesNoMapa(mapa, paradasEfetivas.filter(p => p.lat !== null).map(p => ({{ marcador: referencias[p.codigo].marker, nome: p.cliente, raio: 13 }})));
 }}
 // O app.js mostra neste mapa a posicao do motorista andando.
 window.mapaDaRota = {{ mapa, pontos }};
@@ -683,12 +704,11 @@ function mostrarRotaExcluida() {{
     '<p class="rota-excluida">Esta rota foi retirada pelo administrativo. Fale com o supervisor antes de sair.</p>';
 }}
 
-// Rota excluida no painel administrativo: o registro e' por dia + pagina
-// (placa/motorista), nao pelo codigo RTxxxxxx, porque o PathFind troca esses
-// codigos entre caminhoes quando exporta o mesmo dia de novo. Se a consulta
-// falhar (sem internet), a rota abre normalmente.
+// Rota excluida no painel administrativo: o registro e' por dia + romaneio
+// (ver chave_exclusao). Se a consulta falhar (sem internet), a rota abre
+// normalmente.
 if (db) {{
-  const refExclusao = db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_excluida_' + PAGINA);
+  const refExclusao = db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_excluida_' + EXCLUSAO);
   // Sem internet, usa a ultima resposta guardada em vez de esperar a rede.
   const fonte = {{ source: navigator.onLine ? 'default' : 'cache' }};
   const consulta = Promise.all([
@@ -837,7 +857,7 @@ fetch('{manifest_rel}').then(r => r.json()).then(dias => {{
 # nao renderiza direito dentro de um container escondido, e nao faz sentido
 # pagar o custo de centenas de marcadores se ninguem abrir).
 _HTML_MAPA_GERAL = """<details class="mapa-geral-details" id="detalhesMapaGeral">
-  <summary>Ver mapa de todas as entregas de hoje</summary>
+  <summary><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4zM9 4v13M15 7v13"/></svg><span class="ao-abrir">Ver mapa das entregas de hoje</span><span class="ao-fechar">Fechar o mapa</span></summary>
   <div id="mapaGeral" class="mapa-geral"></div>
   <div id="legendaMotoristas" class="legenda-motoristas"></div>
 </details>
@@ -923,11 +943,17 @@ function iconeParada(cor, status) {{
 }}
 
 let paradasNoMapa = [];     // {{ codigo, cor, marcador, titulo }} do mapa que esta' na tela
-let situacaoNoMapa = {{}};  // codigo do cliente -> status marcado pelo motorista
+let situacaoNoMapa = {{}};  // codigo da marcacao -> status marcado pelo motorista
 let ouvindoSituacao = false;
 
+// Cliente em duas cargas do dia e' marcado como romaneio-cliente (ver CHAVES na
+// pagina da rota).
+function statusDaParada(marcados, rota, codigo) {{
+  return marcados[rota + '-' + codigo] || marcados[codigo] || '';
+}}
+
 function pintarSituacao(p) {{
-  const status = situacaoNoMapa[p.codigo] || '';
+  const status = statusDaParada(situacaoNoMapa, p.rota, p.codigo);
   if (p.status === status) return;
   p.status = status;
   p.marcador.setIcon(iconeParada(p.cor, status));
@@ -979,9 +1005,9 @@ function construirMapaGeral(grupos) {{
     item.className = 'legenda-item';
     item.innerHTML = '<span class="legenda-cor" style="background:' + cor + '"></span>' + escaparHtml(grupo.rotulo);
     legendaEl.appendChild(item);
-    grupo.paradas.forEach(p => {{
+    grupo.paradas.filter(p => p.lat !== null).forEach(p => {{
       pontos.push([p.lat, p.lon]);
-      const parada = {{ codigo: p.codigo, cor, titulo: '<b>' + escaparHtml(grupo.rotulo) + '</b><br>' + p.seq + '. ' + escaparHtml(p.cliente) }};
+      const parada = {{ rota: grupo.id, codigo: p.codigo, cor, titulo: '<b>' + escaparHtml(grupo.rotulo) + '</b><br>' + p.seq + '. ' + escaparHtml(p.cliente) }};
       parada.marcador = L.marker([p.lat, p.lon]).bindPopup('').addTo(mapa);
       pintarSituacao(parada);
       paradasNoMapa.push(parada);
@@ -1119,7 +1145,7 @@ try {{
       const trocas = new Map();
       snapshot.forEach(doc => {{
         const d = doc.data();
-        if (d.excluida) excluidas.add(d.pagina);
+        if (d.excluida) excluidas.add(d.rota_id);
         else trocas.set(d.rota_id, d);
       }});
       let visiveis = 0;
@@ -1133,7 +1159,7 @@ try {{
           placaEl.textContent = troca.veiculo || placaEl.dataset.original;
           quemEl.textContent = troca.motorista_numero ? 'Motorista ' + troca.motorista_numero : quemEl.dataset.original;
         }}
-        const fora = excluidas.has(li.dataset.pagina);
+        const fora = excluidas.has('excluida_' + li.dataset.exclusao);
         li.style.display = fora ? 'none' : '';
         if (!fora) visiveis++;
       }});
@@ -1145,6 +1171,12 @@ try {{
 </script>
 </body>
 </html>
+"""
+
+_JS_PLACA = """function placaPadrao(texto) {{
+  const limpa = texto.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return /^[A-Z]{{3}}[0-9][A-Z0-9][0-9]{{2}}$/.test(limpa) ? limpa.slice(0, 3) + '-' + limpa.slice(3) : '';
+}}
 """
 
 _PAINEL_BASE = """<!doctype html>
@@ -1247,8 +1279,12 @@ function rotuloComAjuste(rota, ajuste) {{
 
 let ultimoStatus = {{}};
 let ultimosAjustes = {{}};
-let paginasExcluidas = new Set();  // rotas excluidas no painel administrativo
+let rotasExcluidas = new Set();  // rota_id dos registros de exclusao feitos na administracao
 let rotasFinalizadas = {{}};  // rota -> registro do botao "Finalizar rota" (app.js)
+
+function foiExcluida(rota) {{
+  return rotasExcluidas.has('excluida_' + rota.exclusao);
+}}
 
 function horaDoFim(fim) {{
   return new Date(fim.marcada_em).toLocaleTimeString('pt-BR', {{ hour: '2-digit', minute: '2-digit' }});
@@ -1258,7 +1294,7 @@ function horaDoFim(fim) {{
 // terminam, sem esperar a chegada (decisao da empresa, 30/12/2026). Usa a placa de agora, ja' com a troca feita no painel.
 function mostrarSituacaoCaminhoes() {{
   const caminhoes = new Map();
-  ROTAS.filter(r => !paginasExcluidas.has(r.pagina)).forEach(r => {{
+  ROTAS.filter(r => !foiExcluida(r)).forEach(r => {{
     const placa = (ultimosAjustes[r.id] || {{}}).veiculo || r.veiculo;
     if (placa) caminhoes.set(placa, (caminhoes.get(placa) || []).concat(rotasFinalizadas[r.id] || null));
   }});
@@ -1275,7 +1311,7 @@ function mostrarSituacaoCaminhoes() {{
 }}
 
 function renderizar() {{
-  const visiveis = ROTAS.filter(r => !paginasExcluidas.has(r.pagina));
+  const visiveis = ROTAS.filter(r => !foiExcluida(r));
   mostrarSituacaoCaminhoes();
   painelEl.innerHTML = visiveis.length < ROTAS.length
     ? '<p class="rota-excluida">' + (ROTAS.length - visiveis.length) + ' rota(s) excluída(s) nesta data.[edicao] Para recolocar, abra o Painel ADM Geral.[/edicao]</p>'
@@ -1285,7 +1321,7 @@ function renderizar() {{
     const paradasEfetivas = aplicarAjustePartadas(rota.paradas, ajuste);
     const contagem = {{ entregue: 0, devolucao: 0, fechado: 0, pendente: 0 }};
     const linhas = paradasEfetivas.map(p => {{
-      const status = ultimoStatus[p.codigo] || '';
+      const status = statusDaParada(ultimoStatus, rota.id, p.codigo);
       contagem[status || 'pendente']++;
       return '<div class="painel-linha status-' + (status || 'pendente') + '">' +
         '<span class="p-seq">' + p.seq + '. ' + escaparHtml(p.cliente) + (p.mensagem ? ' <span class="tag-mensagem">aviso</span>' : '') + '</span>' +
@@ -1333,9 +1369,9 @@ function aplicarFiltroMotorista(id) {{
 // combinado, aplicando o mesmo ajuste manual (motorista/ordem/exclusao)
 // que os cards da lista ja mostram -- e respeitando o filtro de motorista.
 function gruposParaMapa(idFiltro) {{
-  return ROTAS.filter(r => !paginasExcluidas.has(r.pagina) && (!idFiltro || r.id === idFiltro)).map(r => {{
+  return ROTAS.filter(r => !foiExcluida(r) && (!idFiltro || r.id === idFiltro)).map(r => {{
     const ajuste = ultimosAjustes[r.id] || null;
-    return {{ rotulo: rotuloComAjuste(r, ajuste), paradas: aplicarAjustePartadas(r.paradas, ajuste) }};
+    return {{ id: r.id, rotulo: rotuloComAjuste(r, ajuste), paradas: aplicarAjustePartadas(r.paradas, ajuste) }};
   }});
 }}
 
@@ -1387,11 +1423,7 @@ const trocaPlacaEl = document.getElementById('trocaPlaca');
 const trocaErroEl = document.getElementById('trocaErro');
 let rotaEmTroca = null;
 
-function placaPadrao(texto) {{
-  const limpa = texto.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  return /^[A-Z]{{3}}[0-9][A-Z0-9][0-9]{{2}}$/.test(limpa) ? limpa.slice(0, 3) + '-' + limpa.slice(3) : '';
-}}
-
+""" + _JS_PLACA + """
 painelEl.addEventListener('click', ev => {{
   const btn = ev.target.closest('.btn-troca');
   if (!btn) return;
@@ -1480,10 +1512,10 @@ if (db) {{
   db.collection('{firestore_colecao_ajustes}').where('data', '==', DIA_BANCO)
     .onSnapshot(snapshot => {{
       ultimosAjustes = {{}};
-      paginasExcluidas = new Set();
+      rotasExcluidas = new Set();
       snapshot.forEach(doc => {{
         const d = doc.data();
-        if (d.excluida) paginasExcluidas.add(d.pagina);
+        if (d.excluida) rotasExcluidas.add(d.rota_id);
         else if (d.motorista_numero || d.veiculo || d.ordem || d.removidos || Object.values(d.mensagens || {{}}).some(Boolean)) ultimosAjustes[d.rota_id] = d;
       }});
       renderizar();
@@ -1525,6 +1557,11 @@ _VENDAS_TEMPLATE = _so(_PAINEL_BASE, fica="vendas", sai="edicao")
 # gerador estatico nao tem um modulo JS compartilhado de verdade.
 _JS_AJUSTE_ROTAS = """
 // --- ajuste manual de rotas (motorista, veiculo, ordem, exclusao, mensagem) ---
+// So' vai para o banco o que a pessoa mudou nesta tela: a troca feita pelo
+// controlador enquanto ela estava aberta nao pode ser apagada.
+const ajusteCarregado = {{}};  // id da rota -> o que o formulario mostrava
+
+""" + _JS_PLACA + """
 
 function montarCardAjuste(rota) {{
   const card = document.createElement('details');
@@ -1583,8 +1620,7 @@ function montarCardAjuste(rota) {{
   return card;
 }}
 
-function salvarAjuste(rota) {{
-  const statusEl = document.getElementById('ajusteStatus-' + rota.id);
+function lerFormulario(rota) {{
   const motoristaEl = document.getElementById('ajusteMotorista-' + rota.id);
   const veiculoEl = document.getElementById('ajusteVeiculo-' + rota.id);
   const linhas = Array.from(document.querySelectorAll('#ajusteParadas-' + rota.id + ' .ajuste-parada'));
@@ -1603,20 +1639,45 @@ function salvarAjuste(rota) {{
   comPosicao.sort((a, b) => (a.pos - b.pos) || (a.i - b.i));
   const ordem = comPosicao.map(x => x.codigo);
 
-  const doc = {{
+  return {{ motorista_numero: motoristaEl.value || null, veiculo: veiculoEl.value.trim() || null, removidos, ordem, mensagens }};
+}}
+
+function salvarAjuste(rota) {{
+  const statusEl = document.getElementById('ajusteStatus-' + rota.id);
+  const avisar = (texto, cor) => {{ statusEl.textContent = texto; statusEl.style.color = cor || ''; }};
+  const antes = ajusteCarregado[rota.id], agora = lerFormulario(rota);
+  if (!antes) {{ avisar('Os ajustes desta rota ainda não carregaram. Confira sua internet e abra a tela de novo.', '#c81e1e'); return; }}
+  if (agora.veiculo && agora.veiculo !== antes.veiculo) {{
+    agora.veiculo = placaPadrao(agora.veiculo);
+    if (!agora.veiculo) {{ avisar('Nada foi salvo. Confira a placa: ela tem 3 letras e 4 caracteres, por exemplo RMB-6G37.', '#c81e1e'); return; }}
+    // Igual ao original nao e' troca: volta a valer o que vier dos Pedidos.
+    if (agora.veiculo === rota.veiculo) agora.veiculo = null;
+  }}
+  if (agora.motorista_numero === rota.motorista_numero) agora.motorista_numero = null;
+  const mudou = {{}};
+  ['motorista_numero', 'veiculo', 'removidos', 'ordem'].forEach(c => {{
+    if (JSON.stringify(agora[c]) !== JSON.stringify(antes[c])) mudou[c] = agora[c];
+  }});
+  // O aviso apagado vira texto vazio: gravando junto (merge), faltar nao apaga.
+  const avisos = {{}};
+  new Set([...Object.keys(antes.mensagens), ...Object.keys(agora.mensagens)]).forEach(c => {{
+    if ((agora.mensagens[c] || '') !== (antes.mensagens[c] || '')) avisos[c] = agora.mensagens[c] || '';
+  }});
+  if (Object.keys(avisos).length) mudou.mensagens = avisos;
+  if (!Object.keys(mudou).length) {{ avisar('Nada mudou nesta rota.'); return; }}
+  avisar('Salvando...');
+  db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_' + rota.id).set({{
     data: DIA_BANCO,
     rota_id: rota.id,
-    motorista_numero: motoristaEl.value || null,
-    veiculo: veiculoEl.value.trim() || null,
-    removidos: removidos,
-    ordem: ordem,
-    mensagens: mensagens,
+    ...mudou,
     atualizado_em: firebase.firestore.FieldValue.serverTimestamp()
-  }};
-  statusEl.textContent = 'Salvando...';
-  statusEl.style.color = '';
-  db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_' + rota.id).set(doc)
-    .then(() => {{ statusEl.textContent = 'Ajustes salvos.'; statusEl.style.color = '#15803d'; }})
+  }}, {{ merge: true }})
+    .then(() => {{
+      ajusteCarregado[rota.id] = agora;
+      document.getElementById('ajusteVeiculo-' + rota.id).value = agora.veiculo || '';
+      document.getElementById('ajusteMotorista-' + rota.id).value = agora.motorista_numero || '';
+      avisar('Ajustes salvos.', '#15803d');
+    }})
     .catch(err => {{ statusEl.textContent = 'Erro ao salvar os ajustes.'; statusEl.style.color = '#c81e1e'; console.error(err); }});
 }}
 
@@ -1634,29 +1695,33 @@ function limparAjuste(rota) {{
         linha.querySelector('.ap-pos').value = i + 1;
         linha.querySelector('.ap-mensagem').value = '';
       }});
+      ajusteCarregado[rota.id] = lerFormulario(rota);
     }})
     .catch(err => {{ statusEl.textContent = 'Erro ao limpar os ajustes.'; statusEl.style.color = '#c81e1e'; console.error(err); }});
 }}
 
 // --- exclusao de rotas ---------------------------------------------------
-// Um documento por rota excluida, na mesma colecao dos ajustes. A chave usa a
-// pagina (placa/motorista), nao o codigo RTxxxxxx: assim a rota continua
-// excluida quando um arquivo novo do mesmo dia e' lido, mesmo que o PathFind
-// troque os codigos. So' volta quando alguem clica em Recolocar.
-let paginasExcluidas = new Set();
+// Um documento por rota excluida, na mesma colecao dos ajustes, com o romaneio
+// na chave (ver chave_exclusao): assim a exclusao segue a carga certa mesmo que
+// um arquivo novo mude a placa ou o motorista. So' volta em Recolocar.
+let rotasExcluidas = new Set();
+
+function foiExcluida(rota) {{
+  return rotasExcluidas.has('excluida_' + rota.exclusao);
+}}
 
 function refExclusao(rota) {{
-  return db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_excluida_' + rota.pagina);
+  return db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_excluida_' + rota.exclusao);
 }}
 
 function acompanharExclusoes(aoMudar) {{
   if (!db) return;
   db.collection('{firestore_colecao_ajustes}').where('data', '==', DIA_BANCO).onSnapshot(snapshot => {{
-    paginasExcluidas = new Set();
-    snapshot.forEach(doc => {{ if (doc.data().excluida) paginasExcluidas.add(doc.data().pagina); }});
+    rotasExcluidas = new Set();
+    snapshot.forEach(doc => {{ if (doc.data().excluida) rotasExcluidas.add(doc.data().rota_id); }});
     ROTAS_HOJE.forEach(rota => {{
       const card = document.querySelector('.ajuste-rota[data-rota-id="' + rota.id + '"]');
-      if (card) card.classList.toggle('excluida', paginasExcluidas.has(rota.pagina));
+      if (card) card.classList.toggle('excluida', foiExcluida(rota));
     }});
     atualizarMapaGeral();
     if (aoMudar) aoMudar();
@@ -1674,6 +1739,7 @@ function carregarAjustes() {{
     const card = montarCardAjuste(rota);
     listaEl.appendChild(card);
     db.collection('{firestore_colecao_ajustes}').doc(DIA_BANCO + '_' + rota.id).get().then(doc => {{
+      ajusteCarregado[rota.id] = lerFormulario(rota);
       if (!doc.exists) return;
       const d = doc.data();
       if (d.motorista_numero) {{
@@ -1699,7 +1765,7 @@ function carregarAjustes() {{
           linha.querySelector('.ap-mensagem').value = mensagens[codigo];
         }}
       }});
-      card.open = true;
+      ajusteCarregado[rota.id] = lerFormulario(rota);
       card.querySelector('summary').insertAdjacentHTML('beforeend', ' <span class="tag-ajustada">ajustada</span>');
     }}).catch(err => console.error('Falha ao carregar ajuste existente:', err));
   }});
@@ -1727,18 +1793,23 @@ _ADMIN_TEMPLATE = """<!doctype html>
   </div>
 </header>
 """ + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + """<main>
-  <h2 class="secao-titulo">Excluir ou recolocar rotas</h2>
-  <p class="secao-ajuda">
-    A rota excluída some da lista e do link do motorista na hora, e não volta
-    sozinha quando um arquivo novo do mesmo dia é lido. Para devolver, clique
-    em Recolocar: ela volta com os dados do último arquivo.
-  </p>
-  <div class="admin-msg" id="exclusaoMsg"></div>
-  <div id="listaExclusao"></div>
-  <div class="admin-topo">
-    <button id="btnExcluirTodas" class="btn-excluir">Excluir todas</button>
-    <button id="btnRecolocarTodas">Recolocar todas</button>
-  </div>
+  <div class="admin-msg" id="exclusaoMsg" role="status"></div>
+  <details class="gaveta" id="gavetaExclusao">
+    <summary><span class="ao-abrir">Excluir ou recolocar rotas</span><span class="ao-fechar">Fechar</span><span class="gaveta-aviso" id="totalExcluidas"></span></summary>
+    <p class="secao-ajuda">
+      A rota excluída some da lista e do link do motorista na hora, e não volta
+      sozinha quando um arquivo novo do mesmo dia é lido. Para devolver, clique
+      em Recolocar: ela volta com os dados do último arquivo.
+    </p>
+    <div id="listaExclusao"></div>
+    <details class="gaveta">
+      <summary><span class="ao-abrir">Todas de uma vez</span><span class="ao-fechar">Fechar</span></summary>
+      <div class="admin-topo">
+        <button id="btnExcluirTodas" class="btn-excluir">Excluir todas</button>
+        <button id="btnRecolocarTodas">Recolocar todas</button>
+      </div>
+    </details>
+  </details>
 
   <h2 class="secao-titulo">Ajustar rotas de hoje</h2>
   <p class="secao-ajuda">
@@ -1782,7 +1853,7 @@ function aplicarFiltroMotorista(id) {{
   }});
 }}
 function gruposParaMapa(idFiltro) {{
-  return ROTAS_HOJE.filter(r => !paginasExcluidas.has(r.pagina) && (!idFiltro || r.id === idFiltro)).map(r => ({{ rotulo: r.rotulo, paradas: r.paradas }}));
+  return ROTAS_HOJE.filter(r => !foiExcluida(r) && (!idFiltro || r.id === idFiltro)).map(r => ({{ id: r.id, rotulo: r.rotulo, paradas: r.paradas }}));
 }}
 popularFiltroMotorista(ROTAS_HOJE);
 
@@ -1790,35 +1861,53 @@ popularFiltroMotorista(ROTAS_HOJE);
 
 const exclusaoMsgEl = document.getElementById('exclusaoMsg');
 
+// A exclusao fica atras de um botao, para ninguem excluir rota sem querer
+// (pedido da empresa, 01/01/2027). Ao sair da tela, fecha de novo: o celular
+// pode devolver a pagina como ela estava.
+window.addEventListener('pagehide', () => document.querySelectorAll('.gaveta').forEach(g => {{ g.open = false; }}));
+document.getElementById('gavetaExclusao').addEventListener('toggle', ev => {{
+  if (ev.target.open) montarListaExclusao();
+  else ev.target.querySelectorAll('.gaveta').forEach(g => {{ g.open = false; }});
+}});
+
+// Placa e motorista de agora, ja' com a troca feita no painel.
+function nomeDaRota(rota) {{
+  const ajuste = ajusteCarregado[rota.id] || {{}};
+  const motorista = ajuste.motorista_numero || rota.motorista_numero;
+  return (ajuste.veiculo || rota.veiculo || 'Veículo') + ' - ' + (motorista ? 'Motorista ' + motorista : 'Sem motorista definido');
+}}
+
 function montarListaExclusao() {{
   const listaEl = document.getElementById('listaExclusao');
   listaEl.innerHTML = '';
   ROTAS_HOJE.forEach(rota => {{
-    const fora = paginasExcluidas.has(rota.pagina);
+    const fora = foiExcluida(rota);
     const linha = document.createElement('div');
     linha.className = 'exclusao-linha' + (fora ? ' excluida' : '');
     linha.innerHTML = '<span><b></b><small></small></span><button></button>';
-    linha.querySelector('b').textContent = rota.rotulo;
-    linha.querySelector('small').textContent = fora ? 'Excluída' : rota.paradas.length + ' paradas';
+    linha.querySelector('b').textContent = nomeDaRota(rota);
+    linha.querySelector('small').textContent = 'Romaneio ' + rota.id + ' · ' + (fora ? 'Excluída' : rota.paradas.length + (rota.paradas.length === 1 ? ' parada' : ' paradas'));
     const btn = linha.querySelector('button');
     btn.textContent = fora ? 'Recolocar' : 'Excluir';
     if (!fora) btn.className = 'btn-excluir';
     btn.addEventListener('click', () => mudarExclusao([rota], !fora));
     listaEl.appendChild(linha);
   }});
-  document.getElementById('btnExcluirTodas').disabled = paginasExcluidas.size >= ROTAS_HOJE.length;
-  document.getElementById('btnRecolocarTodas').disabled = !paginasExcluidas.size;
+  const fora = ROTAS_HOJE.filter(foiExcluida).length;
+  document.getElementById('totalExcluidas').textContent = fora ? fora + (fora === 1 ? ' excluída' : ' excluídas') : '';
+  document.getElementById('btnExcluirTodas').disabled = ROTAS_HOJE.every(foiExcluida);
+  document.getElementById('btnRecolocarTodas').disabled = !ROTAS_HOJE.some(foiExcluida);
 }}
 
 function mudarExclusao(rotas, excluir) {{
-  const nome = rotas.length === 1 ? 'a rota ' + rotas[0].rotulo : 'TODAS as ' + rotas.length + ' rotas de {data_atual_br}';
-  if (excluir && !confirm('Excluir ' + nome + '? O motorista deixa de ver na hora. Você pode recolocar depois.')) return;
+  const nome = rotas.length === 1 ? 'a rota ' + nomeDaRota(rotas[0]) + ' (romaneio ' + rotas[0].id + ')' : 'TODAS as ' + rotas.length + ' rotas de {data_atual_br}';
+  if (excluir && !confirm('Excluir ' + nome + '?\\n\\nO motorista deixa de ver na hora. Você pode recolocar depois.')) return;
   const lote = db.batch();
   rotas.forEach(rota => {{
     if (excluir) {{
       lote.set(refExclusao(rota), {{
         data: DIA_BANCO,
-        rota_id: 'excluida_' + rota.pagina,  // nunca igual a um codigo RTxxxxxx de ajuste
+        rota_id: 'excluida_' + rota.exclusao,  // nunca igual ao rota_id de um ajuste
         pagina: rota.pagina,
         rotulo: rota.rotulo,
         excluida: true,
@@ -1914,7 +2003,7 @@ function aplicarFiltroMotorista(id) {{
   }});
 }}
 function gruposParaMapa(idFiltro) {{
-  return ROTAS_HOJE.filter(r => !paginasExcluidas.has(r.pagina) && (!idFiltro || r.id === idFiltro)).map(r => ({{ rotulo: r.rotulo, paradas: r.paradas }}));
+  return ROTAS_HOJE.filter(r => !foiExcluida(r) && (!idFiltro || r.id === idFiltro)).map(r => ({{ id: r.id, rotulo: r.rotulo, paradas: r.paradas }}));
 }}
 popularFiltroMotorista(ROTAS_HOJE);
 
@@ -1938,8 +2027,7 @@ def _json_script(dados) -> str:
 
 def paginas_por_rota(resultados: dict[str, ResultadoRota]) -> dict[str, str]:
     """Nome da pagina (sem .html) de cada rota, unico no dia: placa/motorista,
-    com -2, -3... quando a mesma combinacao faz mais de uma rota. E' tambem a
-    chave usada para marcar uma rota como excluida."""
+    com -2, -3... quando a mesma combinacao faz mais de uma rota."""
     paginas: dict[str, str] = {}
     usados: dict[str, int] = {}
     for rota in sorted(resultados):
@@ -1947,6 +2035,19 @@ def paginas_por_rota(resultados: dict[str, ResultadoRota]) -> dict[str, str]:
         usados[base] = usados.get(base, 0) + 1
         paginas[rota] = base if usados[base] == 1 else f"{base}-{usados[base]}"
     return paginas
+
+
+def chave_exclusao(rota: str, pagina: str) -> str:
+    """Como o painel administrativo identifica a rota que excluiu: o romaneio.
+    Nos arquivos do Google Drive (reserva), a pagina: o PathFind troca os
+    codigos RTxxxxxx entre caminhoes quando exporta o mesmo dia de novo."""
+    return pagina if rota.startswith("RT") else rota
+
+
+def _chaves_repetidas(resultados: dict[str, ResultadoRota]) -> set[str]:
+    """Clientes que estao em mais de uma carga do dia."""
+    vezes = Counter(p.entrega.codigo_cliente for r in resultados.values() for p in r.ordem_otimizada)
+    return {codigo for codigo, n in vezes.items() if n > 1}
 
 
 def _rotas_hoje_json(resultados: dict[str, ResultadoRota]) -> list[dict]:
@@ -1959,6 +2060,7 @@ def _rotas_hoje_json(resultados: dict[str, ResultadoRota]) -> list[dict]:
         {
             "id": resultado.rota,
             "pagina": paginas[rota],
+            "exclusao": chave_exclusao(resultado.rota, paginas[rota]),
             "rotulo": rotulo_rota(resultado),
             "veiculo": veiculo_atual(resultado),
             "motorista_numero": numero_motorista(resultado),
@@ -2152,9 +2254,16 @@ def _slug(texto: str) -> str:
     return slug or "rota"
 
 
-def _resultado_para_paradas(resultado: ResultadoRota) -> list[dict]:
+def _resultado_para_paradas(resultado: ResultadoRota, repetidos: set[str] = frozenset()) -> list[dict]:
+    """"chave" e' o codigo da marcacao do cliente que esta' em mais de uma carga
+    (ver CHAVES no template). As regras do banco aceitam ate' 20 caracteres."""
+    def chave(codigo: str) -> dict:
+        texto = f"{resultado.rota}-{codigo}"
+        return {"chave": texto} if codigo in repetidos and re.fullmatch(r"[0-9A-Za-z-]{1,20}", texto) else {}
+
     return [
         {
+            **chave(p.entrega.codigo_cliente),
             "seq": p.sequencia,
             "codigo": p.entrega.codigo_cliente,
             "pedido": p.entrega.pedido_num,
@@ -2209,11 +2318,12 @@ def _gerar_paginas(
     site_rel = _site_rel(raiz_rel, revenda)
     itens_index = []
     paginas = paginas_por_rota(resultados)
+    repetidos = _chaves_repetidas(resultados)
     for rota in sorted(resultados):
         resultado = resultados[rota]
         rotulo = rotulo_rota(resultado)
         slug = paginas[rota]
-        paradas = _resultado_para_paradas(resultado)
+        paradas = _resultado_para_paradas(resultado, repetidos)
 
         aviso_linha_reta = (
             '<div class="aviso-linha-reta">Não foi possível calcular a distância real de '
@@ -2255,6 +2365,7 @@ def _gerar_paginas(
             rota_id_json=json.dumps(resultado.rota, ensure_ascii=False),
             veiculo_json=json.dumps(veiculo_orig, ensure_ascii=False),
             pagina_json=json.dumps(slug, ensure_ascii=False),
+            exclusao_json=json.dumps(chave_exclusao(resultado.rota, slug), ensure_ascii=False),
         )
         caminho_rota = os.path.join(rotas_dir, f"{slug}.html")
         with open(caminho_rota, "w", encoding="utf-8") as f:
@@ -2262,7 +2373,8 @@ def _gerar_paginas(
         arquivos_gerados.append(os.path.join("rotas", f"{slug}.html"))
 
         itens_index.append(
-            _item_lista(slug, rotulo, len(paradas), f"{resultado.distancia_total_otimizada_km:.1f}", rota)
+            _item_lista(slug, rotulo, len(paradas), f"{resultado.distancia_total_otimizada_km:.1f}", rota,
+                        chave_exclusao(rota, slug))
         )
 
     html_index = _INDEX_TEMPLATE.format(

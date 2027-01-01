@@ -49,7 +49,14 @@ header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
 /* mapas */
 #mapa { width: 100%; height: 48vh; min-height: 320px; background: #e6ebe8; }
 .mapa-geral-details { background: #fff; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); }
-.mapa-geral-details summary { padding: 13px 16px; font-size: 0.9rem; font-weight: 600; color: var(--verde); cursor: pointer; }
+.mapa-geral-details { padding: 12px 14px; }
+.mapa-geral-details summary, .gaveta > summary { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; max-width: 420px; margin: 0 auto; padding: 10px 16px; border: 1px solid var(--verde); border-radius: 10px; background: var(--verde); color: #fff; font-size: 0.95rem; font-weight: 600; text-align: center; cursor: pointer; list-style: none; -webkit-user-select: none; user-select: none; }
+.mapa-geral-details summary::-webkit-details-marker, .gaveta > summary::-webkit-details-marker { display: none; }
+.mapa-geral-details summary:focus-visible, .gaveta > summary:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+.mapa-geral-details summary svg { flex: none; }
+.mapa-geral-details[open] summary { margin-bottom: 12px; background: #fff; color: var(--verde); }
+details > summary .ao-fechar, details[open] > summary .ao-abrir { display: none; }
+details[open] > summary .ao-fechar { display: inline; }
 .mapa-geral { width: 100%; height: 60vh; min-height: 400px; }
 .legenda-motoristas { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; font-size: 0.8rem; }
 .legenda-item { display: flex; align-items: center; gap: 6px; }
@@ -186,6 +193,11 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 .admin-linha input, .ajuste-campo select, .ajuste-campo input[type=text] { min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; }
 .admin-linha button, .admin-topo button, .exclusao-linha button, .ajuste-botoes button { min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--verde); background: var(--verde); color: #fff; font-size: 0.9rem; font-weight: 600; }
 .exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir, .ajuste-botoes button.btn-limpar { background: #fff; border-color: var(--devolucao); color: var(--devolucao); }
+.gaveta { margin: 8px 0 28px; }
+.gaveta > summary { margin: 0; background: #fff; border-color: #c3ccc7; color: var(--texto-2); }
+.gaveta[open] > summary { margin-bottom: 14px; }
+.gaveta .gaveta { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--borda); }
+.gaveta-aviso:not(:empty) { padding: 2px 8px; border-radius: 6px; background: var(--devolucao); color: #fff; font-size: 0.72rem; white-space: nowrap; }
 .admin-topo { display: flex; gap: 8px; padding: 4px 0; flex-wrap: wrap; }
 .admin-topo button:disabled { opacity: 0.4; cursor: default; }
 .exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -236,7 +248,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <select id="seletorMotorista"><option value="">Todos</option></select>
 </div>
 <details class="mapa-geral-details" id="detalhesMapaGeral">
-  <summary>Ver mapa de todas as entregas de hoje</summary>
+  <summary><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4zM9 4v13M15 7v13"/></svg><span class="ao-abrir">Ver mapa das entregas de hoje</span><span class="ao-fechar">Fechar o mapa</span></summary>
   <div id="mapaGeral" class="mapa-geral"></div>
   <div id="legendaMotoristas" class="legenda-motoristas"></div>
 </details>
@@ -251,7 +263,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="../../../acesso.js"></script>
 <script>
-const ROTAS = [{"id": "20261228002", "pagina": "QKA-2010-Motorista-740", "rotulo": "QKA-2010 - Motorista 740", "veiculo": "QKA-2010", "motorista_numero": "740", "paradas": [{"seq": 1, "codigo": "00012789", "cliente": "POUSADA BEIRA RIO 01", "lat": -5.650656, "lon": -48.131931}]}, {"id": "20261228003", "pagina": "TVA-4J64-Motorista-703", "rotulo": "TVA-4J64 - Motorista 703", "veiculo": "TVA-4J64", "motorista_numero": "703", "paradas": [{"seq": 1, "codigo": "00012728", "cliente": "ADEGA COELHO", "lat": -5.64742, "lon": -48.125911}, {"seq": 2, "codigo": "00011742", "cliente": "ADEGA E CONV GELADAO", "lat": -5.64843, "lon": -48.123273}, {"seq": 3, "codigo": "00010115", "cliente": "LANC DA LUZIA", "lat": -5.651246, "lon": -48.121531}, {"seq": 4, "codigo": "00012122", "cliente": "LANCHONETE GOIAS  03", "lat": -5.654535, "lon": -48.121618}, {"seq": 5, "codigo": "00012855", "cliente": "COMERCIAL ARAGUAIA05", "lat": -5.652356, "lon": -48.120105}, {"seq": 6, "codigo": "00011818", "cliente": "ALTOS BAR", "lat": -5.654813, "lon": -48.107193}, {"seq": 7, "codigo": "00011629", "cliente": "VARANDAS BAR      00", "lat": -5.653902, "lon": -48.106276}, {"seq": 8, "codigo": "00012664", "cliente": "AMIGOS BAR POINT", "lat": -5.652689, "lon": -48.106759}, {"seq": 9, "codigo": "00011274", "cliente": "BAR POR DO SOL    05", "lat": -5.653929, "lon": -48.102817}, {"seq": 10, "codigo": "00012754", "cliente": "MINI BOX JP", "lat": -5.656452, "lon": -48.10047}, {"seq": 11, "codigo": "00030325", "cliente": "BAR DO WELSON", "lat": -5.657595, "lon": -48.100211}, {"seq": 12, "codigo": "00012758", "cliente": "COM BOM PRECO", "lat": -5.657826, "lon": -48.101057}, {"seq": 13, "codigo": "00012320", "cliente": "SUP ESQUINAO", "lat": -5.656942, "lon": -48.102397}, {"seq": 14, "codigo": "00012211", "cliente": "BAR SAO JOSE      00", "lat": -5.656842, "lon": -48.102835}, {"seq": 15, "codigo": "00012837", "cliente": "MERCANTIL 2G", "lat": -5.655575, "lon": -48.103505}, {"seq": 16, "codigo": "00012319", "cliente": "COVENIENCIA SOUSA", "lat": -5.65235, "lon": -48.102423}, {"seq": 17, "codigo": "00012516", "cliente": "ADEGA DO NENEN", "lat": -5.65265, "lon": -48.104732}, {"seq": 18, "codigo": "00012777", "cliente": "ENCANTO DA VILA   01", "lat": -5.648627, "lon": -48.104785}, {"seq": 19, "codigo": "00011893", "cliente": "BAR DO GILFRANKS", "lat": -5.648626, "lon": -48.105626}, {"seq": 20, "codigo": "00011463", "cliente": "ADEGA 5 IRMAOS", "lat": -5.646459, "lon": -48.106755}, {"seq": 21, "codigo": "00012742", "cliente": "DEUSA CALDO", "lat": -5.651685, "lon": -48.112}]}, {"id": "20261228004", "pagina": "RMA-4H84-Motorista-704", "rotulo": "RMA-4H84 - Motorista 704", "veiculo": "RMA-4H84", "motorista_numero": "704", "paradas": [{"seq": 1, "codigo": "00270195", "cliente": "ADEGA VICTORIA", "lat": -5.408197, "lon": -48.006482}, {"seq": 2, "codigo": "00270103", "cliente": "PEIXARIA CHAPEU DE C", "lat": -5.321883, "lon": -48.040758}, {"seq": 3, "codigo": "00270181", "cliente": "ADEGA ALICE E ARTU", "lat": -5.323291, "lon": -48.036393}, {"seq": 4, "codigo": "00250208", "cliente": "BAR DO JACO", "lat": -5.359543, "lon": -48.105061}, {"seq": 5, "codigo": "00250333", "cliente": "LABODEGAS BAR", "lat": -5.31862, "lon": -48.222582}, {"seq": 6, "codigo": "00250209", "cliente": "BAR DO CORINTHIANO", "lat": -5.318261, "lon": -48.223219}, {"seq": 7, "codigo": "00250012", "cliente": "TERRACO BAR ZENA", "lat": -5.31346, "lon": -48.221901}, {"seq": 8, "codigo": "00250189", "cliente": "SUPERM PAGUE MENOS", "lat": -5.316322, "lon": -48.225646}, {"seq": 9, "codigo": "00250060", "cliente": "BAR FUNDO D QUINTAL", "lat": -5.317037, "lon": -48.225095}, {"seq": 10, "codigo": "00250357", "cliente": "ADEGA LUCIANO", "lat": -5.317507, "lon": -48.225081}, {"seq": 11, "codigo": "00250203", "cliente": "SUPERMERCADO GALVAO", "lat": -5.317101, "lon": -48.226763}, {"seq": 12, "codigo": "00250275", "cliente": "ADEGA RITHI", "lat": -5.318226, "lon": -48.226724}, {"seq": 13, "codigo": "00250018", "cliente": "CABANA DO SOL", "lat": -5.320168, "lon": -48.226743}, {"seq": 14, "codigo": "00250271", "cliente": "MERC ALTAS HORAS", "lat": -5.31838, "lon": -48.228333}, {"seq": 15, "codigo": "00250300", "cliente": "ADEGA DO LORIM", "lat": -5.318047, "lon": -48.2287}, {"seq": 16, "codigo": "00250002", "cliente": "DEPOSITO DO ROBERTO", "lat": -5.315629, "lon": -48.229936}, {"seq": 17, "codigo": "00250115", "cliente": "BOM PRECO SUPERMERCA", "lat": -5.316138, "lon": -48.226919}, {"seq": 18, "codigo": "00250326", "cliente": "ESFIHARIA", "lat": -5.316142, "lon": -48.226791}, {"seq": 19, "codigo": "00250373", "cliente": "ESQUINA DA BEBIDA", "lat": -5.313951, "lon": -48.22617}, {"seq": 20, "codigo": "00320128", "cliente": "L B ESQUINA 10", "lat": -5.259194, "lon": -48.210456}, {"seq": 21, "codigo": "00320057", "cliente": "COMERCIAL ANDRESSA", "lat": -5.259302, "lon": -48.210301}, {"seq": 22, "codigo": "00320117", "cliente": "SUP EMANUEL EIRELI", "lat": -5.259863, "lon": -48.207918}, {"seq": 23, "codigo": "00320093", "cliente": "ARENA LANCHES", "lat": -5.260454, "lon": -48.205425}, {"seq": 24, "codigo": "00320001", "cliente": "ADEGA DO DIEGO    00", "lat": -5.259036, "lon": -48.204475}, {"seq": 25, "codigo": "00320061", "cliente": "SUPERMERCADO TOCANTI", "lat": -5.258682, "lon": -48.202664}, {"seq": 26, "codigo": "00320108", "cliente": "ADEGA CENTRAL JR", "lat": -5.257277, "lon": -48.200611}, {"seq": 27, "codigo": "00320004", "cliente": "BAR DO CHICO      02", "lat": -5.257271, "lon": -48.199901}, {"seq": 28, "codigo": "00320009", "cliente": "PEIXARIA DA MARY", "lat": -5.254513, "lon": -48.199355}, {"seq": 29, "codigo": "00320132", "cliente": "CENTRAL DA ORLA", "lat": -5.254109, "lon": -48.200891}, {"seq": 30, "codigo": "00320134", "cliente": "BAR DO RAIMUNDIM", "lat": -5.25472, "lon": -48.200286}, {"seq": 31, "codigo": "00320123", "cliente": "COMERCIAL KAYANNE", "lat": -5.259901, "lon": -48.205161}, {"seq": 32, "codigo": "00320121", "cliente": "ADEGA FERREIRA    01", "lat": -5.260038, "lon": -48.205236}, {"seq": 33, "codigo": "00320118", "cliente": "ADEGA ALTA HORAS", "lat": -5.262555, "lon": -48.208498}, {"seq": 34, "codigo": "00250360", "cliente": "ADEGA EMILY", "lat": -5.312627, "lon": -48.22739}, {"seq": 35, "codigo": "00260414", "cliente": "ACOU E ADEGA 2 IRMAO", "lat": -5.314655, "lon": -48.4636}, {"seq": 36, "codigo": "00260382", "cliente": "BAR DO TIAGO", "lat": -5.316425, "lon": -48.464592}, {"seq": 37, "codigo": "00260435", "cliente": "BAR SABOR DA BEBIDA", "lat": -5.314866, "lon": -48.465275}, {"seq": 38, "codigo": "00260215", "cliente": "JF DISTRIBUIDORA", "lat": -5.31501, "lon": -48.466182}, {"seq": 39, "codigo": "00260418", "cliente": "ADEGA DO ALRINO", "lat": -5.363375, "lon": -48.53863}, {"seq": 40, "codigo": "00260434", "cliente": "MERCEARIA DA MARIA04", "lat": -5.415525, "lon": -48.57236}, {"seq": 41, "codigo": "00260429", "cliente": "MA CONVENIENCIA", "lat": -5.416755, "lon": -48.572241}, {"seq": 42, "codigo": "00260371", "cliente": "DEP DE BEB TALISMA", "lat": -5.365655, "lon": -48.546491}, {"seq": 43, "codigo": "00260370", "cliente": "CENTRAL DO GELO", "lat": -5.368625, "lon": -48.541495}, {"seq": 44, "codigo": "00260358", "cliente": "DISTR WHOSTO", "lat": -5.368525, "lon": -48.541283}, {"seq": 45, "codigo": "00260036", "cliente": "BAR DA IVANILDE", "lat": -5.366881, "lon": -48.539801}, {"seq": 46, "codigo": "00260261", "cliente": "COMERCIAL CRISTIANE", "lat": -5.366324, "lon": -48.539467}, {"seq": 47, "codigo": "00260302", "cliente": "SHOW DE OFERTAS", "lat": -5.364972, "lon": -48.537918}, {"seq": 48, "codigo": "00260167", "cliente": "POINT DO FORRO", "lat": -5.365251, "lon": -48.532951}, {"seq": 49, "codigo": "00260408", "cliente": "ESQUINA 10        01", "lat": -5.31481, "lon": -48.464361}, {"seq": 50, "codigo": "00250374", "cliente": "SPORT BAR         01", "lat": -5.32586, "lon": -48.226125}, {"seq": 51, "codigo": "00250375", "cliente": "HAPPY BURGUER", "lat": -5.322231, "lon": -48.226341}, {"seq": 52, "codigo": "00250103", "cliente": "ADEGA POSTO SAMPAIO", "lat": -5.322699, "lon": -48.224464}, {"seq": 53, "codigo": "00250180", "cliente": "BAR DO PISADINHA  00", "lat": -5.341888, "lon": -48.188234}, {"seq": 54, "codigo": "00250295", "cliente": "BAR JAMILSON", "lat": -5.344377, "lon": -48.186522}]}];
+const ROTAS = [{"id": "20261228002", "pagina": "QKA-2010-Motorista-740", "exclusao": "20261228002", "rotulo": "QKA-2010 - Motorista 740", "veiculo": "QKA-2010", "motorista_numero": "740", "paradas": [{"seq": 1, "codigo": "00012789", "cliente": "POUSADA BEIRA RIO 01", "lat": -5.650656, "lon": -48.131931}]}, {"id": "20261228003", "pagina": "TVA-4J64-Motorista-703", "exclusao": "20261228003", "rotulo": "TVA-4J64 - Motorista 703", "veiculo": "TVA-4J64", "motorista_numero": "703", "paradas": [{"seq": 1, "codigo": "00012728", "cliente": "ADEGA COELHO", "lat": -5.64742, "lon": -48.125911}, {"seq": 2, "codigo": "00011742", "cliente": "ADEGA E CONV GELADAO", "lat": -5.64843, "lon": -48.123273}, {"seq": 3, "codigo": "00010115", "cliente": "LANC DA LUZIA", "lat": -5.651246, "lon": -48.121531}, {"seq": 4, "codigo": "00012122", "cliente": "LANCHONETE GOIAS  03", "lat": -5.654535, "lon": -48.121618}, {"seq": 5, "codigo": "00012855", "cliente": "COMERCIAL ARAGUAIA05", "lat": -5.652356, "lon": -48.120105}, {"seq": 6, "codigo": "00011818", "cliente": "ALTOS BAR", "lat": -5.654813, "lon": -48.107193}, {"seq": 7, "codigo": "00011629", "cliente": "VARANDAS BAR      00", "lat": -5.653902, "lon": -48.106276}, {"seq": 8, "codigo": "00012664", "cliente": "AMIGOS BAR POINT", "lat": -5.652689, "lon": -48.106759}, {"seq": 9, "codigo": "00011274", "cliente": "BAR POR DO SOL    05", "lat": -5.653929, "lon": -48.102817}, {"seq": 10, "codigo": "00012754", "cliente": "MINI BOX JP", "lat": -5.656452, "lon": -48.10047}, {"seq": 11, "codigo": "00030325", "cliente": "BAR DO WELSON", "lat": -5.657595, "lon": -48.100211}, {"seq": 12, "codigo": "00012758", "cliente": "COM BOM PRECO", "lat": -5.657826, "lon": -48.101057}, {"seq": 13, "codigo": "00012320", "cliente": "SUP ESQUINAO", "lat": -5.656942, "lon": -48.102397}, {"seq": 14, "codigo": "00012211", "cliente": "BAR SAO JOSE      00", "lat": -5.656842, "lon": -48.102835}, {"seq": 15, "codigo": "00012837", "cliente": "MERCANTIL 2G", "lat": -5.655575, "lon": -48.103505}, {"seq": 16, "codigo": "00012319", "cliente": "COVENIENCIA SOUSA", "lat": -5.65235, "lon": -48.102423}, {"seq": 17, "codigo": "00012516", "cliente": "ADEGA DO NENEN", "lat": -5.65265, "lon": -48.104732}, {"seq": 18, "codigo": "00012777", "cliente": "ENCANTO DA VILA   01", "lat": -5.648627, "lon": -48.104785}, {"seq": 19, "codigo": "00011893", "cliente": "BAR DO GILFRANKS", "lat": -5.648626, "lon": -48.105626}, {"seq": 20, "codigo": "00011463", "cliente": "ADEGA 5 IRMAOS", "lat": -5.646459, "lon": -48.106755}, {"seq": 21, "codigo": "00012742", "cliente": "DEUSA CALDO", "lat": -5.651685, "lon": -48.112}]}, {"id": "20261228004", "pagina": "RMA-4H84-Motorista-704", "exclusao": "20261228004", "rotulo": "RMA-4H84 - Motorista 704", "veiculo": "RMA-4H84", "motorista_numero": "704", "paradas": [{"seq": 1, "codigo": "00270195", "cliente": "ADEGA VICTORIA", "lat": -5.408197, "lon": -48.006482}, {"seq": 2, "codigo": "00270103", "cliente": "PEIXARIA CHAPEU DE C", "lat": -5.321883, "lon": -48.040758}, {"seq": 3, "codigo": "00270181", "cliente": "ADEGA ALICE E ARTU", "lat": -5.323291, "lon": -48.036393}, {"seq": 4, "codigo": "00250208", "cliente": "BAR DO JACO", "lat": -5.359543, "lon": -48.105061}, {"seq": 5, "codigo": "00250333", "cliente": "LABODEGAS BAR", "lat": -5.31862, "lon": -48.222582}, {"seq": 6, "codigo": "00250209", "cliente": "BAR DO CORINTHIANO", "lat": -5.318261, "lon": -48.223219}, {"seq": 7, "codigo": "00250012", "cliente": "TERRACO BAR ZENA", "lat": -5.31346, "lon": -48.221901}, {"seq": 8, "codigo": "00250189", "cliente": "SUPERM PAGUE MENOS", "lat": -5.316322, "lon": -48.225646}, {"seq": 9, "codigo": "00250060", "cliente": "BAR FUNDO D QUINTAL", "lat": -5.317037, "lon": -48.225095}, {"seq": 10, "codigo": "00250357", "cliente": "ADEGA LUCIANO", "lat": -5.317507, "lon": -48.225081}, {"seq": 11, "codigo": "00250203", "cliente": "SUPERMERCADO GALVAO", "lat": -5.317101, "lon": -48.226763}, {"seq": 12, "codigo": "00250275", "cliente": "ADEGA RITHI", "lat": -5.318226, "lon": -48.226724}, {"seq": 13, "codigo": "00250018", "cliente": "CABANA DO SOL", "lat": -5.320168, "lon": -48.226743}, {"seq": 14, "codigo": "00250271", "cliente": "MERC ALTAS HORAS", "lat": -5.31838, "lon": -48.228333}, {"seq": 15, "codigo": "00250300", "cliente": "ADEGA DO LORIM", "lat": -5.318047, "lon": -48.2287}, {"seq": 16, "codigo": "00250002", "cliente": "DEPOSITO DO ROBERTO", "lat": -5.315629, "lon": -48.229936}, {"seq": 17, "codigo": "00250115", "cliente": "BOM PRECO SUPERMERCA", "lat": -5.316138, "lon": -48.226919}, {"seq": 18, "codigo": "00250326", "cliente": "ESFIHARIA", "lat": -5.316142, "lon": -48.226791}, {"seq": 19, "codigo": "00250373", "cliente": "ESQUINA DA BEBIDA", "lat": -5.313951, "lon": -48.22617}, {"seq": 20, "codigo": "00320128", "cliente": "L B ESQUINA 10", "lat": -5.259194, "lon": -48.210456}, {"seq": 21, "codigo": "00320057", "cliente": "COMERCIAL ANDRESSA", "lat": -5.259302, "lon": -48.210301}, {"seq": 22, "codigo": "00320117", "cliente": "SUP EMANUEL EIRELI", "lat": -5.259863, "lon": -48.207918}, {"seq": 23, "codigo": "00320093", "cliente": "ARENA LANCHES", "lat": -5.260454, "lon": -48.205425}, {"seq": 24, "codigo": "00320001", "cliente": "ADEGA DO DIEGO    00", "lat": -5.259036, "lon": -48.204475}, {"seq": 25, "codigo": "00320061", "cliente": "SUPERMERCADO TOCANTI", "lat": -5.258682, "lon": -48.202664}, {"seq": 26, "codigo": "00320108", "cliente": "ADEGA CENTRAL JR", "lat": -5.257277, "lon": -48.200611}, {"seq": 27, "codigo": "00320004", "cliente": "BAR DO CHICO      02", "lat": -5.257271, "lon": -48.199901}, {"seq": 28, "codigo": "00320009", "cliente": "PEIXARIA DA MARY", "lat": -5.254513, "lon": -48.199355}, {"seq": 29, "codigo": "00320132", "cliente": "CENTRAL DA ORLA", "lat": -5.254109, "lon": -48.200891}, {"seq": 30, "codigo": "00320134", "cliente": "BAR DO RAIMUNDIM", "lat": -5.25472, "lon": -48.200286}, {"seq": 31, "codigo": "00320123", "cliente": "COMERCIAL KAYANNE", "lat": -5.259901, "lon": -48.205161}, {"seq": 32, "codigo": "00320121", "cliente": "ADEGA FERREIRA    01", "lat": -5.260038, "lon": -48.205236}, {"seq": 33, "codigo": "00320118", "cliente": "ADEGA ALTA HORAS", "lat": -5.262555, "lon": -48.208498}, {"seq": 34, "codigo": "00250360", "cliente": "ADEGA EMILY", "lat": -5.312627, "lon": -48.22739}, {"seq": 35, "codigo": "00260414", "cliente": "ACOU E ADEGA 2 IRMAO", "lat": -5.314655, "lon": -48.4636}, {"seq": 36, "codigo": "00260382", "cliente": "BAR DO TIAGO", "lat": -5.316425, "lon": -48.464592}, {"seq": 37, "codigo": "00260435", "cliente": "BAR SABOR DA BEBIDA", "lat": -5.314866, "lon": -48.465275}, {"seq": 38, "codigo": "00260215", "cliente": "JF DISTRIBUIDORA", "lat": -5.31501, "lon": -48.466182}, {"seq": 39, "codigo": "00260418", "cliente": "ADEGA DO ALRINO", "lat": -5.363375, "lon": -48.53863}, {"seq": 40, "codigo": "00260434", "cliente": "MERCEARIA DA MARIA04", "lat": -5.415525, "lon": -48.57236}, {"seq": 41, "codigo": "00260429", "cliente": "MA CONVENIENCIA", "lat": -5.416755, "lon": -48.572241}, {"seq": 42, "codigo": "00260371", "cliente": "DEP DE BEB TALISMA", "lat": -5.365655, "lon": -48.546491}, {"seq": 43, "codigo": "00260370", "cliente": "CENTRAL DO GELO", "lat": -5.368625, "lon": -48.541495}, {"seq": 44, "codigo": "00260358", "cliente": "DISTR WHOSTO", "lat": -5.368525, "lon": -48.541283}, {"seq": 45, "codigo": "00260036", "cliente": "BAR DA IVANILDE", "lat": -5.366881, "lon": -48.539801}, {"seq": 46, "codigo": "00260261", "cliente": "COMERCIAL CRISTIANE", "lat": -5.366324, "lon": -48.539467}, {"seq": 47, "codigo": "00260302", "cliente": "SHOW DE OFERTAS", "lat": -5.364972, "lon": -48.537918}, {"seq": 48, "codigo": "00260167", "cliente": "POINT DO FORRO", "lat": -5.365251, "lon": -48.532951}, {"seq": 49, "codigo": "00260408", "cliente": "ESQUINA 10        01", "lat": -5.31481, "lon": -48.464361}, {"seq": 50, "codigo": "00250374", "cliente": "SPORT BAR         01", "lat": -5.32586, "lon": -48.226125}, {"seq": 51, "codigo": "00250375", "cliente": "HAPPY BURGUER", "lat": -5.322231, "lon": -48.226341}, {"seq": 52, "codigo": "00250103", "cliente": "ADEGA POSTO SAMPAIO", "lat": -5.322699, "lon": -48.224464}, {"seq": 53, "codigo": "00250180", "cliente": "BAR DO PISADINHA  00", "lat": -5.341888, "lon": -48.188234}, {"seq": 54, "codigo": "00250295", "cliente": "BAR JAMILSON", "lat": -5.344377, "lon": -48.186522}]}];
 const DATA_ISO = '2026-12-28';
 const DIA_BANCO = '2026-12-28_2737';  // o dia no Firestore, por revenda (ver revendas.py)
 const ORIGEM_GERAL = {"lat": -5.6462, "lon": -48.1168};
@@ -305,8 +317,12 @@ function rotuloComAjuste(rota, ajuste) {
 
 let ultimoStatus = {};
 let ultimosAjustes = {};
-let paginasExcluidas = new Set();  // rotas excluidas no painel administrativo
+let rotasExcluidas = new Set();  // rota_id dos registros de exclusao feitos na administracao
 let rotasFinalizadas = {};  // rota -> registro do botao "Finalizar rota" (app.js)
+
+function foiExcluida(rota) {
+  return rotasExcluidas.has('excluida_' + rota.exclusao);
+}
 
 function horaDoFim(fim) {
   return new Date(fim.marcada_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -316,7 +332,7 @@ function horaDoFim(fim) {
 // terminam, sem esperar a chegada (decisao da empresa, 30/12/2026). Usa a placa de agora, ja' com a troca feita no painel.
 function mostrarSituacaoCaminhoes() {
   const caminhoes = new Map();
-  ROTAS.filter(r => !paginasExcluidas.has(r.pagina)).forEach(r => {
+  ROTAS.filter(r => !foiExcluida(r)).forEach(r => {
     const placa = (ultimosAjustes[r.id] || {}).veiculo || r.veiculo;
     if (placa) caminhoes.set(placa, (caminhoes.get(placa) || []).concat(rotasFinalizadas[r.id] || null));
   });
@@ -333,7 +349,7 @@ function mostrarSituacaoCaminhoes() {
 }
 
 function renderizar() {
-  const visiveis = ROTAS.filter(r => !paginasExcluidas.has(r.pagina));
+  const visiveis = ROTAS.filter(r => !foiExcluida(r));
   mostrarSituacaoCaminhoes();
   painelEl.innerHTML = visiveis.length < ROTAS.length
     ? '<p class="rota-excluida">' + (ROTAS.length - visiveis.length) + ' rota(s) excluída(s) nesta data.</p>'
@@ -343,7 +359,7 @@ function renderizar() {
     const paradasEfetivas = aplicarAjustePartadas(rota.paradas, ajuste);
     const contagem = { entregue: 0, devolucao: 0, fechado: 0, pendente: 0 };
     const linhas = paradasEfetivas.map(p => {
-      const status = ultimoStatus[p.codigo] || '';
+      const status = statusDaParada(ultimoStatus, rota.id, p.codigo);
       contagem[status || 'pendente']++;
       return '<div class="painel-linha status-' + (status || 'pendente') + '">' +
         '<span class="p-seq">' + p.seq + '. ' + escaparHtml(p.cliente) + (p.mensagem ? ' <span class="tag-mensagem">aviso</span>' : '') + '</span>' +
@@ -388,9 +404,9 @@ function aplicarFiltroMotorista(id) {
 // combinado, aplicando o mesmo ajuste manual (motorista/ordem/exclusao)
 // que os cards da lista ja mostram -- e respeitando o filtro de motorista.
 function gruposParaMapa(idFiltro) {
-  return ROTAS.filter(r => !paginasExcluidas.has(r.pagina) && (!idFiltro || r.id === idFiltro)).map(r => {
+  return ROTAS.filter(r => !foiExcluida(r) && (!idFiltro || r.id === idFiltro)).map(r => {
     const ajuste = ultimosAjustes[r.id] || null;
-    return { rotulo: rotuloComAjuste(r, ajuste), paradas: aplicarAjustePartadas(r.paradas, ajuste) };
+    return { id: r.id, rotulo: rotuloComAjuste(r, ajuste), paradas: aplicarAjustePartadas(r.paradas, ajuste) };
   });
 }
 
@@ -431,10 +447,10 @@ if (db) {
   db.collection('ajustes_rotas').where('data', '==', DIA_BANCO)
     .onSnapshot(snapshot => {
       ultimosAjustes = {};
-      paginasExcluidas = new Set();
+      rotasExcluidas = new Set();
       snapshot.forEach(doc => {
         const d = doc.data();
-        if (d.excluida) paginasExcluidas.add(d.pagina);
+        if (d.excluida) rotasExcluidas.add(d.rota_id);
         else if (d.motorista_numero || d.veiculo || d.ordem || d.removidos || Object.values(d.mensagens || {}).some(Boolean)) ultimosAjustes[d.rota_id] = d;
       });
       renderizar();
@@ -622,11 +638,17 @@ function iconeParada(cor, status) {
 }
 
 let paradasNoMapa = [];     // { codigo, cor, marcador, titulo } do mapa que esta' na tela
-let situacaoNoMapa = {};  // codigo do cliente -> status marcado pelo motorista
+let situacaoNoMapa = {};  // codigo da marcacao -> status marcado pelo motorista
 let ouvindoSituacao = false;
 
+// Cliente em duas cargas do dia e' marcado como romaneio-cliente (ver CHAVES na
+// pagina da rota).
+function statusDaParada(marcados, rota, codigo) {
+  return marcados[rota + '-' + codigo] || marcados[codigo] || '';
+}
+
 function pintarSituacao(p) {
-  const status = situacaoNoMapa[p.codigo] || '';
+  const status = statusDaParada(situacaoNoMapa, p.rota, p.codigo);
   if (p.status === status) return;
   p.status = status;
   p.marcador.setIcon(iconeParada(p.cor, status));
@@ -678,9 +700,9 @@ function construirMapaGeral(grupos) {
     item.className = 'legenda-item';
     item.innerHTML = '<span class="legenda-cor" style="background:' + cor + '"></span>' + escaparHtml(grupo.rotulo);
     legendaEl.appendChild(item);
-    grupo.paradas.forEach(p => {
+    grupo.paradas.filter(p => p.lat !== null).forEach(p => {
       pontos.push([p.lat, p.lon]);
-      const parada = { codigo: p.codigo, cor, titulo: '<b>' + escaparHtml(grupo.rotulo) + '</b><br>' + p.seq + '. ' + escaparHtml(p.cliente) };
+      const parada = { rota: grupo.id, codigo: p.codigo, cor, titulo: '<b>' + escaparHtml(grupo.rotulo) + '</b><br>' + p.seq + '. ' + escaparHtml(p.cliente) };
       parada.marcador = L.marker([p.lat, p.lon]).bindPopup('').addTo(mapa);
       pintarSituacao(parada);
       paradasNoMapa.push(parada);

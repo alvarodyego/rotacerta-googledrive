@@ -55,7 +55,14 @@ header .sub { font-size: 0.8rem; color: var(--texto-2); margin-top: 2px; }
 /* mapas */
 #mapa { width: 100%; height: 48vh; min-height: 320px; background: #e6ebe8; }
 .mapa-geral-details { background: #fff; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); }
-.mapa-geral-details summary { padding: 13px 16px; font-size: 0.9rem; font-weight: 600; color: var(--verde); cursor: pointer; }
+.mapa-geral-details { padding: 12px 14px; }
+.mapa-geral-details summary, .gaveta > summary { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; max-width: 420px; margin: 0 auto; padding: 10px 16px; border: 1px solid var(--verde); border-radius: 10px; background: var(--verde); color: #fff; font-size: 0.95rem; font-weight: 600; text-align: center; cursor: pointer; list-style: none; -webkit-user-select: none; user-select: none; }
+.mapa-geral-details summary::-webkit-details-marker, .gaveta > summary::-webkit-details-marker { display: none; }
+.mapa-geral-details summary:focus-visible, .gaveta > summary:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+.mapa-geral-details summary svg { flex: none; }
+.mapa-geral-details[open] summary { margin-bottom: 12px; background: #fff; color: var(--verde); }
+details > summary .ao-fechar, details[open] > summary .ao-abrir { display: none; }
+details[open] > summary .ao-fechar { display: inline; }
 .mapa-geral { width: 100%; height: 60vh; min-height: 400px; }
 .legenda-motoristas { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; font-size: 0.8rem; }
 .legenda-item { display: flex; align-items: center; gap: 6px; }
@@ -192,6 +199,11 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 .admin-linha input, .ajuste-campo select, .ajuste-campo input[type=text] { min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid #c3ccc7; background: #fff; }
 .admin-linha button, .admin-topo button, .exclusao-linha button, .ajuste-botoes button { min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--verde); background: var(--verde); color: #fff; font-size: 0.9rem; font-weight: 600; }
 .exclusao-linha button.btn-excluir, .admin-topo button.btn-excluir, .ajuste-botoes button.btn-limpar { background: #fff; border-color: var(--devolucao); color: var(--devolucao); }
+.gaveta { margin: 8px 0 28px; }
+.gaveta > summary { margin: 0; background: #fff; border-color: #c3ccc7; color: var(--texto-2); }
+.gaveta[open] > summary { margin-bottom: 14px; }
+.gaveta .gaveta { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--borda); }
+.gaveta-aviso:not(:empty) { padding: 2px 8px; border-radius: 6px; background: var(--devolucao); color: #fff; font-size: 0.72rem; white-space: nowrap; }
 .admin-topo { display: flex; gap: 8px; padding: 4px 0; flex-wrap: wrap; }
 .admin-topo button:disabled { opacity: 0.4; cursor: default; }
 .exclusao-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -227,11 +239,11 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>MVX-7A14 - Motorista 783</h1>
-    <div class="sub">Guaraí &middot; Rota de 30/12/2026 &middot; Atualizado em 01/01/2027 06:32</div>
+    <div class="sub">Guaraí &middot; Rota de 30/12/2026 &middot; Atualizado em 01/01/2027 08:05</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
-<div class="aviso-linha-reta"><b>Também estão nesta carga, sem localização no mapa:</b> HOTEL FAZENDA (02070071, pedido 0019)</div>
+<div class="aviso-linha-reta"><b>Sem localização no mapa (ficam no fim da lista):</b> HOTEL FAZENDA (02070071, pedido 0019)</div>
 <div id="avisoAjuste"></div><div id="mapa"></div>
 <main>
   <ol class="paradas" id="listaParadas"></ol>
@@ -248,7 +260,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"seq": 1, "codigo": "02070043", "pedido": "0020", "cliente": "SUPRI MIX JK      01", "endereco": "RUA JK - CENTRO - FORTALEZA DO TABOCAO/TO - CEP 77708000", "lat": -9.054764, "lon": -48.520568, "dist_anterior_km": 25.472, "dist_proxima_km": 0.3959, "vendedores": {"206": ["0020"]}, "telefones": ["5563984542549"]}, {"seq": 2, "codigo": "02070067", "pedido": "0021", "cliente": "DIST JACARANDA", "endereco": "RUA JACARANDA 84 - CENTENARIO - FORTALEZA DO TABOCAO/TO - CEP 77708000", "lat": -9.055311, "lon": -48.52316, "dist_anterior_km": 0.3959, "dist_proxima_km": 0.4764, "vendedores": {"206": ["0021"]}, "telefones": ["5563992697235"]}, {"seq": 3, "codigo": "02070049", "pedido": "0014", "cliente": "JANTINHA DA MANU", "endereco": "AV VITORIA REGIA 28 - CENTENARIO - FORTALEZA DO TABOCAO/TO - CEP 77708000", "lat": -9.056573, "lon": -48.525715, "dist_anterior_km": 0.4764, "dist_proxima_km": 0.2855, "vendedores": {"206": ["0014"]}, "telefones": ["5563991886461"]}, {"seq": 4, "codigo": "02070060", "pedido": "0001 / 0002", "cliente": "DISTRIBUIDORA FARIA", "endereco": "RUA FLAMBOYANT - CENTENARIO - FORTALEZA DO TABOCAO/TO - CEP 77708000", "lat": -9.056177, "lon": -48.52655, "dist_anterior_km": 0.2855, "dist_proxima_km": 0.7295, "vendedores": {"206": ["0001", "0002"]}, "telefones": ["5563984714869"]}, {"seq": 5, "codigo": "02070029", "pedido": "0018", "cliente": "COMER HORTIFRUTI ECO", "endereco": "AV PEDRO LUDUVICO 3 - CENTRO - FORTALEZA DO TABOCAO/TO - CEP 77708000", "lat": -9.056939, "lon": -48.520801, "dist_anterior_km": 0.7295, "dist_proxima_km": 0.1901, "vendedores": {"206": ["0018"]}, "telefones": ["5563984227643"]}, {"seq": 6, "codigo": "02070053", "pedido": "0003", "cliente": "DIST BEBIDA DELIVERY", "endereco": "AV PAULISTA - CENTRO - FORTALEZA DO TABOCAO/TO - CEP 77708000", "lat": -9.058239, "lon": -48.520458, "dist_anterior_km": 0.1901, "dist_proxima_km": 32.981300000000005, "vendedores": {"206": ["0003"]}, "telefones": ["5563984320456"]}, {"seq": 7, "codigo": "02170049", "pedido": "0017", "cliente": "SORVETERIA ALVES  01", "endereco": "AV AZARIA VIEIRA BARROS 1 - JABAQUARA - RIO DOS BOIS/TO - CEP 77655000", "lat": -9.344271, "lon": -48.537818, "dist_anterior_km": 32.981300000000005, "dist_proxima_km": 0.3419, "vendedores": {"206": ["0017"]}, "telefones": ["5563984496128"]}, {"seq": 8, "codigo": "02170045", "pedido": "0016", "cliente": "BAR SAO LUIZ", "endereco": "RUA SENADOR QUEIROZ - JABAQUARA - RIO DOS BOIS/TO - CEP 77655000", "lat": -9.345318, "lon": -48.539834, "dist_anterior_km": 0.3419, "dist_proxima_km": 0.6203, "vendedores": {"206": ["0016"]}, "telefones": ["5563992474571"]}, {"seq": 9, "codigo": "02170009", "pedido": "0013", "cliente": "SUPER NOVO LAR 01", "endereco": "RUA 5 ESQUINA COM AV - CENTRO - RIO DOS BOIS/TO - CEP 77655000", "lat": -9.345079, "lon": -48.535791, "dist_anterior_km": 0.6203, "dist_proxima_km": 0.2094, "vendedores": {"206": ["0013"]}, "telefones": ["556335301113"]}, {"seq": 10, "codigo": "02170043", "pedido": "0022", "cliente": "CASA DE CARNE     01", "endereco": "AV BERNARDO SAYAO 127 - CENTRO - RIO DOS BOIS/TO - CEP 77655000", "lat": -9.343527, "lon": -48.534777, "dist_anterior_km": 0.2094, "dist_proxima_km": 0.12819999999999998, "vendedores": {"206": ["0022"]}, "telefones": ["5563985131484"]}, {"seq": 11, "codigo": "02170044", "pedido": "0015", "cliente": "COMERCIAL PAG E LEVE", "endereco": "AV BERNARDO SAYAO 160 - CENTRO - RIO DOS BOIS/TO - CEP 77655000", "lat": -9.342403, "lon": -48.534494, "dist_anterior_km": 0.12819999999999998, "dist_proxima_km": 0.12279999999999999, "vendedores": {"206": ["0015"]}, "telefones": ["5563992691420"]}, {"seq": 12, "codigo": "02170051", "pedido": "0005", "cliente": "RIOS CONVENIENCIA", "endereco": "PRC SEBASTIAO BORBA DOS SANTOS 93 - CENTRO - RIO DOS BOIS/TO - CEP 77655000", "lat": -9.343049, "lon": -48.534409, "dist_anterior_km": 0.12279999999999999, "dist_proxima_km": 0.36369999999999997, "vendedores": {"206": ["0005"]}, "telefones": ["5563992762226"]}, {"seq": 13, "codigo": "02170047", "pedido": "0006 / 0007 / 0008", "cliente": "ARENA RIOS", "endereco": "AV AZARIAS VIEIRA DE BARROS QD 03 LOTE 07 - DIRETOR SUL - RIO DOS BOIS/TO - CEP 77655000", "lat": -9.340497, "lon": -48.532959, "dist_anterior_km": 0.36369999999999997, "dist_proxima_km": null, "vendedores": {"206": ["0006", "0007", "0008"]}, "telefones": ["5563984859520"]}];
+const PARADAS = [{"seq": 1, "codigo": "02070043", "pedido": "0020", "cliente": "SUPRI MIX JK      01", "endereco": "RUA JK - CENTRO - FORTALEZA DO TABOCAO/TO - CEP 77708000", "lat": -9.054764, "lon": -48.520568, "dist_anterior_km": 25.472, "dist_proxima_km": 0.3959, "vendedores": {"206": ["0020"]}, "telefones": ["5563984542549"]}, {"seq": 2, "codigo": "02070067", "pedido": "0021", "cliente": "DIST JACARANDA", "endereco": "RUA JACARANDA 84 - CENTENARIO - FORTALEZA DO TABOCAO/TO - CEP 77708000", "lat": -9.055311, "lon": -48.52316, "dist_anterior_km": 0.3959, "dist_proxima_km": 0.4764, "vendedores": {"206": ["0021"]}, "telefones": ["5563992697235"]}, {"seq": 3, "codigo": "02070049", "pedido": "0014", "cliente": "JANTINHA DA MANU", "endereco": "AV VITORIA REGIA 28 - CENTENARIO - FORTALEZA DO TABOCAO/TO - CEP 77708000", "lat": -9.056573, "lon": -48.525715, "dist_anterior_km": 0.4764, "dist_proxima_km": 0.2855, "vendedores": {"206": ["0014"]}, "telefones": ["5563991886461"]}, {"seq": 4, "codigo": "02070060", "pedido": "0001 / 0002", "cliente": "DISTRIBUIDORA FARIA", "endereco": "RUA FLAMBOYANT - CENTENARIO - FORTALEZA DO TABOCAO/TO - CEP 77708000", "lat": -9.056177, "lon": -48.52655, "dist_anterior_km": 0.2855, "dist_proxima_km": 0.7295, "vendedores": {"206": ["0001", "0002"]}, "telefones": ["5563984714869"]}, {"seq": 5, "codigo": "02070029", "pedido": "0018", "cliente": "COMER HORTIFRUTI ECO", "endereco": "AV PEDRO LUDUVICO 3 - CENTRO - FORTALEZA DO TABOCAO/TO - CEP 77708000", "lat": -9.056939, "lon": -48.520801, "dist_anterior_km": 0.7295, "dist_proxima_km": 0.1901, "vendedores": {"206": ["0018"]}, "telefones": ["5563984227643"]}, {"seq": 6, "codigo": "02070053", "pedido": "0003", "cliente": "DIST BEBIDA DELIVERY", "endereco": "AV PAULISTA - CENTRO - FORTALEZA DO TABOCAO/TO - CEP 77708000", "lat": -9.058239, "lon": -48.520458, "dist_anterior_km": 0.1901, "dist_proxima_km": 32.981300000000005, "vendedores": {"206": ["0003"]}, "telefones": ["5563984320456"]}, {"seq": 7, "codigo": "02170049", "pedido": "0017", "cliente": "SORVETERIA ALVES  01", "endereco": "AV AZARIA VIEIRA BARROS 1 - JABAQUARA - RIO DOS BOIS/TO - CEP 77655000", "lat": -9.344271, "lon": -48.537818, "dist_anterior_km": 32.981300000000005, "dist_proxima_km": 0.3419, "vendedores": {"206": ["0017"]}, "telefones": ["5563984496128"]}, {"seq": 8, "codigo": "02170045", "pedido": "0016", "cliente": "BAR SAO LUIZ", "endereco": "RUA SENADOR QUEIROZ - JABAQUARA - RIO DOS BOIS/TO - CEP 77655000", "lat": -9.345318, "lon": -48.539834, "dist_anterior_km": 0.3419, "dist_proxima_km": 0.6203, "vendedores": {"206": ["0016"]}, "telefones": ["5563992474571"]}, {"seq": 9, "codigo": "02170009", "pedido": "0013", "cliente": "SUPER NOVO LAR 01", "endereco": "RUA 5 ESQUINA COM AV - CENTRO - RIO DOS BOIS/TO - CEP 77655000", "lat": -9.345079, "lon": -48.535791, "dist_anterior_km": 0.6203, "dist_proxima_km": 0.2094, "vendedores": {"206": ["0013"]}, "telefones": ["556335301113"]}, {"seq": 10, "codigo": "02170043", "pedido": "0022", "cliente": "CASA DE CARNE     01", "endereco": "AV BERNARDO SAYAO 127 - CENTRO - RIO DOS BOIS/TO - CEP 77655000", "lat": -9.343527, "lon": -48.534777, "dist_anterior_km": 0.2094, "dist_proxima_km": 0.12819999999999998, "vendedores": {"206": ["0022"]}, "telefones": ["5563985131484"]}, {"seq": 11, "codigo": "02170044", "pedido": "0015", "cliente": "COMERCIAL PAG E LEVE", "endereco": "AV BERNARDO SAYAO 160 - CENTRO - RIO DOS BOIS/TO - CEP 77655000", "lat": -9.342403, "lon": -48.534494, "dist_anterior_km": 0.12819999999999998, "dist_proxima_km": 0.12279999999999999, "vendedores": {"206": ["0015"]}, "telefones": ["5563992691420"]}, {"seq": 12, "codigo": "02170051", "pedido": "0005", "cliente": "RIOS CONVENIENCIA", "endereco": "PRC SEBASTIAO BORBA DOS SANTOS 93 - CENTRO - RIO DOS BOIS/TO - CEP 77655000", "lat": -9.343049, "lon": -48.534409, "dist_anterior_km": 0.12279999999999999, "dist_proxima_km": 0.36369999999999997, "vendedores": {"206": ["0005"]}, "telefones": ["5563992762226"]}, {"seq": 13, "codigo": "02170047", "pedido": "0006 / 0007 / 0008", "cliente": "ARENA RIOS", "endereco": "AV AZARIAS VIEIRA DE BARROS QD 03 LOTE 07 - DIRETOR SUL - RIO DOS BOIS/TO - CEP 77655000", "lat": -9.340497, "lon": -48.532959, "dist_anterior_km": 0.36369999999999997, "dist_proxima_km": null, "vendedores": {"206": ["0006", "0007", "0008"]}, "telefones": ["5563984859520"]}, {"seq": 14, "codigo": "02070071", "pedido": "0019", "cliente": "HOTEL FAZENDA", "endereco": "RUA FORTALEZA DO TABOCAO - ZONA RURAL - FORTALEZA DO TABOCAO/TO - CEP 77708000", "lat": null, "lon": null, "dist_anterior_km": 0.0, "dist_proxima_km": null, "vendedores": {"206": ["0019"]}, "telefones": ["5563984309801"]}];
 const ORIGEM = {"lat": -8.836716, "lon": -48.513202};
 const TRACADO_IDA = [[-8.836722, -48.513281], [-8.861243, -48.508343], [-8.931125, -48.50966], [-8.968888, -48.494955], [-9.028132, -48.503684], [-9.05477, -48.520548], [-9.055424, -48.523178], [-9.056585, -48.525724], [-9.056161, -48.526539], [-9.056981, -48.520812], [-9.058241, -48.520447], [-9.13984, -48.53627], [-9.170393, -48.535549], [-9.287396, -48.55356], [-9.335391, -48.535577], [-9.34424, -48.537869], [-9.345334, -48.539845], [-9.345079, -48.535791], [-9.343519, -48.534809], [-9.342397, -48.534516], [-9.343117, -48.534153], [-9.34051, -48.532965]];
 const TRACADO_VOLTA = [[-9.34051, -48.532965], [-9.287396, -48.55356], [-9.170714, -48.535586], [-9.139541, -48.536224], [-9.054189, -48.518112], [-9.027555, -48.50353], [-8.968888, -48.494955], [-8.931125, -48.50966], [-8.857522, -48.507968], [-8.836722, -48.513281]];
@@ -258,6 +270,7 @@ const ROTULO_ROTA = "MVX-7A14 - Motorista 783";
 const NUMERO_MOTORISTA = "783";
 const ROTA_ID = "20261230002";
 const PAGINA = "MVX-7A14-Motorista-783";
+const EXCLUSAO = "20261230002";
 const VEICULO_ORIGINAL = "MVX-7A14";
 // Mudam com a troca feita no painel do controlador (aplicarTroca).
 let rotuloAtual = ROTULO_ROTA, motoristaAtual = NUMERO_MOTORISTA, veiculoAtual = VEICULO_ORIGINAL;
@@ -316,27 +329,35 @@ try {
   console.error('Firebase nao inicializou (marcacao vai funcionar so neste aparelho):', e);
 }
 
-function chaveStatus(codigo) {
-  return 'status_' + DIA_BANCO + '_' + codigo;
-}
+// Cliente em duas cargas do mesmo dia: "chave" e' romaneio-cliente, para uma
+// entrega nao valer pela outra. O que foi marcado antes so' com o codigo do
+// cliente continua valendo ate' a parada ser marcada de novo.
+const CHAVES = new Map(PARADAS.filter(p => p.chave).map(p => [p.codigo, p.chave]));
+const chavesDe = codigo => CHAVES.has(codigo) ? [CHAVES.get(codigo), codigo] : [codigo];
+const chaveLocal = chave => 'status_' + DIA_BANCO + '_' + chave;
 function lerStatus(codigo) {
-  return localStorage.getItem(chaveStatus(codigo)) || '';
+  return chavesDe(codigo).map(c => localStorage.getItem(chaveLocal(c))).find(Boolean) || '';
+}
+function guardarStatus(codigo, status) {
+  if (status) localStorage.setItem(chaveLocal(chavesDe(codigo)[0]), status);
+  else chavesDe(codigo).forEach(c => localStorage.removeItem(chaveLocal(c)));
 }
 function salvarStatusRemoto(p, status) {
   if (!db) return;
-  const ref = db.collection('status_entregas').doc(DIA_BANCO + '_' + p.codigo);
+  const [chave] = chavesDe(p.codigo);
+  const ref = c => db.collection('status_entregas').doc(DIA_BANCO + '_' + c);
   if (status) {
-    ref.set({
+    ref(chave).set({
       data: DIA_BANCO,
       rotulo: rotuloAtual,
-      codigo: p.codigo,
+      codigo: chave,
       cliente: p.cliente,
       seq: p.seq,
       status: status,
       atualizado_em: firebase.firestore.FieldValue.serverTimestamp()
     }).catch(err => console.error('Falha ao sincronizar status:', err));
   } else {
-    ref.delete().catch(err => console.error('Falha ao limpar status remoto:', err));
+    chavesDe(p.codigo).forEach(c => ref(c).delete().catch(err => console.error('Falha ao limpar status remoto:', err)));
   }
 }
 function iconeNumerado(numero, cor, borda) {
@@ -467,11 +488,13 @@ const referencias = {};  // codigo -> { li, marker }, usado pra aplicar o status
 paradasEfetivas.forEach(p => {
   const li = document.createElement('li');
   li.className = 'parada' + (p.mensagem ? ' tem-mensagem' : '');
+  const noMapa = p.lat !== null;
   const origemTxt = (p.seq === 1) ? 'saída' : 'parada anterior';
-  const chegadaTxt = 'de ' + origemTxt + ': ' + p.dist_anterior_km.toFixed(2) + ' km';
-  const proximaTxt = (p.dist_proxima_km === null) ? 'última parada'
-    : ('próxima: ' + p.dist_proxima_km.toFixed(2) + ' km');
-  const mapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon;
+  const metaTxt = !noMapa ? '<b>Sem localização no mapa.</b> Confirme o endereço com o cliente ou com o vendedor.'
+    : 'de ' + origemTxt + ': ' + p.dist_anterior_km.toFixed(2) + ' km &middot; ' +
+      (p.dist_proxima_km === null ? 'última parada' : 'próxima: ' + p.dist_proxima_km.toFixed(2) + ' km');
+  const mapsUrl = noMapa ? 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon
+    : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.endereco);
   const mensagemHtml = p.mensagem ? '<div class="mensagem-admin">Aviso: ' + escaparHtml(p.mensagem) + '</div>' : '';
   const vendedorHtml = Object.keys(p.vendedores || {})
     .map(v => '<span class="vendedor">Vend. ' + v + '</span> ').join('');
@@ -481,9 +504,10 @@ paradasEfetivas.forEach(p => {
       '<div class="topo"><div class="cliente">' + vendedorHtml + escaparHtml(p.cliente) + '</div><div class="telefones"></div></div>' +
       '<div class="endereco">' + escaparHtml(p.endereco) + '</div>' +
       '<div class="codigo">Pedido ' + String(p.pedido).split(' / ').map(n => parseInt(n, 10)).join(' e ') + ' &middot; ' + p.codigo + '</div>' +
-      '<div class="meta">' + chegadaTxt + ' &middot; ' + proximaTxt + '</div>' +
+      '<div class="meta">' + metaTxt + '</div>' +
       mensagemHtml +
-      '<a class="btn-maps" href="' + mapsUrl + '" target="_blank" rel="noopener">Abrir no Google Maps</a>' +
+      (noMapa || p.endereco ? '<a class="btn-maps" href="' + mapsUrl + '" target="_blank" rel="noopener">' +
+        (noMapa ? 'Abrir no Google Maps' : 'Procurar o endereço no Google Maps') + '</a>' : '') +
       '<div class="status-botoes">' +
         '<button type="button" class="status-btn entregue" data-status="entregue">Entregue</button>' +
         '<button type="button" class="status-btn devolucao" data-status="devolucao">Devolução</button>' +
@@ -494,9 +518,9 @@ paradasEfetivas.forEach(p => {
   listaEl.appendChild(li);
   montarAvisoVendedor(li, p);
   mostrarTelefones(li, p);
-  pontos.push([p.lat, p.lon]);
+  if (noMapa) pontos.push([p.lat, p.lon]);
   const statusInicial = lerStatus(p.codigo);
-  const marker = L.marker([p.lat, p.lon], { icon: iconeNumerado(p.seq, CORES_STATUS[statusInicial]) })
+  const marker = noMapa && L.marker([p.lat, p.lon], { icon: iconeNumerado(p.seq, CORES_STATUS[statusInicial]) })
     .bindPopup('<b>' + p.seq + '. ' + p.codigo + ' - ' + escaparHtml(p.cliente) + '</b><br>' + escaparHtml(p.endereco))
     .addTo(mapa);
   aplicarStatus(li, statusInicial, marker, p.seq, !!p.mensagem);
@@ -505,11 +529,7 @@ paradasEfetivas.forEach(p => {
     btn.addEventListener('click', () => {
       const status = btn.dataset.status;
       const novo = btn.classList.contains('ativo') ? '' : status;
-      if (novo) {
-        localStorage.setItem(chaveStatus(p.codigo), novo);
-      } else {
-        localStorage.removeItem(chaveStatus(p.codigo));
-      }
+      guardarStatus(p.codigo, novo);
       aplicarStatus(li, novo, marker, p.seq, !!p.mensagem);
       salvarStatusRemoto(p, novo);
     });
@@ -521,14 +541,14 @@ paradasEfetivas.forEach(p => {
 // veio do localStorage, que e' so' um cache instantaneo local.
 if (db) {
   db.collection('status_entregas').where('data', '==', DIA_BANCO).get().then(snapshot => {
-    snapshot.forEach(doc => {
-      const dados = doc.data();
-      const ref = referencias[dados.codigo];
-      if (ref && dados.status && dados.status !== lerStatus(dados.codigo)) {
-        localStorage.setItem(chaveStatus(dados.codigo), dados.status);
-        const seqNum = parseInt(ref.li.querySelector('.num').textContent, 10);
-        aplicarStatus(ref.li, dados.status, ref.marker, seqNum, ref.mensagem);
-      }
+    const marcados = new Map();
+    snapshot.forEach(doc => marcados.set(doc.data().codigo, doc.data().status));
+    Object.entries(referencias).forEach(([codigo, ref]) => {
+      const status = chavesDe(codigo).map(c => marcados.get(c)).find(Boolean);
+      if (!status || status === lerStatus(codigo)) return;
+      guardarStatus(codigo, status);
+      const seqNum = parseInt(ref.li.querySelector('.num').textContent, 10);
+      aplicarStatus(ref.li, status, ref.marker, seqNum, ref.mensagem);
     });
   }).catch(err => console.error('Falha ao buscar status remoto:', err));
 }
@@ -548,7 +568,7 @@ if (pontos.length) {
   mapa.fitBounds(pontos, { padding: [30, 30] });
 }
 if (window.mostrarNomesNoMapa) {
-  mostrarNomesNoMapa(mapa, paradasEfetivas.map(p => ({ marcador: referencias[p.codigo].marker, nome: p.cliente, raio: 13 })));
+  mostrarNomesNoMapa(mapa, paradasEfetivas.filter(p => p.lat !== null).map(p => ({ marcador: referencias[p.codigo].marker, nome: p.cliente, raio: 13 })));
 }
 // O app.js mostra neste mapa a posicao do motorista andando.
 window.mapaDaRota = { mapa, pontos };
@@ -593,12 +613,11 @@ function mostrarRotaExcluida() {
     '<p class="rota-excluida">Esta rota foi retirada pelo administrativo. Fale com o supervisor antes de sair.</p>';
 }
 
-// Rota excluida no painel administrativo: o registro e' por dia + pagina
-// (placa/motorista), nao pelo codigo RTxxxxxx, porque o PathFind troca esses
-// codigos entre caminhoes quando exporta o mesmo dia de novo. Se a consulta
-// falhar (sem internet), a rota abre normalmente.
+// Rota excluida no painel administrativo: o registro e' por dia + romaneio
+// (ver chave_exclusao). Se a consulta falhar (sem internet), a rota abre
+// normalmente.
 if (db) {
-  const refExclusao = db.collection('ajustes_rotas').doc(DIA_BANCO + '_excluida_' + PAGINA);
+  const refExclusao = db.collection('ajustes_rotas').doc(DIA_BANCO + '_excluida_' + EXCLUSAO);
   // Sem internet, usa a ultima resposta guardada em vez de esperar a rede.
   const fonte = { source: navigator.onLine ? 'default' : 'cache' };
   const consulta = Promise.all([

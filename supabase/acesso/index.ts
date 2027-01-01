@@ -40,9 +40,14 @@ function sortear(letras: string, n: number): string {
   }
   return s;
 }
+// O caminhao tambem entra, pela placa (pedido da empresa, 01/01/2027): o codigo
+// e' a placa, e a senha padrao tambem.
+const ehPlaca = (codigo: string, perfil: string) => perfil === 'motorista' && /^[A-Z]{3}\d[A-Z\d]\d{2}$/.test(codigo);
+// A placa digitada como senha vale com ou sem traco, maiuscula ou minuscula.
+const semTraco = (codigo: string, senha: string) => (codigoDe(senha) === codigo ? codigo : senha);
 // Motorista digita na rua: so' numeros. Gestao: sem letras que se confundem.
-const senhaNova = (perfil: string) =>
-  perfil === 'motorista' ? sortear('0123456789', 6) : sortear('abcdefghjkmnpqrstuvwxyz23456789', 10);
+const senhaNova = (codigo: string, perfil: string) =>
+  ehPlaca(codigo, perfil) ? codigo : perfil === 'motorista' ? sortear('0123456789', 6) : sortear('abcdefghjkmnpqrstuvwxyz23456789', 10);
 
 function conferirSenha(senha: unknown, perfil: string): string {
   const s = typeof senha === 'string' ? senha : '';
@@ -91,7 +96,8 @@ async function entrar(p: any, origem: string) {
   const senha = typeof p.senha === 'string' ? p.senha.slice(0, 200) : '';
   if (!codigo || !senha) throw new Recusa(400, 'Digite o código e a senha.');
   const acertou = await contarTentativa(codigo, origem);
-  const [u] = await sql`select *, senha = extensions.crypt(${senha}, senha) as confere
+  const digitada = ehPlaca(codigo, 'motorista') ? semTraco(codigo, senha) : senha;
+  const [u] = await sql`select *, senha = extensions.crypt(${digitada}, senha) as confere
     from acesso.usuarios where codigo = ${codigo}`;
   if (!u || !u.confere) throw new Recusa(401, 'Código ou senha incorretos.');
   if (!u.ativo) throw new Recusa(403, 'Acesso bloqueado. Fale com o administrativo.');
@@ -247,13 +253,13 @@ async function gerir(eu: any, p: any) {
     }
     case 'senha': {
       const u = await alvo();
-      const senha = p.senha ? conferirSenha(p.senha, u.perfil) : senhaNova(u.perfil);
+      const senha = p.senha ? conferirSenha(ehPlaca(u.codigo, u.perfil) ? semTraco(u.codigo, String(p.senha)) : p.senha, u.perfil) : senhaNova(u.codigo, u.perfil);
       await sql.begin((tx: any) => gravarSenha(tx, u, senha));
       return { ...await lista(), senhas: [{ codigo: u.codigo, nome: u.nome, senha }] };
     }
     case 'gerar': { // todos os motoristas ativos que ainda nao tem senha
       const sem = await sql`select * from acesso.usuarios where perfil = 'motorista' and ativo and senha is null order by codigo limit 60`;
-      const senhas = sem.map((u: any) => ({ codigo: u.codigo, nome: u.nome, senha: senhaNova(u.perfil) }));
+      const senhas = sem.map((u: any) => ({ codigo: u.codigo, nome: u.nome, senha: senhaNova(u.codigo, u.perfil) }));
       // Um comando so' para todos: um por vez passava do tempo de espera da tela.
       await sql.begin(async (tx: any) => {
         await tx`update acesso.usuarios u set senha = extensions.crypt(n.senha, extensions.gen_salt('bf', 10)), senha_em = now()

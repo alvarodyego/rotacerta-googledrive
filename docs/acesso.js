@@ -176,8 +176,8 @@ window.Acesso = (function () {
   function pedirLogin(qual, pronto, texto, outro) {
     mostrar({
       titulo: TITULO[qual], outro,
-      texto: texto || 'Digite o seu código e a sua senha.',
-      campos: [{ nome: 'codigo', rotulo: qual === 'motorista' && !texto ? 'Código do motorista' : 'Código' },
+      texto: texto || (qual === 'motorista' ? 'Entre com o seu código ou com a placa do caminhão.' : 'Digite o seu código e a sua senha.'),
+      campos: [{ nome: 'codigo', rotulo: qual === 'motorista' ? 'Código ou placa' : 'Código' },
         { nome: 'senha', rotulo: 'Senha', senha: true }],
       enviar: async v => {
         const r = await pedir({ acao: 'entrar', codigo: v.codigo, senha: v.senha });
@@ -330,7 +330,7 @@ window.Acesso = (function () {
     if (diaBanco && window.firebase) {
       firebase.firestore().collection('ajustes_rotas').where('data', '==', diaBanco).onSnapshot(achados => {
         const excluidas = new Set(), trocas = new Map();
-        achados.forEach(doc => { const d = doc.data(); if (d.excluida) excluidas.add(d.pagina); else trocas.set(d.rota_id, d); });
+        achados.forEach(doc => { const d = doc.data(); if (d.excluida) excluidas.add(d.rota_id); else trocas.set(d.rota_id, d); });
         itens.forEach(li => {
           const troca = trocas.get(li.dataset.rota) || {}, placa = li.querySelector('.placa'), quem = li.querySelector('.quem');
           if (quem) {
@@ -339,7 +339,8 @@ window.Acesso = (function () {
             placa.textContent = troca.veiculo || placa.dataset.original;
             quem.textContent = troca.motorista_numero ? 'Motorista ' + troca.motorista_numero : quem.dataset.original;
           }
-          li.style.display = excluidas.has(li.dataset.pagina) ? 'none' : '';
+          // Lista de dia antigo: a exclusao ainda e' pela pagina.
+          li.style.display = excluidas.has('excluida_' + (li.dataset.exclusao || li.dataset.pagina)) ? 'none' : '';
         });
       }, err => console.error('Trocas de ' + nome + ' nao carregaram:', err));
     }
@@ -410,9 +411,14 @@ window.Acesso = (function () {
   const exigida = () => { const c = ler('acesso_config'); return !!c && c.motorista; };
   // Sem entrada, na lista: so' as rotas da placa livre, ate' fechar a aba.
   const soLivres = () => exigida() && !login() && sessionStorage.getItem('so_placa_livre') === 'sim';
+  // texto: 'TVA-5A26 - Motorista 729', como no titulo da rota.
+  const ehPlaca = codigo => /^[A-Z]{3}\d[A-Z\d]\d{2}$/.test(codigo);
+  const comTraco = codigo => codigo.slice(0, 3) + '-' + codigo.slice(3);
+  const comoEntrou = codigo => ehPlaca(codigo) ? 'com a placa ' + comTraco(codigo) : 'como motorista ' + codigo;
   const doMotorista = texto => {
     const eu = login();
     if (!eu || eu.usuario.perfil !== 'motorista') return true;
+    if (ehPlaca(eu.usuario.codigo)) return texto.trim().startsWith(comTraco(eu.usuario.codigo));
     const numero = /Motorista (\d+)/.exec(texto);
     return !!numero && numero[1] === eu.usuario.codigo;
   };
@@ -425,7 +431,8 @@ window.Acesso = (function () {
     lista.querySelectorAll('li').forEach(li => {
       // So' o nome: no texto inteiro o numero emenda no de paradas.
       const nome = li.querySelector('.quem') || li.querySelector('.nome').firstChild;
-      const minha = semSenha ? livre(li.querySelector('.placa').textContent) : doMotorista(nome.textContent);
+      const texto = li.querySelector('.placa').textContent + ' - ' + nome.textContent;
+      const minha = semSenha ? livre(texto) : doMotorista(texto);
       li.classList.toggle('de-outro', !minha);
       if (minha && li.style.display !== 'none') minhas++;
     });
@@ -436,7 +443,8 @@ window.Acesso = (function () {
     }
     aviso.hidden = !preso || minhas > 0;
     aviso.textContent = semSenha ? 'Nenhuma rota da placa ' + PLACA_LIVRE + ' nesta data.'
-      : preso ? 'Nenhuma rota do motorista ' + eu.usuario.codigo + ' nesta data e revenda.' : '';
+      : preso ? 'Nenhuma rota ' + (ehPlaca(eu.usuario.codigo) ? 'da placa ' + comTraco(eu.usuario.codigo) : 'do motorista ' + eu.usuario.codigo) +
+        ' nesta data e revenda.' : '';
     // Sem rota aqui, a escolha da revenda fica: a dele pode ser outra.
     const revenda = document.querySelector('.acesso-revenda');
     if (revenda) revenda.hidden = preso && minhas > 0;
@@ -450,9 +458,11 @@ window.Acesso = (function () {
     } else if (!telaDeOutro) {
       const eu = login();
       mostrar({ titulo: 'Esta rota não é sua', campos: [], botao: 'Ver a minha rota',
-        texto: 'Você entrou como motorista ' + eu.usuario.codigo + '. Se trocou de caminhão, peça ao controlador para mudar a rota para o seu código.',
+        texto: 'Você entrou ' + comoEntrou(eu.usuario.codigo) + '. ' + (ehPlaca(eu.usuario.codigo)
+          ? 'Se trocou de caminhão, entre com a placa dele.'
+          : 'Se trocou de caminhão, peça ao controlador para mudar a rota para o seu código.'),
         enviar: async () => { location.href = RAIZ + PASTA + 'index.html'; },
-        outro: { texto: 'Entrar com outro código', acao: sair } });
+        outro: { texto: 'Entrar com outro código ou placa', acao: sair } });
       telaDeOutro = true;
     }
   }
@@ -485,7 +495,7 @@ window.Acesso = (function () {
     const aplicar = () => {
       if (trocando) return;
       if (exigida() && !abre('motorista') && !abreSemSenha()) {
-        const pronto = () => { fechar(); mostrarQuem(); prender(); };
+        const pronto = () => { fechar(); aplicar(); };
         if (telaDeOutro) { telaDeOutro = false; fechar(); }
         if (!tela && login()) pedirOutro('motorista', pronto);
         else if (!tela) pedirLogin('motorista', pronto, '', verLivres);

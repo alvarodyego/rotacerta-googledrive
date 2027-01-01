@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from unittest import mock
 
 import registrar_paradas as rp
-from relatorio_motoristas import LOCAL_JUNTO, LOCAL_NAO, LOCAL_SEM, LOCAL_SIM, clientes_das_rotas
+from relatorio_motoristas import LOCAL_JUNTO, LOCAL_NAO, LOCAL_SEM, LOCAL_SIM, clientes_das_rotas, conferir_placas
 from sharepoint_client import ArquivoNaoEncontrado, SharePointError
 
 DIA = date(2026, 12, 30)
@@ -61,6 +61,40 @@ class TestParadas(unittest.TestCase):
         r = linhas(no_meio(p("12:00", POSTO, 30), p("12:01", POSTO), p("12:50", POSTO), p("12:51", POSTO, 30)), [entrega("1", BAR)])
         self.assertEqual([l["Tipo"] for l in r], [rp.PONTA, rp.FORA, rp.PONTA])
         self.assertEqual((r[1]["CodigoCliente"], r[1]["Endereco"], r[1]["Motorista"]), ("", "Rua do rastreador", "721"))
+
+    def test_noite_cortada_ao_lado_de_um_cliente_nao_e_entrega(self):
+        noite = [p("00:10", BAR), p("02:40", BAR), p("02:45", BAR, 20), p("02:55", BAR), p("07:50", BAR), p("07:55", BAR, 30)]
+        fim = [p("18:00", BAR, 30), p("18:10", BAR), p("19:00", BAR), p("19:10", BAR, 20), p("19:20", BAR), p("23:50", BAR)]
+        r = linhas(noite + [p("12:00", POSTO), p("12:50", POSTO)] + fim, [entrega("1", BAR)])
+        self.assertEqual([l["Tipo"] for l in r], [rp.PONTA, rp.PONTA, rp.FORA, rp.PONTA, rp.PONTA])
+
+    def test_saida_de_madrugada_nao_e_entrega(self):
+        r = linhas([p("00:10", BAR), p("02:20", BAR), p("02:22", POSTO, 30), p("02:24", POSTO), p("02:46", POSTO), p("02:48", BAR, 30),
+                    p("02:50", BAR), p("07:59", BAR), p("08:00", BAR, 30), p("20:00", BASE)], [entrega("1", BAR)])
+        self.assertEqual({l["Tipo"] for l in r}, {rp.PONTA})
+
+    def test_duas_cargas_no_caminhao_nao_misturam_motoristas(self):
+        longe = (-7.1500, -48.1500)
+        r = linhas(no_meio(p("07:00", POSTO, 30), p("07:01", POSTO), p("07:20", POSTO), p("07:21", POSTO, 30),
+                           p("08:00", BAR, 30), p("08:01", BAR), p("08:20", BAR), p("08:21", BAR, 30),
+                           p("09:00", longe, 30), p("09:01", longe), p("09:20", longe), p("09:21", longe, 30),
+                           p("12:00", POSTO, 30), p("12:01", POSTO), p("12:50", POSTO), p("12:51", POSTO, 30)),
+                   [entrega("1", BAR, motorista="723"), entrega("3", longe, romaneio="R2", motorista="724")])
+        self.assertEqual([(l["Tipo"], l["Romaneio"], l["Motorista"]) for l in r if l["Tipo"] in (rp.CLIENTE, rp.FORA)],
+                         [(rp.FORA, "R1", "723"), (rp.CLIENTE, "R1", "723"), (rp.CLIENTE, "R2", "724"), (rp.FORA, "R2", "724")])
+
+    def test_placa_trocada_aparece_para_conferir(self):
+        lugares = [(-7.1 - n / 100, -48.2) for n in range(6)]
+        entregas = [entrega(str(n), x) for n, x in enumerate(lugares)]
+        def parou(placa, *onde, dia="2026-12-30"):
+            return [{"Tipo": rp.FORA, "Placa": placa, "Data": dia, "Latitude": str(a), "Longitude": str(b)} for a, b in onde]
+        conferir = lambda *ps: [(c["Romaneio"], c["Parou"], c["Outra"], c["OutraParou"]) for c in conferir_placas(
+            entregas, sum(ps, []), date(2026, 12, 29))]
+        certa, outra = parou("ABC-1D23", lugares[0]), parou("DEF-4G56", *lugares[1:5])
+        self.assertEqual(conferir(certa, outra), [("R1", 1, "DEF-4G56", 4)])
+        self.assertEqual(conferir(parou("ABC-1D23", *lugares), outra), [])
+        self.assertEqual(conferir(certa, parou("DEF-4G56", *lugares, dia="2026-12-29")), [])  # antes de a carga sair
+        self.assertEqual(conferir(outra), [])  # sem rastreador na placa dos Pedidos, nao ha' o que comparar
 
     def test_intervalo_longo_sem_leitura_vira_margem(self):
         r = linhas(no_meio(p("08:00", POSTO, 30), p("08:30", BAR), p("09:30", POSTO, 30)), [entrega("1", BAR)])
@@ -124,10 +158,14 @@ class TestExecucao(unittest.TestCase):
         def infleet(chave, consulta, variaveis):
             if consulta == rp.VEICULOS:
                 return {"listVehicles": [{"id": "9", "plate": "ABC1D23"}]}
-            if historico != "ok":
+            self.chamadas = getattr(self, "chamadas", 0) + 1
+            if historico == "falha" or (historico == "uma" and self.chamadas == 1):
                 raise rp.InfleetError("HTTP 500")
-            self.assertEqual(variaveis, {"id": "9", "de": "2026-12-30T03:00:00Z", "ate": "2026-12-31T03:00:00Z"})
-            return {"listVehiclePositions": self.historico}
+            self.assertEqual(variaveis["id"], "9")
+            self.assertGreaterEqual(variaveis["de"], "2026-12-30T03:00:00Z")
+            self.assertLessEqual(variaveis["ate"], "2026-12-31T03:00:00Z")
+            achados = [x for x in self.historico if variaveis["de"] <= x["fixTime"][:19] + "Z" < variaveis["ate"]]
+            return {"listVehiclePositions": achados[-6:] if historico == "cortado" else achados}
         ambiente = {"INFLEET_TOKEN": "segredo", "SP_LISTA_CONFIRMACOES": "b", "ORIGEM_LAT": str(BASE[0]), "ORIGEM_LON": str(BASE[1])}
         cliente = mock.Mock(codigo="1", endereco="RUA UM 10")
         with mock.patch.dict(os.environ, ambiente), mock.patch.object(rp, "datetime", wraps=datetime) as d, \
@@ -162,10 +200,35 @@ class TestExecucao(unittest.TestCase):
 
     def test_historico_fora_do_ar_usa_as_posicoes_e_tenta_de_novo(self):
         agora = datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA)
-        self.assertIn("1 pelas posicoes de 10 em 10 min", self.rodar(agora, "falha"))
+        self.assertIn("1 completados pelas posicoes de 10 em 10 min", self.rodar(agora, "falha"))
         self.assertEqual(self.controle()["fechados"], [])
         self.rodar(agora + timedelta(hours=1))
         self.assertEqual({l["Fonte"] for l in self.paradas()}, {"Histórico do rastreador"})
+
+    def test_falha_passageira_do_historico_e_calculo_novo_refaz_o_dia(self):
+        agora = datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA)
+        self.assertIn("0 completados pelas posicoes de 10 em 10 min, 1 falha(s)", self.rodar(agora, "uma"))
+        with mock.patch.object(rp, "VERSAO", 99):
+            self.assertIn("1 caminhoes", self.rodar(agora + timedelta(minutes=10)))
+        self.assertEqual(self.controle()["versao"], 99)
+
+    def test_dia_cortado_e_lido_aos_pedacos(self):
+        self.arquivos[f"{GERAL}/122026/POSICOES 2026-12-30.csv"] += b"\r\n2026-12-29;R1;ABC-1D23;721;2026-12-30 06:10:00;-7.227;-48.249;0;Rua A"
+        self.assertIn("0 completados pelas posicoes", self.rodar(datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA), "cortado"))
+        self.assertEqual({l["Fonte"] for l in self.paradas()}, {"Histórico do rastreador"})
+
+    def test_buraco_no_historico_e_tapado_pelas_posicoes(self):
+        self.arquivos[f"{GERAL}/122026/POSICOES 2026-12-30.csv"] += b"\r\n2026-12-29;R1;ABC-1D23;721;2026-12-30 21:30:00;-7.227;-48.249;0;Rua A"
+        self.rodar(datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA))
+        self.assertEqual([(l["Minutos"], l["Fonte"]) for l in self.paradas() if l["Tipo"] == rp.CLIENTE],
+                         [("20", "Histórico e posições de 10 em 10 min")])
+        self.assertEqual(self.paradas()[-1]["Saida"], "21:30")
+
+    def test_historico_com_poucas_leituras_a_menos_vale(self):
+        cheio = [p(f"{h:02}:00", BAR) for h in range(6, 16)]
+        self.assertTrue(rp.esta_completo(cheio[:4] + cheio[5:], cheio))
+        self.assertFalse(rp.esta_completo(cheio[:5], cheio))
+        self.assertFalse(rp.esta_completo([], cheio))
 
     def test_relatorio_aberto_por_alguem_nao_perde_as_paradas(self):
         self.erro_ao_gravar = "Gravar na biblioteca: HTTP 423 resourceLocked"
