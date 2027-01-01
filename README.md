@@ -288,6 +288,14 @@ rotas dele de dias anteriores sem finalização, com o dia e a placa: vale a par
 de 01/01/2027 (`COBRA_DESDE`) e por 15 dias, porque depois disso o banco não aceita
 mais. Cliente sem localização no mapa só é avisado em "Todas as rotas", da gestão.
 
+## Volumes da ficha de comodato
+
+`volumes_comodato.py` soma, por cliente e produto da ficha, o que foi comprado no
+mês anterior e no corrente (venda com nota, sem cancelada e sem o que voltou) e
+grava `VOLUMES COMODATO.json` na biblioteca de confirmações: em `GERAL` e na pasta
+de cada vendedor, só com a carteira dele. O sistema de pedidos preenche a ficha
+com isso. Mês sem arquivo de Pedidos fica fora do arquivo, em vez de virar zero.
+
 ## Botões "Avisar o vendedor" e "Avisar o supervisor" (envio pelo motorista)
 
 Depois de marcar Entregue ou Devolução, o motorista vê dois
