@@ -80,6 +80,7 @@ def codigo_acesso() -> str:
     s = trocar(s, "document.referrer", "__amb.referrer")
     # A tela do motorista abre no site, em outra aba: a daqui nao muda.
     s = trocar(s, "    motorista.addEventListener('click', () => sessionStorage.removeItem(TODAS));\n", "")
+    s = trocar(s, "  function mostrarQuem() {\n    mostrarMenu();\n", "  function mostrarQuem() {\n    mostrarMenu();\n    __amb.aoMudar(ehGestao());\n")
     s = trocar(s, "  return { icone, bonito,", "  return { ehGestao, icone, bonito,")
     return s
 
