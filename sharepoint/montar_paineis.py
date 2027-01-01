@@ -81,6 +81,9 @@ def codigo_acesso() -> str:
     # A tela do motorista abre no site, em outra aba: a daqui nao muda.
     s = trocar(s, "    motorista.addEventListener('click', () => sessionStorage.removeItem(TODAS));\n", "")
     s = trocar(s, "  function mostrarQuem() {\n    mostrarMenu();\n", "  function mostrarQuem() {\n    mostrarMenu();\n    __amb.aoMudar(ehGestao());\n")
+    # As entregas abrem sem senha, e a entrada fica na tela da senha.
+    s = trocar(s, "    form.append(erro);\n", "    const so = el('button', { type: 'button', className: 'outro', textContent: 'Ver só as entregas, sem senha' });\n"
+               "    so.addEventListener('click', __amb.soEntregas);\n    form.append(so, erro);\n")
     s = trocar(s, "  return { icone, bonito,", "  return { ehGestao, icone, bonito,")
     return s
 
@@ -157,6 +160,8 @@ def main(saida: str) -> None:
     funcoes, telas = [], {}
     for tela, template in TELAS.items():
         classe, corpo, scripts = separar(template)
+        if tela == "vendas":  # no celular nao cabe ao lado do Voltar e da logo
+            corpo = trocar(corpo, " &middot; somente acompanhamento", "")
         telas[tela] = {"classe": "bloqueado" if "bloqueado" in classe else "", "corpo": corpo}
         funcoes.append(funcao(tela, scripts, comum))
     vendas = funcoes[2]
