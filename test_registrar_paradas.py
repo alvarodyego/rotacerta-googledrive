@@ -1,0 +1,190 @@
+import io
+import json
+import os
+import unittest
+import zipfile
+from datetime import date, datetime, timedelta, timezone
+from unittest import mock
+
+import registrar_paradas as rp
+from relatorio_motoristas import LOCAL_JUNTO, LOCAL_NAO, LOCAL_SEM, LOCAL_SIM, clientes_das_rotas
+from sharepoint_client import ArquivoNaoEncontrado, SharePointError
+
+DIA = date(2026, 12, 30)
+BASE = (-7.2270, -48.2490)
+BAR = (-7.1900, -48.2000)      # cliente 1
+VIZINHO = (-7.1905, -48.2000)  # cliente 2, a 56 m do 1
+POSTO = (-7.2100, -48.2200)    # longe de todos
+GERAL = "3674/GERAL/LOCALIZACAO"
+
+
+def p(hora, lugar, vel=0):
+    h, m = map(int, hora.split(":"))
+    return rp.Ponto(datetime(2026, 12, 30, h, m, tzinfo=rp.BRASILIA), *lugar, vel, "Rua do rastreador")
+
+
+def entrega(codigo, lugar, rota="2026-12-29", romaneio="R1", motorista="721", situacao="Entregue", placa="ABC-1D23",
+            da_rota="Em andamento"):
+    return {"DataRota": rota, "Romaneio": romaneio, "Placa": placa, "Motorista": motorista, "CodigoCliente": codigo,
+            "Cliente": f"CLIENTE {codigo}", "Pedido": "P" + codigo, "Situacao": situacao, "EmRota": "Sim",
+            "SituacaoRota": da_rota, "Latitude": str(lugar[0]), "Longitude": str(lugar[1])}
+
+
+def no_meio(*pontos):
+    """Entre a saida e a volta 'a base, para nada ser a ponta do dia."""
+    return [p("06:00", BASE), p("06:30", BASE, 40), *pontos, p("20:00", BASE, 40), p("20:10", BASE)]
+
+
+def linhas(pontos, entregas, hoje=date(2026, 12, 31)):
+    return rp.montar_linhas(DIA, "ABC-1D23", pontos, entregas, {"1": "RUA UM 10"}, BASE, "Histórico", hoje)
+
+
+class TestParadas(unittest.TestCase):
+    def test_tempo_no_cliente(self):
+        r = linhas(no_meio(p("08:00", BAR, 30), p("08:01", BAR), p("08:10", BAR), p("08:20", BAR), p("08:21", BAR, 20)),
+                   [entrega("1", BAR), entrega("2", VIZINHO)])
+        c, = [l for l in r if l["Tipo"] == rp.CLIENTE]
+        self.assertEqual((c["CodigoCliente"], c["Cliente"], c["Endereco"], c["ClientesJunto"]), ("1", "CLIENTE 1", "RUA UM 10", "2"))
+        self.assertEqual((c["Chegada"], c["Saida"], c["Minutos"], c["MargemMin"]), ("08:00", "08:20", "20", "1"))
+
+    def test_passagem_e_semaforo_nao_contam(self):
+        r = linhas(no_meio(p("08:00", BAR, 30), p("08:01", BAR), p("08:02", BAR, 30), p("09:00", POSTO, 30), p("09:01", POSTO),
+                           p("09:06", POSTO), p("09:07", POSTO, 30)), [entrega("1", BAR)])
+        self.assertEqual({l["Tipo"] for l in r}, {rp.PONTA})
+
+    def test_manobra_nao_corta_a_parada(self):
+        r = linhas(no_meio(p("08:00", BAR, 30), p("08:01", BAR), p("08:10", BAR), p("08:11", BAR, 8), p("08:12", BAR),
+                           p("08:20", BAR), p("08:21", BAR, 20)), [entrega("1", BAR)])
+        self.assertEqual([l["Minutos"] for l in r if l["Tipo"] == rp.CLIENTE], ["20"])
+
+    def test_parado_fora_e_a_noite(self):
+        r = linhas(no_meio(p("12:00", POSTO, 30), p("12:01", POSTO), p("12:50", POSTO), p("12:51", POSTO, 30)), [entrega("1", BAR)])
+        self.assertEqual([l["Tipo"] for l in r], [rp.PONTA, rp.FORA, rp.PONTA])
+        self.assertEqual((r[1]["CodigoCliente"], r[1]["Endereco"], r[1]["Motorista"]), ("", "Rua do rastreador", "721"))
+
+    def test_intervalo_longo_sem_leitura_vira_margem(self):
+        r = linhas(no_meio(p("08:00", POSTO, 30), p("08:30", BAR), p("09:30", POSTO, 30)), [entrega("1", BAR)])
+        c, = [l for l in r if l["Tipo"] == rp.CLIENTE]
+        self.assertEqual((c["Minutos"], c["MargemMin"]), ("10", "80"))
+
+    def test_parada_de_hoje_ainda_aberta(self):
+        no_bar = [p("06:00", BASE), p("06:30", BASE, 40), p("08:01", BAR), p("08:10", BAR)]
+        c, = [l for l in linhas(no_bar, [entrega("1", BAR)], hoje=DIA) if l["Tipo"] != rp.PONTA]
+        self.assertIn("Ainda parado", c["Observacao"])
+        no_posto = no_bar[:2] + [p("08:01", POSTO), p("08:40", POSTO)]
+        self.assertEqual({l["Tipo"] for l in linhas(no_posto, [entrega("1", BAR)], hoje=DIA)}, {rp.PONTA})
+
+    def test_mesmo_cliente_em_duas_rotas_fica_na_mais_nova(self):
+        velha, nova = entrega("1", BAR, "2026-12-27", "R0", "720"), entrega("1", BAR)
+        r = linhas(no_meio(p("08:00", BAR), p("08:10", BAR), p("08:11", BAR, 30)), [nova, velha])
+        c, = [l for l in r if l["Tipo"] == rp.CLIENTE]
+        self.assertEqual((c["Romaneio"], c["Motorista"]), ("R1", "721"))
+
+
+class TestRelatorio(unittest.TestCase):
+    def test_parada_no_local(self):
+        r = linhas(no_meio(p("08:00", BAR), p("08:10", BAR), p("08:11", BAR, 30)), [entrega("1", BAR), entrega("2", VIZINHO)])
+        entregas = [entrega("1", BAR), entrega("2", VIZINHO), entrega("3", POSTO), entrega("4", POSTO, placa="OLL-3030"),
+                    entrega("1", BAR, "2026-12-29", "R9"), entrega("5", BAR, "2026-12-26"), entrega("6", BAR, da_rota="Programada")]
+        c = {(l["CodigoCliente"], l["Romaneio"]): (l["Local"], l["Minutos"]) for l in clientes_das_rotas(entregas, r, date(2026, 12, 29))}
+        self.assertEqual(c, {("1", "R1"): (LOCAL_SIM, 16), ("2", "R1"): (LOCAL_JUNTO, None), ("3", "R1"): (LOCAL_NAO, None),
+                             ("4", "R1"): (LOCAL_SEM, None), ("1", "R9"): (LOCAL_JUNTO, None)})
+
+    def test_cliente_com_pedido_pendente_nao_conta_como_entregue(self):
+        pedidos = [entrega("1", BAR), {**entrega("1", BAR, situacao="Sem marcação"), "Pedido": "X"}]
+        c, = clientes_das_rotas(pedidos, [], date(2026, 12, 29))
+        self.assertEqual((c["Situacao"], c["pedidos"]), ("Sem marcação", ["P1", "X"]))
+
+
+class TestExecucao(unittest.TestCase):
+    """SharePoint e rastreador de mentira, em memoria."""
+
+    def setUp(self):
+        cab = "DataRota;Romaneio;Placa;Motorista;PosicaoEm;Latitude;Longitude;VelocidadeKmH;Endereco\n"
+        e = entrega("1", BAR)
+        self.arquivos = {
+            f"{GERAL}/122026/POSICOES 2026-12-30.csv": (cab + "2026-12-29;R1;ABC-1D23;721;2026-12-30 08:05:00;-7.19;-48.2;0;Rua A").encode("utf-8-sig"),
+            "3674/GERAL/ENTREGAS 122026.csv": (";".join(e) + "\n" + ";".join(e.values())).encode("utf-8-sig")}
+        self.erro_ao_gravar = None
+        self.historico = [{"latitude": a.lat, "longitude": a.lon, "speed": a.velocidade, "valid": True, "address": "Rua A",
+                           "fixTime": a.quando.astimezone(timezone.utc).isoformat()}
+                          for a in no_meio(p("08:00", BAR, 30), p("08:01", BAR), p("08:20", BAR), p("08:21", BAR, 20))]
+
+    def rodar(self, agora, historico="ok"):
+        def ler(t, b, caminho):
+            if caminho not in self.arquivos:
+                raise ArquivoNaoEncontrado("x")
+            return self.arquivos[caminho]
+
+        def gravar(t, b, caminho, conteudo):
+            if self.erro_ao_gravar and caminho.endswith(".xlsx"):
+                raise SharePointError(self.erro_ao_gravar)
+            self.arquivos[caminho] = conteudo
+
+        def infleet(chave, consulta, variaveis):
+            if consulta == rp.VEICULOS:
+                return {"listVehicles": [{"id": "9", "plate": "ABC1D23"}]}
+            if historico != "ok":
+                raise rp.InfleetError("HTTP 500")
+            self.assertEqual(variaveis, {"id": "9", "de": "2026-12-30T03:00:00Z", "ate": "2026-12-31T03:00:00Z"})
+            return {"listVehiclePositions": self.historico}
+        ambiente = {"INFLEET_TOKEN": "segredo", "SP_LISTA_CONFIRMACOES": "b", "ORIGEM_LAT": str(BASE[0]), "ORIGEM_LON": str(BASE[1])}
+        cliente = mock.Mock(codigo="1", endereco="RUA UM 10")
+        with mock.patch.dict(os.environ, ambiente), mock.patch.object(rp, "datetime", wraps=datetime) as d, \
+                mock.patch.object(rp, "obter_token", return_value="t"), mock.patch.object(rp, "baixar", return_value=(b"", "")), \
+                mock.patch.object(rp, "ler_clientes", return_value={"1": cliente}), \
+                mock.patch.object(rp, "consultar_infleet", side_effect=infleet), \
+                mock.patch.object(rp, "ler_da_biblioteca", side_effect=ler), \
+                mock.patch.object(rp, "gravar_na_biblioteca", side_effect=gravar), mock.patch("builtins.print") as imprime:
+            d.now.return_value = agora
+            rp.main()
+        return " ".join(str(c.args[0]) for c in imprime.call_args_list)
+
+    def controle(self):
+        return json.loads(self.arquivos[f"{GERAL}/PARADAS/controle.json"])
+
+    def paradas(self):
+        return rp.ler_csv(self.arquivos[f"{GERAL}/PARADAS/PARADAS 122026.csv"])
+
+    def test_grava_fecha_o_dia_e_nao_repete(self):
+        agora = datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA)
+        log = self.rodar(agora)
+        self.assertEqual([l["Minutos"] for l in self.paradas() if l["Tipo"] == rp.CLIENTE], ["20"])
+        self.assertEqual(self.controle()["fechados"], ["2026-12-30"])
+        for dado in ("CLIENTE", "RUA", "-7.19", "ABC", "721"):
+            self.assertNotIn(dado, log)
+        antes = dict(self.arquivos)
+        self.assertIn("ja' atualizado", self.rodar(agora + timedelta(minutes=10)))
+        self.assertEqual(self.arquivos, antes)
+        linhas_antes = self.paradas()
+        self.rodar(agora + timedelta(hours=1))
+        self.assertEqual(self.paradas(), linhas_antes)
+
+    def test_historico_fora_do_ar_usa_as_posicoes_e_tenta_de_novo(self):
+        agora = datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA)
+        self.assertIn("1 pelas posicoes de 10 em 10 min", self.rodar(agora, "falha"))
+        self.assertEqual(self.controle()["fechados"], [])
+        self.rodar(agora + timedelta(hours=1))
+        self.assertEqual({l["Fonte"] for l in self.paradas()}, {"Histórico do rastreador"})
+
+    def test_relatorio_aberto_por_alguem_nao_perde_as_paradas(self):
+        self.erro_ao_gravar = "Gravar na biblioteca: HTTP 423 resourceLocked"
+        self.rodar(datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA))
+        self.assertTrue(self.paradas())
+        self.assertEqual(self.controle()["feito"], "")
+
+    def test_relatorio_com_codigo_nome_e_endereco(self):
+        self.rodar(datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA))
+        z = zipfile.ZipFile(io.BytesIO(self.arquivos[f"{GERAL}/PARADAS/RELATORIO MOTORISTAS 122026.xlsx"]))
+        textos = z.read("xl/sharedStrings.xml").decode()
+        for esperado in ("Código do cliente", "CLIENTE 1", "RUA UM 10"):
+            self.assertIn(esperado, textos)
+
+    def test_sem_chave_fica_desligado(self):
+        with mock.patch.dict(os.environ, {"INFLEET_TOKEN": ""}), mock.patch.object(rp, "obter_token") as t:
+            rp.main()
+        t.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
