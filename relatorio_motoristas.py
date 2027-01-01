@@ -99,8 +99,6 @@ def montar_relatorio(mes: date, paradas: list[dict], entregas: list[dict], ender
     do_mes = [p for p in paradas if p["Data"].startswith(f"{mes:%Y-%m}") and p["Tipo"] in (CLIENTE, FORA)]
     do_mes.sort(key=lambda p: (p["Data"], p["Motorista"], p["Chegada"]))
     clientes = clientes_das_rotas(entregas, paradas, entregas_desde)
-    if not do_mes and not clientes:
-        return b""
     quem = lambda l: l["Motorista"] or SEM_MOTORISTA
     motoristas = sorted({quem(l) for l in do_mes + clientes}, key=lambda m: (not m[0].isdigit(), m))
 
@@ -185,6 +183,9 @@ def montar_relatorio(mes: date, paradas: list[dict], entregas: list[dict], ender
     resumo.write_datetime(2, 1, datetime(mes.year, mes.month, 1), campo)
     resumo.write_string(2, 2, "Até", rotulo)
     resumo.write_datetime(2, 3, datetime(ultimo.year, ultimo.month, ultimo.day), campo)
+
+    if not motoristas:  # comeco do mes: o arquivo ja' existe, para o botao do painel achar
+        resumo.write_string(6, 0, "Ainda sem paradas nem entregas neste mês.", f(font_color="#55625B"))
 
     fim_p, fim_c = len(linhas_p) + 1, len(linhas_c) + 1
     fim_p, fim_c = max(fim_p, 2), max(fim_c, 2)
