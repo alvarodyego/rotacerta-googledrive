@@ -1,6 +1,9 @@
 """
 Robo do Rota Certa: le os PEDIDOS e os CLIENTES no SharePoint, monta as rotas
-de cada dia e atualiza docs/ (quem faz o commit e' o workflow publicar.yml).
+de cada dia e as entrega ao servico que so' as abre depois do login
+(enviar_rotas.py). As paginas sao montadas em PASTA, que o git ignora: nada com
+dado de cliente entra no repositorio nem no site, que sao publicos. Em docs/ so'
+muda a lista dos dias (manifest.json); quem faz o commit e' o publicar.yml.
 
 - So' refaz um dia quando algo daquele dia mudou (carga, cliente, coordenada).
 - Dias anteriores a INICIO, publicados pelo Google Drive, ficam como estao.
@@ -18,9 +21,11 @@ import html
 import json
 import os
 import re
+import shutil
 import sys
 from datetime import date, datetime, timedelta, timezone
 
+from enviar_rotas import PaginaInesperada, enviar
 from pedidos_parser import (
     Carga, PedidosError, dias_com_pedido, ler_clientes, montar_cargas, rotas_das_cargas,
     separar_ignoradas,
@@ -45,6 +50,7 @@ VERSAO_PAGINAS = 30
 # Na virada do mes o ultimo dia do mes anterior ainda pode mudar.
 DIAS_MES_ANTERIOR = 5
 ARQUIVO_ESTADO = ".pedidos_state.json"
+PASTA = "paginas"  # onde o robo monta as paginas; fora do git
 SO_AS_OUTRAS = 3  # o workflow publica o que as outras revendas atualizaram e termina em erro
 
 
@@ -173,10 +179,20 @@ def arquivos_de_pedidos(hoje: date, dias_mes_anterior: int = DIAS_MES_ANTERIOR, 
     return [f"{BASE}/Pedidos/PEDIDOS {revenda} {m:%m%Y}.CSV" for m in meses]
 
 
-def atualizar_revenda(token: str, revenda: Revenda, docs_dir: str, estado: dict, agora: datetime,
+def levar_dias(de: str, para: str, revenda: Revenda) -> None:
+    """Copia a lista dos dias publicados entre docs/ e a pasta das paginas."""
+    origem = os.path.join(de, revenda.pasta, "historico", "manifest.json")
+    if os.path.isfile(origem):
+        destino = os.path.join(para, revenda.pasta, "historico", "manifest.json")
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        shutil.copyfile(origem, destino)
+
+
+def atualizar_revenda(token: str, revenda: Revenda, docs: str, paginas: str, estado: dict, agora: datetime,
                       origem: tuple[float, float], contatos: dict[str, str]) -> None:
-    """Le os arquivos da revenda e refaz o que mudou no site dela. So' mexe em
-    `estado` no fim: se falhar no meio, a proxima execucao tenta de novo."""
+    """Le os arquivos da revenda, refaz as paginas que mudaram e as entrega ao
+    servico. So' mexe em `estado` e em docs/ no fim: se falhar no meio, a
+    proxima execucao tenta de novo."""
     versoes = {}
     for caminho in arquivos_de_pedidos(agora.date(), revenda=revenda.codigo):
         try:
@@ -196,14 +212,18 @@ def atualizar_revenda(token: str, revenda: Revenda, docs_dir: str, estado: dict,
         return
     novo = {**estado, "dias": dict(estado.get("dias", {})), "contatos": contatos}
     textos = [baixar(token, c)[0].decode("latin-1") for c in caminhos]
-    resumo = atualizar(textos, baixar(token, base)[0].decode("latin-1"), docs_dir, novo, agora, *origem, revenda=revenda)
+    levar_dias(docs, paginas, revenda)
+    resumo = atualizar(textos, baixar(token, base)[0].decode("latin-1"), os.path.join(paginas, revenda.pasta), novo, agora, *origem, revenda=revenda)
+    if resumo:
+        enviar(paginas, revenda)
+        levar_dias(paginas, docs, revenda)
     print("\n".join(f"{revenda.nome}, {r}" for r in resumo) or f"{revenda.nome}: arquivo novo, mas nenhuma rota mudou.")
     estado.update(novo, versoes=versoes, momento=momento)
 
 
 def main() -> None:
     repo = os.path.dirname(os.path.abspath(__file__))
-    docs = os.path.join(repo, "docs")
+    docs, paginas = os.path.join(repo, "docs"), os.path.join(repo, PASTA)
     caminho_estado = os.path.join(repo, ARQUIVO_ESTADO)
     estado: dict = {}
     if os.path.isfile(caminho_estado):
@@ -221,9 +241,9 @@ def main() -> None:
             contatos = montar_contatos(ler_lista(token, LISTA_CONTATOS, ("Title", "Telefone", "Revenda"))) or contatos
         except SharePointError as exc:
             print(f"Contatos do WhatsApp nao lidos; valem os ultimos ({exc}).")
-        atualizar_revenda(token, ARAGUAINA, docs, estado, agora,
+        atualizar_revenda(token, ARAGUAINA, docs, paginas, estado, agora,
                           (float(os.environ["ORIGEM_LAT"]), float(os.environ["ORIGEM_LON"])), contatos)
-    except (SharePointError, PedidosError) as exc:
+    except (SharePointError, PedidosError, PaginaInesperada) as exc:
         falha = str(exc)
     # O estado das outras fica separado. Problema em uma revenda nao
     # segura as rotas das outras; nestas duas so' avisa. Vao sem telefone de vendedor e de
@@ -231,10 +251,10 @@ def main() -> None:
     for revenda in OUTRAS:
         dela = estado.setdefault("revendas", {}).setdefault(revenda.codigo, {})
         try:
-            atualizar_revenda(token, revenda, os.path.join(docs, revenda.pasta), dela, agora, revenda.origem, {})
+            atualizar_revenda(token, revenda, docs, paginas, dela, agora, revenda.origem, {})
         except Exception as exc:  # noqa: BLE001
             # So' o tipo dos erros inesperados: o log e' publico.
-            texto = exc if isinstance(exc, (SharePointError, PedidosError)) else type(exc).__name__
+            texto = exc if isinstance(exc, (SharePointError, PedidosError, PaginaInesperada)) else type(exc).__name__
             print(f"::warning::{revenda.nome} nao foi atualizada: {texto}")
     with open(caminho_estado, "w", encoding="utf-8") as f:
         json.dump(estado, f, indent=2)

@@ -187,7 +187,7 @@ class TestAtualizar(unittest.TestCase):
     def test_falha_em_araguaina_nao_segura_as_outras(self):
         feitas = []
 
-        def atualizar(token, revenda, docs, estado, *resto):
+        def atualizar(token, revenda, docs, paginas, estado, *resto):
             if revenda.codigo == "3674":
                 raise pp.SharePointError("HTTP 503")
             feitas.append(revenda.codigo)

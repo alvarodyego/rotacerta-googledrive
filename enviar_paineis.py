@@ -5,8 +5,10 @@ paineis da gestao mostram la' dentro (aba Rotas do sistema de pedidos):
   <revenda>/GERAL/ROTAS/DIAS.json          -- os dias que existem e qual e' o da tela inicial
   <revenda>/GERAL/ROTAS/<aaaa-mm-dd>.json  -- as rotas do dia
 
-Le as paginas ja' publicadas em docs/, e nao os Pedidos: assim os paineis do
-SharePoint e os do site mostram sempre a mesma coisa, nos dias antigos tambem.
+Le as paginas ja' publicadas, e nao os Pedidos: assim os paineis do SharePoint
+e os do site mostram sempre a mesma coisa. As que o robo acabou de montar estao
+na pasta PASTA; as outras, no servico das rotas (enviar_rotas.py). Dia que nao
+foi refeito desde o ultimo envio nem e' lido.
 Quem ve e' decidido pela permissao da pasta. Aqui nao entra nada de caminhao:
 a posicao segue so' em LOCALIZACAO, que o supervisor de vendas nao le.
 
@@ -21,10 +23,14 @@ import os
 import re
 import sys
 
+from enviar_rotas import baixar
+from publicar_pedidos import ARQUIVO_ESTADO, PASTA
 from revendas import ARAGUAINA, OUTRAS, Revenda
 from sharepoint_client import ArquivoNaoEncontrado, SharePointError, gravar_na_biblioteca, ler_da_biblioteca, obter_token
 
-DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs")
+_REPO = os.path.dirname(os.path.abspath(__file__))
+DOCS = os.path.join(_REPO, "docs")  # a lista dos dias
+PAGINAS = os.path.join(_REPO, PASTA)
 FORMATO = 1  # mudar quando mudar o conteudo dos arquivos, para regravar tudo
 
 
@@ -44,8 +50,24 @@ def _achar(padrao: str, pagina: str, o_que: str) -> str:
     return achado[1]
 
 
-def dia_da_tela_inicial(pasta: str) -> str:
-    return _achar(r"const DATA_ISO = '(\d{4}-\d\d-\d\d)'", _ler(pasta, "painel.html"), "a data")
+def garantir(paginas: str, grupo: str) -> str:
+    """A pasta com as paginas do grupo, trazidas do servico se faltarem."""
+    base = os.path.join(paginas, *grupo.split("/"))
+    if not os.path.isfile(os.path.join(base, "painel.html")):
+        do_servico = baixar(grupo)
+        if f"{grupo}painel.html" not in do_servico:
+            raise PaginaInesperada("Um dia da lista nao esta' no servico das rotas.")
+        for caminho, pagina in do_servico.items():
+            destino = os.path.join(paginas, *caminho.split("/"))
+            os.makedirs(os.path.dirname(destino), exist_ok=True)
+            with open(destino, "w", encoding="utf-8") as f:
+                f.write(pagina)
+    return base
+
+
+def dia_da_tela_inicial(estado: dict, revenda: Revenda) -> str:
+    """O que o publicar_pedidos.py anotou ao trocar a tela inicial."""
+    return (estado if revenda == ARAGUAINA else estado["revendas"][revenda.codigo])["inicial"]
 
 
 def rotas_do_dia(pasta: str, dia: str) -> dict:
@@ -75,28 +97,34 @@ def _json(dados) -> bytes:
     return json.dumps(dados, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
-def enviar(token: str, biblioteca: str, revenda: Revenda, docs: str = DOCS) -> tuple[int, int]:
+def enviar(token: str, biblioteca: str, revenda: Revenda, estado: dict, docs: str = DOCS, paginas: str = PAGINAS) -> tuple[int, int]:
     """Devolve (dias gravados, dias no total)."""
-    pasta = os.path.join(docs, revenda.pasta)
+    prefixo = revenda.pasta + "/" if revenda.pasta else ""
+    pasta = os.path.join(paginas, revenda.pasta)
     destino = f"{revenda.codigo}/GERAL/ROTAS"
     try:
         antes = json.loads(ler_da_biblioteca(token, biblioteca, f"{destino}/DIAS.json"))
     except ArquivoNaoEncontrado:
         antes = {}
-    resumos = {d["data"]: d["resumo"] for d in antes.get("dias", [])}
+    enviados = {d["data"]: d for d in antes.get("dias", [])} if antes.get("formato") == FORMATO else {}
 
     dias, gravados = [], 0
-    for dia in json.loads(_ler(pasta, "historico", "manifest.json")):
+    for dia in json.loads(_ler(docs, revenda.pasta, "historico", "manifest.json")):
+        enviado = enviados.get(dia["data"], {})
+        if {**dia, "resumo": enviado.get("resumo")} == enviado:
+            dias.append(enviado)
+            continue
+        garantir(paginas, f"{prefixo}historico/{dia['data']}/")
         conteudo = _json(rotas_do_dia(pasta, dia["data"]))
         resumo = hashlib.sha256(conteudo).hexdigest()[:16]
-        if resumos.get(dia["data"]) != resumo:
+        if enviado.get("resumo") != resumo:
             gravar_na_biblioteca(token, biblioteca, f"{destino}/{dia['data']}.json", conteudo)
             gravados += 1
         dias.append({**dia, "resumo": resumo})
     agora = {
         "formato": FORMATO,
         "revenda": revenda.nome,
-        "inicial": dia_da_tela_inicial(pasta),
+        "inicial": dia_da_tela_inicial(estado, revenda),
         "motorista_min": revenda.motorista_min,
         "motorista_max": revenda.motorista_max,
         "dias": dias,
@@ -113,6 +141,8 @@ def main() -> int:
         print("ERRO: falta o Secret SP_LISTA_CONFIRMACOES.", file=sys.stderr)
         return 1
     falhou = False
+    with open(os.path.join(_REPO, ARQUIVO_ESTADO), encoding="utf-8") as f:
+        estado = json.load(f)
     try:
         token = obter_token()
     except SharePointError as exc:
@@ -120,7 +150,7 @@ def main() -> int:
         return 1
     for revenda in (ARAGUAINA, *OUTRAS):
         try:
-            gravados, total = enviar(token, biblioteca, revenda)
+            gravados, total = enviar(token, biblioteca, revenda, estado)
             print(f"Paineis {revenda.codigo}: {gravados} dia(s) gravado(s), {total} no total.")
         except (SharePointError, PaginaInesperada, OSError, KeyError, ValueError) as exc:
             # Uma revenda com problema nao para as outras. KeyError e ValueError
