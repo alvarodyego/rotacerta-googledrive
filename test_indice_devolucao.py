@@ -47,17 +47,19 @@ class TestIndice(unittest.TestCase):
             return biblioteca[caminho]
 
         def versao(_t, caminho):
-            if "3674" not in caminho:
+            if "2737" in caminho:
                 raise ind.ArquivoNaoEncontrado("x")
             return "v1"
-        with mock.patch.multiple(ind, obter_token=lambda: "t", ler_da_biblioteca=ler, consultar=versao, enviar=enviados.append,
+        # O mesmo romaneio nas duas revendas: a troca de Guarai so' muda o de Guarai.
+        trocas = {"3675": {"2027-01-04": {"20270104001": ["784", ""]}}}
+        with mock.patch.multiple(ind, obter_token=lambda: "t", ler_trocas=lambda _d, r: trocas.get(r.codigo, {}), ler_da_biblioteca=ler, consultar=versao, enviar=enviados.append,
                                  gravar_na_biblioteca=lambda _t, _b, c, d: biblioteca.update({c: d}),
                                  baixar=lambda _t, _c: ("\n".join([CAB, item("400,00", "10,00")]).encode(), "v1")), \
                 mock.patch.dict("os.environ", {"SP_LISTA_CONFIRMACOES": "b"}), mock.patch("builtins.print"):
             ind.main()
             ind.main()
         self.assertEqual(len(enviados), 1)
-        self.assertEqual(enviados[0], {"2027-01": {"720": {"devolucao": 2.5, "pedidos": 1, "devolvidos": 1}}})
+        self.assertEqual(enviados[0], {"2027-01": {c: {"devolucao": 2.5, "pedidos": 1, "devolvidos": 1} for c in ("720", "784")}})
         self.assertEqual(list(json.loads(biblioteca[ind.ESTADO])), ["resumo"])
 
 
