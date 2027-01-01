@@ -385,6 +385,13 @@ ou sem DDD não aparece.
 
 Os telefones vão na página da rota, que só abre depois do login.
 
+Número de celular ganha também o botão **Cliente** na linha do WhatsApp, ao lado
+do vendedor e do supervisor (`whatsDoCliente`, em
+`docs/app.js`): abre a conversa com uma
+mensagem só, para quando o motorista está no local e encontra fechado ou sem
+ninguém para receber: dia em que o pedido foi feito e nota fiscal, sem o número
+do pedido. Quem está com a rota toca em enviar. Telefone fixo fica só com o botão de ligar.
+
 ## Aviso automático ao vendedor pelo WhatsApp (desligado até ter a conta da Meta)
 
 `avisar_vendedores.py` avisa o vendedor quando o motorista marca **Devolução**:
