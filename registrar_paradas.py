@@ -27,7 +27,7 @@ from math import cos, hypot, radians
 from statistics import median
 
 from enviar_confirmacoes import DIAS_ACERTO, DIAS_ROTA_ABERTA
-from localizar_caminhoes import POR_PAGINA, InfleetError, consultar_infleet
+from localizar_caminhoes import HORA_FIM, HORA_INICIO, POR_PAGINA, InfleetError, consultar_infleet
 from pedidos_parser import PedidosError, _placa, ler_clientes
 from publicar_pedidos import BASE, BRASILIA, REVENDA
 from relatorio_motoristas import montar_relatorio
@@ -50,11 +50,11 @@ MINIMO_CLIENTE_MIN = 3  # menos que isso e' semaforo ou passagem
 MINIMO_FORA_MIN = 10
 BORDA_MAX_MIN = 5    # quanto, no maximo, se estima antes da primeira e depois da ultima leitura
 
-VERSAO = 4  # mudar quando mudar o calculo, para refazer os dias ja' fechados
+VERSAO = 5  # mudar quando mudar o calculo, para refazer os dias ja' fechados
 
 PASTA = f"{REVENDA}/GERAL/LOCALIZACAO"
 CONTROLE = f"{PASTA}/PARADAS/controle.json"
-CLIENTE, FORA, NA_BASE, PONTA = "No cliente", "Fora dos clientes", "Na distribuidora", "Início ou fim do dia"
+CLIENTE, FORA, NA_BASE, PONTA = "No cliente", "Fora dos clientes", "Na distribuidora", "Noite, início ou fim do dia"
 COLUNAS = ("Data", "DataRota", "Revenda", "Romaneio", "Placa", "Motorista", "Tipo", "CodigoCliente", "Cliente",
            "Endereco", "Chegada", "Saida", "Minutos", "MargemMin", "ClientesJunto", "Observacao",
            "Latitude", "Longitude", "Fonte")
@@ -134,6 +134,22 @@ def achar_paradas(pontos: list[Ponto]) -> list[Parada]:
     return [Parada([pontos[i] for i in g],
                    pontos[g[0] - 1] if g[0] else None,
                    pontos[g[-1] + 1] if g[-1] + 1 < len(pontos) else None) for g in grupos]
+
+
+def separar_pontas(paradas: list[Parada], dia_fechado: bool) -> set[int]:
+    """Posicao, na lista, das paradas da noite: a primeira e a ultima do dia e as
+    coladas nelas no mesmo lugar. O rastreador as vezes acusa um movimento de
+    madrugada, que corta a noite em duas."""
+    pontas: set[int] = set()
+    for ordem in (range(len(paradas)), range(len(paradas) - 1, -1, -1) if dia_fechado else ()):
+        for i in ordem:
+            ponta = paradas[ordem[0]]
+            if (ponta.antes if ordem[0] == 0 else ponta.depois) is not None:
+                break  # o dia comecou, ou acabou, com o caminhao andando
+            if metros(ponta.lat, ponta.lon, paradas[i].lat, paradas[i].lon) > NO_CLIENTE_M:
+                break
+            pontas.add(i)
+    return pontas
 
 
 def _texto(valor: object) -> str:
@@ -220,16 +236,16 @@ def montar_linhas(dia: date, placa: str, pontos: list[Ponto], entregas: list[dic
     rota = {c: _juntar(l[c] for l in sorted(entregas, key=lambda l: (l["DataRota"], l["Romaneio"])))
             for c in ("DataRota", "Romaneio", "Motorista")}
     paradas = achar_paradas(pontos)
+    pontas = separar_pontas(paradas, dia < hoje)
     linhas = []
-    for parada in paradas:
+    for i, parada in enumerate(paradas):
         chegada, saida, minutos, margem = parada.tempos()
         perto = sorted(((metros(parada.lat, parada.lon, float(c["Latitude"]), float(c["Longitude"])), codigo)
                         for codigo, c in clientes.items()))
         no_local = [codigo for m, codigo in perto if m <= NO_CLIENTE_M]
         aberta = parada.depois is None and dia == hoje
         # Onde o caminhao dormiu ou foi guardado nao e' tempo de entrega.
-        ponta = parada.antes is None or (parada.depois is None and dia < hoje)
-        if ponta:
+        if i in pontas or not HORA_INICIO <= chegada.hour < HORA_FIM:  # de madrugada ninguem entrega
             tipo = PONTA
         elif no_local:
             tipo = CLIENTE

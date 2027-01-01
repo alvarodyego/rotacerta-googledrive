@@ -62,6 +62,17 @@ class TestParadas(unittest.TestCase):
         self.assertEqual([l["Tipo"] for l in r], [rp.PONTA, rp.FORA, rp.PONTA])
         self.assertEqual((r[1]["CodigoCliente"], r[1]["Endereco"], r[1]["Motorista"]), ("", "Rua do rastreador", "721"))
 
+    def test_noite_cortada_ao_lado_de_um_cliente_nao_e_entrega(self):
+        noite = [p("00:10", BAR), p("02:40", BAR), p("02:45", BAR, 20), p("02:55", BAR), p("07:50", BAR), p("07:55", BAR, 30)]
+        fim = [p("18:00", BAR, 30), p("18:10", BAR), p("19:00", BAR), p("19:10", BAR, 20), p("19:20", BAR), p("23:50", BAR)]
+        r = linhas(noite + [p("12:00", POSTO), p("12:50", POSTO)] + fim, [entrega("1", BAR)])
+        self.assertEqual([l["Tipo"] for l in r], [rp.PONTA, rp.PONTA, rp.FORA, rp.PONTA, rp.PONTA])
+
+    def test_saida_de_madrugada_nao_e_entrega(self):
+        r = linhas([p("00:10", BAR), p("02:20", BAR), p("02:22", POSTO, 30), p("02:24", POSTO), p("02:46", POSTO), p("02:48", BAR, 30),
+                    p("02:50", BAR), p("07:59", BAR), p("08:00", BAR, 30), p("20:00", BASE)], [entrega("1", BAR)])
+        self.assertEqual({l["Tipo"] for l in r}, {rp.PONTA})
+
     def test_intervalo_longo_sem_leitura_vira_margem(self):
         r = linhas(no_meio(p("08:00", POSTO, 30), p("08:30", BAR), p("09:30", POSTO, 30)), [entrega("1", BAR)])
         c, = [l for l in r if l["Tipo"] == rp.CLIENTE]
