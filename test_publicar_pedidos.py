@@ -58,6 +58,23 @@ class TestAtualizar(unittest.TestCase):
             with open(f"{self.docs}/{nome}", encoding="utf-8") as f:
                 self.assertNotIn("</script><b>", f.read())
 
+    def test_cliente_em_duas_cargas_avisa_so_a_gestao(self):
+        duas = pedidos() + "\n" + pedido("0009", "0001-0001", dia="28/12/2026", mot="721", rom="20261228002", placa="XYZ9A88")
+        with mock.patch(__name__ + ".pedidos", lambda mot: duas):
+            self.rodar(20)
+        for nome, avisa in (("painel.html", True), ("admin.html", True), ("vendas.html", False),
+                            ("analista.html", False), ("index.html", False)):
+            with open(f"{self.docs}/{nome}", encoding="utf-8") as f:
+                pagina = f.read()
+            self.assertEqual('id="duasCargas"' in pagina, avisa, nome)
+            self.assertEqual("mostrarDuasCargas(" in pagina, avisa, nome)
+            self.assertNotIn("[edicao]", pagina)
+            if avisa:
+                rotas = json.loads(re.search(r"const ROTAS(?:_HOJE)? = (.*);", pagina)[1])
+                com_pedido = {(r["id"], p["codigo"]) for r in rotas for p in r["paradas"] if "vendedores" in p}
+                self.assertEqual({c for _, c in com_pedido}, {"00010001"})
+                self.assertEqual(len(com_pedido), 2)
+
     def test_exclusao_fica_fechada_atras_do_botao(self):
         self.rodar(20)
         for nome in ("admin.html", "analista.html", "painel.html", "vendas.html"):

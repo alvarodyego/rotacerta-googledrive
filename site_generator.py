@@ -196,6 +196,17 @@ main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(au
 .situacao-caminhoes p { margin: 4px 0; }
 .situacao-caminhoes .livre b { color: var(--entregue); }
 .situacao-caminhoes .na-rua b { color: var(--aviso); }
+
+/* cliente em mais de uma carga */
+.duas-cargas { max-width: 1320px; margin: 12px auto 0; padding: 0 12px; }
+main > .duas-cargas { padding: 0; margin-top: 0; }
+.duas-cargas > div { background: #fdf0ef; border: 1px solid #efb9b5; border-left: 5px solid var(--devolucao); border-radius: var(--raio); padding: 10px 14px; font-size: 0.88rem; }
+.duas-cargas h2 { margin: 0 0 4px; font-size: 1rem; color: #9b1c1c; }
+.duas-cargas p { margin: 0; color: var(--texto-2); font-size: 0.82rem; }
+.duas-cargas .dc-cliente { margin-top: 10px; padding-top: 8px; border-top: 1px solid #f3d3d0; overflow-wrap: anywhere; }
+.duas-cargas ul { margin: 4px 0 0; padding-left: 18px; }
+.duas-cargas li { margin: 3px 0; }
+.tag-duas-cargas { background: var(--devolucao); white-space: nowrap; }
 .btn-troca { min-height: 40px; margin: 0 0 10px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--verde); background: #fff; color: var(--verde); font-size: 0.85rem; font-weight: 600; }
 .troca { width: min(420px, calc(100vw - 32px)); border: 0; border-radius: 14px; padding: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
 .troca::backdrop { background: rgba(0,0,0,.45); }
@@ -265,7 +276,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 .ajuste-botoes { display: flex; gap: 8px; flex-wrap: wrap; }
 .ajuste-status { font-size: 0.85rem; margin-top: 6px; min-height: 1.4em; }
 .ajuste-rota.excluida { opacity: 0.6; }
-.tag-ajustada, .tag-mensagem, .ajuste-rota.excluida summary::after { display: inline-block; color: #fff; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; margin-left: 6px; vertical-align: middle; }
+.tag-ajustada, .tag-mensagem, .tag-duas-cargas, .ajuste-rota.excluida summary::after { display: inline-block; color: #fff; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; margin-left: 6px; vertical-align: middle; }
 .tag-ajustada { background: var(--verde); }
 .tag-mensagem { background: var(--aviso); }
 .ajuste-rota.excluida summary::after { content: 'excluída'; background: var(--devolucao); }
@@ -1179,6 +1190,43 @@ _JS_PLACA = """function placaPadrao(texto) {{
 }}
 """
 
+# --- cliente em mais de uma carga no dia, no painel do controlador e no ADM ---
+# Nao deveria acontecer, e a empresa quer apurar (01/01/2027). So' romaneios
+# diferentes contam: dois pedidos na mesma carga sao uma entrega so'. Usa as
+# rotas como estao agora, com as trocas e exclusoes feitas no painel. Nao vai
+# para o supervisor de vendas nem para o motorista.
+_HTML_DUAS_CARGAS = '<section class="duas-cargas" id="duasCargas" aria-label="Clientes em mais de uma carga" aria-live="polite"></section>'
+_JS_DUAS_CARGAS = """
+function clientesEmDuasCargas(rotas, ajustes) {{
+  const clientes = new Map();
+  rotas.filter(r => !foiExcluida(r)).forEach(rota => {{
+    const ajuste = ajustes[rota.id] || {{}};
+    rota.paradas.filter(p => !(ajuste.removidos || []).includes(p.codigo)).forEach(p => {{
+      if (!clientes.has(p.codigo)) clientes.set(p.codigo, {{ codigo: p.codigo, cliente: p.cliente, cargas: [] }});
+      clientes.get(p.codigo).cargas.push({{ romaneio: rota.id, placa: ajuste.veiculo || rota.veiculo,
+        motorista: ajuste.motorista_numero || rota.motorista_numero, vendedores: p.vendedores || {{}} }});
+    }});
+  }});
+  return [...clientes.values()].filter(c => c.cargas.length > 1);
+}}
+
+function mostrarDuasCargas(rotas, ajustes) {{
+  const achados = clientesEmDuasCargas(rotas, ajustes);
+  const carga = c => '<li><b>Romaneio ' + escaparHtml(c.romaneio) + '</b> &middot; ' + escaparHtml(c.placa || 'sem placa') +
+    ' &middot; ' + (c.motorista ? 'Motorista ' + escaparHtml(c.motorista) : 'Sem motorista definido') +
+    Object.entries(c.vendedores).map(([v, pedidos]) => ' &middot; Pedido ' + escaparHtml(pedidos.join(', ')) + ' (Vend. ' + escaparHtml(v) + ')').join('') + '</li>';
+  const html = !achados.length ? '' : '<div><h2>Apurar: ' + (achados.length === 1 ? '1 cliente' : achados.length + ' clientes') +
+    ' em mais de uma carga nesta data</h2><p>O mesmo cliente não deveria sair em romaneios diferentes no mesmo dia.</p>' +
+    achados.map(c => '<div class="dc-cliente"><b>' + escaparHtml(c.codigo) + ' - ' + escaparHtml(c.cliente) + '</b>: ' + c.cargas.length + ' cargas, ' +
+      (new Set(c.cargas.map(x => x.placa)).size > 1 ? 'em caminhões diferentes' : 'no mesmo caminhão') +
+      '<ul>' + c.cargas.map(carga).join('') + '</ul></div>').join('') + '</div>';
+  // So' mexe na tela quando muda: o painel redesenha a cada marcacao.
+  const el = document.getElementById('duasCargas');
+  if (el.dataset.html !== html) {{ el.innerHTML = html; el.dataset.html = html; }}
+  return new Map(achados.map(c => [c.codigo, c.cargas.length]));
+}}
+"""
+
 _PAINEL_BASE = """<!doctype html>
 <html lang="pt-br">
 <head>
@@ -1197,7 +1245,7 @@ _PAINEL_BASE = """<!doctype html>
     <div class="sub">Rotas de {data_atual_br}[vendas] &middot; somente acompanhamento[/vendas]</div>
   </div>
 </header>
-""" + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + """<section class="situacao-caminhoes" id="situacaoCaminhoes" aria-label="Situação dos caminhões"></section>
+""" + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + "[edicao]" + _HTML_DUAS_CARGAS + "[/edicao]" + """<section class="situacao-caminhoes" id="situacaoCaminhoes" aria-label="Situação dos caminhões"></section>
 <main id="painel"></main>
 [edicao]<dialog class="troca" id="dialogoTroca" aria-labelledby="trocaTitulo">
   <form id="formTroca">
@@ -1310,9 +1358,11 @@ function mostrarSituacaoCaminhoes() {{
     ? '<div><h2>Caminhões desta data</h2>' + linha('livre', 'Disponíveis', livres) + linha('na-rua', 'Em rota', naRua) + '</div>' : '';
 }}
 
+[edicao]""" + _JS_DUAS_CARGAS + """[/edicao]
 function renderizar() {{
   const visiveis = ROTAS.filter(r => !foiExcluida(r));
-  mostrarSituacaoCaminhoes();
+[edicao]  const emDuasCargas = mostrarDuasCargas(ROTAS, ultimosAjustes);
+[/edicao]  mostrarSituacaoCaminhoes();
   painelEl.innerHTML = visiveis.length < ROTAS.length
     ? '<p class="rota-excluida">' + (ROTAS.length - visiveis.length) + ' rota(s) excluída(s) nesta data.[edicao] Para recolocar, abra o Painel ADM Geral.[/edicao]</p>'
     : '';
@@ -1324,7 +1374,9 @@ function renderizar() {{
       const status = statusDaParada(ultimoStatus, rota.id, p.codigo);
       contagem[status || 'pendente']++;
       return '<div class="painel-linha status-' + (status || 'pendente') + '">' +
-        '<span class="p-seq">' + p.seq + '. ' + escaparHtml(p.cliente) + (p.mensagem ? ' <span class="tag-mensagem">aviso</span>' : '') + '</span>' +
+        '<span class="p-seq">' + p.seq + '. ' + escaparHtml(p.cliente) + (p.mensagem ? ' <span class="tag-mensagem">aviso</span>' : '') +
+[edicao]        (emDuasCargas.has(p.codigo) ? ' <span class="tag-duas-cargas">em ' + emDuasCargas.get(p.codigo) + ' cargas</span>' : '') +
+[/edicao]        '</span>' +
         '<span class="p-status">' + RESPOSTA_STATUS[status] + '</span>' +
 [edicao]        '<button class="btn-aviso" data-rota="' + rota.id + '" data-codigo="' + p.codigo + '">' + (p.mensagem ? 'Editar aviso' : 'Lançar aviso') + '</button>' +
 [/edicao]        '</div>';
@@ -1705,6 +1757,7 @@ function limparAjuste(rota) {{
 // na chave (ver chave_exclusao): assim a exclusao segue a carga certa mesmo que
 // um arquivo novo mude a placa ou o motorista. So' volta em Recolocar.
 let rotasExcluidas = new Set();
+let ajustesSalvos = {{}};  // id da rota -> ajuste que esta' no banco agora
 
 function foiExcluida(rota) {{
   return rotasExcluidas.has('excluida_' + rota.exclusao);
@@ -1718,7 +1771,11 @@ function acompanharExclusoes(aoMudar) {{
   if (!db) return;
   db.collection('{firestore_colecao_ajustes}').where('data', '==', DIA_BANCO).onSnapshot(snapshot => {{
     rotasExcluidas = new Set();
-    snapshot.forEach(doc => {{ if (doc.data().excluida) rotasExcluidas.add(doc.data().rota_id); }});
+    ajustesSalvos = {{}};
+    snapshot.forEach(doc => {{
+      const d = doc.data();
+      if (d.excluida) rotasExcluidas.add(d.rota_id); else ajustesSalvos[d.rota_id] = d;
+    }});
     ROTAS_HOJE.forEach(rota => {{
       const card = document.querySelector('.ajuste-rota[data-rota-id="' + rota.id + '"]');
       if (card) card.classList.toggle('excluida', foiExcluida(rota));
@@ -1792,7 +1849,7 @@ _ADMIN_TEMPLATE = """<!doctype html>
     <div class="sub">Rotas de {data_atual_br}</div>
   </div>
 </header>
-""" + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + """<main>
+""" + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + "<main>\n  " + _HTML_DUAS_CARGAS + """
   <div class="admin-msg" id="exclusaoMsg" role="status"></div>
   <details class="gaveta" id="gavetaExclusao">
     <summary><span class="ao-abrir">Excluir ou recolocar rotas</span><span class="ao-fechar">Fechar</span><span class="gaveta-aviso" id="totalExcluidas"></span></summary>
@@ -1926,10 +1983,12 @@ function mudarExclusao(rotas, excluir) {{
 document.getElementById('btnExcluirTodas').addEventListener('click', () => mudarExclusao(ROTAS_HOJE, true));
 document.getElementById('btnRecolocarTodas').addEventListener('click', () => mudarExclusao(ROTAS_HOJE, false));
 
+""" + _JS_DUAS_CARGAS + """
 function abrirAdministracao() {{
-  montarListaExclusao();
+  const atualizar = () => {{ montarListaExclusao(); mostrarDuasCargas(ROTAS_HOJE, ajustesSalvos); }};
+  atualizar();
   carregarAjustes();
-  acompanharExclusoes(montarListaExclusao);
+  acompanharExclusoes(atualizar);
 }}
 
 Acesso.exigir('admin').then(abrirAdministracao);
@@ -2043,8 +2102,10 @@ def _rotas_hoje_json(resultados: dict[str, ResultadoRota]) -> list[dict]:
     """Estrutura das rotas do dia usada pelas telas de gestao (painel, admin
     e analista): id estavel da rota, rotulo, veiculo/motorista originais e a
     lista de paradas (seq/codigo/cliente/lat/lon) -- inclui coordenadas pra
-    poder desenhar tanto o formulario de ajuste quanto o mapa combinado."""
+    poder desenhar tanto o formulario de ajuste quanto o mapa combinado. Quem
+    esta' em mais de uma carga leva tambem os pedidos, para o aviso."""
     paginas = paginas_por_rota(resultados)
+    repetidos = _chaves_repetidas(resultados)
     return [
         {
             "id": resultado.rota,
@@ -2060,6 +2121,7 @@ def _rotas_hoje_json(resultados: dict[str, ResultadoRota]) -> list[dict]:
                     "cliente": p.entrega.cliente,
                     "lat": p.entrega.latitude,
                     "lon": p.entrega.longitude,
+                    **({"vendedores": p.entrega.vendedores} if p.entrega.codigo_cliente in repetidos else {}),
                 }
                 for p in resultado.ordem_otimizada
             ],
