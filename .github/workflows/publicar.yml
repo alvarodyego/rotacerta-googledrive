@@ -92,6 +92,16 @@ jobs:
           SP_LISTA_CONFIRMACOES: ${{ secrets.SP_LISTA_CONFIRMACOES }}
         run: python enviar_confirmacoes.py
 
+      # Usa as trocas de motorista que a etapa anterior guardou.
+      - name: Calcular o indice de devolucao dos motoristas
+        if: always() && inputs.origem != 'google-drive'
+        env:
+          MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+          SP_SITE_ID: ${{ secrets.SP_SITE_ID }}
+          SP_LISTA_CONFIRMACOES: ${{ secrets.SP_LISTA_CONFIRMACOES }}
+        run: python indice_devolucao.py
+
       - name: Guardar no SharePoint as fotos do local
         if: always() && inputs.origem != 'google-drive'
         env:
