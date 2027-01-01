@@ -47,6 +47,7 @@
     '.ao-vivo .caminhao:disabled{cursor:default;opacity:.75}.ao-vivo .caminhao small{display:block;color:#55625b}.ao-vivo .andando{border-left-color:#15803d}.ao-vivo .parado{border-left-color:#1d4ed8}.ao-vivo .no-cliente{border-left-color:#7e22ce}.ao-vivo .sem-sinal{border-left-color:#a16207}' +
     '.pino-caminhao{display:flex;flex-direction:column;align-items:center;white-space:nowrap}.pino-caminhao i{width:30px;height:30px;border-radius:50%;border:3px solid #fff;background:#64748b;box-shadow:0 1px 6px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px}' +
     '.pino-caminhao span{margin-top:2px;padding:1px 6px;border-radius:6px;background:#212529;color:#fff;font:700 11px/1.4 system-ui,sans-serif}.pino-caminhao.andando i{background:#15803d}.pino-caminhao.parado i{background:#1d4ed8}.pino-caminhao.no-cliente i{background:#7e22ce}.pino-caminhao.sem-sinal i{background:#a16207}.pino-caminhao.fora{opacity:.9}.pino-caminhao.fora span{background:#fff;color:#1d2722;border:1px solid #64748b}' +
+    '.ao-vivo .tipo-veiculo{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 8px;color:#55625b;font-size:.85rem}.ao-vivo .tipo-veiculo[hidden]{display:none}.ao-vivo .tipo-veiculo select{flex:1 1 200px;min-height:44px;padding:8px 10px;border:1px solid #c3ccc7;border-radius:8px;background:#fff;font-size:1rem}' +
     '.ao-vivo summary{min-height:46px;margin:0 0 6px;padding:11px 12px;border:1px solid #d9e0dc;border-radius:10px;background:#fff;font-weight:700;cursor:pointer}.ao-vivo .frota-mapa{min-height:44px;margin:0 0 6px;padding:8px 14px;border:1px solid #64748b;border-radius:10px;background:#fff;color:#1d2722;font:inherit;cursor:pointer}';
   document.head.append(estilo);
 
@@ -55,6 +56,15 @@
   caixa.setAttribute('aria-label', 'Caminhões ao vivo');
   const ancora = document.getElementById(noPainel ? 'detalhesMapaGeral' : 'mapa');
   ancora.after(caixa);
+  // Tipo do veiculo: vem da ponte. Abre sempre em pesados (pedido da empresa,
+  // 31/12/2026). Fica fora do que e' refeito a cada 20 segundos.
+  const corpo = document.createElement('div'), barraTipo = document.createElement('label'), tipoSel = document.createElement('select');
+  tipoSel.innerHTML = '<option value="pesado" selected>Pesados (caminhões)</option><option value="leve">Leves (carros pequenos)</option><option value="">Todos</option>';
+  tipoSel.autocomplete = 'off';
+  barraTipo.className = 'tipo-veiculo';
+  barraTipo.hidden = true;
+  barraTipo.append('Tipo de veículo ', tipoSel);
+  caixa.append(barraTipo, corpo);
 
   function criar(tag, texto, classe) {
     const el = document.createElement(tag);
@@ -68,7 +78,8 @@
     const a = criar('a', 'Liberar este aparelho pelo SharePoint');
     a.href = LIBERAR;
     p.append(a, ' (só a gestão).');
-    caixa.replaceChildren(p);
+    barraTipo.hidden = true;
+    corpo.replaceChildren(p);
   }
 
   const comTraco = k => k.length === 7 ? k.slice(0, 3) + '-' + k.slice(3) : k;
@@ -122,15 +133,20 @@
       (desde ? ' há ' + (v.desdeMais ? 'mais de ' : '') + tempo(Math.max(0, Math.round((Date.now() - desde) / 60000))) : '') + (v.lig ? ', motor ligado' : '')];
   }
 
+  const motoristaEscolhido = () => noPainel && motoristaFiltroAtual();
   let pedidas = new Set();  // placas da ultima consulta
   let semPosicao = [];      // da frota, mas o rastreador nao responde
+  let tipos = new Map();    // placa -> 'pesado', 'leve' ou '' (sem cadastro)
   let posicoes = null, falhou = false, camada = null, mapaDaCamada = null;
   let listaAberta = false;
   const mapaAtual = () => noPainel ? mapaGeralInstancia : (window.mapaDaRota || {}).mapa;
 
+  // Placa sem cadastro conta como pesada: nada some sem alguem ter dito que e' leve.
+  const doTipo = k => barraTipo.hidden || !tipoSel.value || (tipos.get(k) === 'leve') === (tipoSel.value === 'leve');
+
   function desenhar() {
     if (!posicoes) {
-      caixa.replaceChildren(criar('p', falhou ? 'A posição ao vivo não respondeu. Tentando de novo...' : 'Buscando a posição dos caminhões...'));
+      corpo.replaceChildren(criar('p', falhou ? 'A posição ao vivo não respondeu. Tentando de novo...' : 'Buscando a posição dos caminhões...'));
       return;
     }
     const mapa = mapaAtual();
@@ -148,6 +164,7 @@
       linha.type = 'button';
       const titulo = c.motoristas.length ? ' · ' + c.motoristas.join(' / ') : '';
       linha.append(criar('b', c.placa), titulo);
+      if (!barraTipo.hidden && tipos.get(k) === '') linha.append(criar('small', 'Tipo de veículo não cadastrado'));
       if (!v) {
         linha.disabled = true;
         linha.append(criar('small', fora || pedidas.has(k) ? 'Esta placa não tem posição no rastreador.' : 'Buscando a posição...'));
@@ -177,12 +194,18 @@
       }
       return linha;
     };
-    emRota.forEach((c, k) => itens.push(criarLinha(c, k)));
+    emRota.forEach((c, k) => { if (doTipo(k)) itens.push(criarLinha(c, k)); });
     // Com um motorista escolhido no filtro, fica so' o caminhao dele.
-    const fora = frota && !motoristaFiltroAtual() ? [...new Set([...posicoes.keys(), ...semPosicao])].filter(k => !emRota.has(k)).sort() : [];
+    const fora = frota && !motoristaEscolhido() ? [...new Set([...posicoes.keys(), ...semPosicao])].filter(k => !emRota.has(k) && doTipo(k)).sort() : [];
+    // Com motorista escolhido a frota ja' nao aparece: so' conta o caminhao dele.
+    const escondidos = [...new Set([...emRota.keys(), ...(motoristaEscolhido() ? [] : tipos.keys())])].filter(k => !doTipo(k));
+    if (escondidos.length) {
+      const comRota = escondidos.filter(k => emRota.has(k)).length;
+      itens.splice(1, 0, criar('p', 'O filtro de tipo esconde ' + escondidos.length + (escondidos.length === 1 ? ' veículo' : ' veículos') + (comRota ? ', ' + comRota + ' em rota' : '') + '.'));
+    }
     if (fora.length) {
-      const grupo = criar('details'), todos = criar('button', 'Ver toda a frota no mapa', 'frota-mapa');
-      const antes = caixa.querySelector('details');
+      const grupo = criar('details'), todos = criar('button', barraTipo.hidden || !tipoSel.value ? 'Ver toda a frota no mapa' : 'Ver estes veículos no mapa', 'frota-mapa');
+      const antes = corpo.querySelector('details');
       if (antes) listaAberta = antes.open;  // a lista e' refeita a cada consulta
       grupo.open = listaAberta;
       todos.type = 'button';
@@ -192,7 +215,7 @@
           const m = mapaAtual();
           if (!m) return;
           m.invalidateSize();
-          m.fitBounds([...posicoes.values()].map(v => [v.lat, v.lon]), { padding: [30, 30] });
+          m.fitBounds([...posicoes].filter(([k]) => doTipo(k)).map(([, v]) => v).map(v => [v.lat, v.lon]), { padding: [30, 30] });
           m.getContainer().scrollIntoView({ block: 'center' });
         }, 150);
       });
@@ -200,7 +223,7 @@
         todos, ...fora.map(k => criarLinha({ placa: comTraco(k), motoristas: [], paradas: [] }, k, true)));
       itens.push(grupo);
     }
-    caixa.replaceChildren(...itens);
+    corpo.replaceChildren(...itens);
     if ([...caminhoes().keys()].some(k => !pedidas.has(k))) buscar();  // placa trocada no painel
   }
 
@@ -228,6 +251,9 @@
       const lista = await r.json(), temPosicao = v => Number.isFinite(v.lat) && Number.isFinite(v.lon) && !!Date.parse(v.em);
       posicoes = new Map(lista.filter(temPosicao).map(v => [soPlaca(v.placa), v]));
       semPosicao = lista.filter(v => !temPosicao(v)).map(v => soPlaca(v.placa));
+      tipos = new Map(lista.filter(v => typeof v.tipo === 'string').map(v => [soPlaca(v.placa), v.tipo]));
+      // Na rota aberta so' ha' o caminhao dela: la' nao ha' o que filtrar.
+      barraTipo.hidden = !frota || !tipos.size;
       falhou = false;
     } catch (err) {
       falhou = true;
@@ -244,6 +270,7 @@
     const filtro = document.getElementById('seletorMotorista');
     if (filtro) filtro.addEventListener('change', () => setTimeout(desenhar));
   } else addEventListener('mapa-pronto', () => { if (posicoes) desenhar(); });
+  tipoSel.addEventListener('change', desenhar);
   desenhar();
   buscar();
   relogio = setInterval(buscar, INTERVALO_MS);
