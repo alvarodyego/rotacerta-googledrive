@@ -300,13 +300,39 @@ html.rota main .falta-finalizar { width: 100%; }
 html .pedido-nota { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--texto-2); }
 /* lista de rotas: contorno verde fino e, para o motorista, os numeros do mes */
 html .lista-rotas, html .rotas-outra { border: 1.5px solid var(--verde); box-shadow: 0 2px 10px rgba(10,107,65,.10); }
-html .meu-mes { margin-top: 24px; }
-html .meu-mes h2 { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--texto); }
-html .meu-mes dl { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 0; }
-html .meu-mes dl div { grid-column: span 2; min-width: 0; display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; padding: 14px; border: 1px solid var(--borda); border-radius: 12px; background: #fff; }
-html .meu-mes dt { font-size: 13px; color: var(--texto-2); }
-html .meu-mes dd { margin: 0; font-size: 26px; font-weight: 700; line-height: 1; color: var(--texto); }
-html .meu-mes .entregue dd { color: var(--entregue); } html .meu-mes .indice dd { color: var(--devolucao); } html .meu-mes .fechado dd { color: var(--fechado); }
-html .meu-mes dl .indice { grid-column: span 3; }
-html .meu-mes dt small { display: block; margin-top: 2px; font-size: 13px; }
-html .meu-mes p { margin: 0; font-size: 14px; color: var(--texto-2); }
+html .meu-mes .titulo { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 26px 2px 10px; }
+html .meu-mes h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; color: var(--texto); } html .meu-mes .titulo span { font-size: 14px; color: var(--texto-2); }
+html .meu-mes h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--texto); }
+html .meu-mes p { margin: 0; font-size: 14px; color: var(--texto-2); } html .meu-mes h3 + p { margin-top: 8px; }
+html .quadro { box-sizing: border-box; margin: 0 0 10px; padding: 16px; border: 1px solid var(--borda); border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(6,67,42,.04); }
+/* andamento da rota do dia */
+html .andamento-rota { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 18px; }
+html .anel { position: relative; width: 112px; height: 112px; } html .anel svg { display: block; transform: rotate(-90deg); }
+html .anel circle { fill: none; stroke: #e3e9e6; stroke-width: 11; } html .anel .entregue { stroke: var(--entregue); } html .anel .devolucao { stroke: var(--devolucao); } html .anel .fechado { stroke: var(--fechado); }
+html .meu-mes .anel p { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; } html .anel b { font-size: 28px; line-height: 1; letter-spacing: -.02em; color: var(--texto); }
+html .andamento-rota ul { margin: 0; max-width: 320px; padding: 0; list-style: none; } html .andamento-rota li { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 14px; color: var(--texto-2); }
+html .andamento-rota li b { margin-left: auto; font-size: 15px; color: var(--texto); } html .andamento-rota .ico { width: 18px; height: 18px; }
+html .andamento-rota li.entregue .ico { color: var(--entregue); } html .andamento-rota li.devolucao .ico { color: var(--devolucao); } html .andamento-rota li.fechado .ico { color: var(--fechado); }
+/* entregas por dia */
+html .meu-mes .destaque { display: flex; align-items: flex-end; gap: 10px; } html .destaque b { font-size: 44px; line-height: .95; letter-spacing: -.03em; color: var(--texto); } html .destaque span { padding-bottom: 2px; }
+html .barras { display: flex; align-items: flex-end; margin-top: 18px; }
+html .barras button { flex: 1; min-width: 0; max-width: 56px; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 0; border: 0; background: none; color: var(--texto); font: inherit; font-size: 12px; cursor: pointer; }
+html .barras b { min-height: 15px; margin-bottom: 4px; font-weight: 600; white-space: nowrap; } html .barras i { display: block; width: calc(100% - 4px); max-width: 24px; border-radius: 4px 4px 0 0; background: var(--verde); }
+html .barras span { box-sizing: border-box; width: 100%; min-height: 21px; padding-top: 5px; border-top: 1px solid #cbd5cf; text-align: center; white-space: nowrap; color: var(--texto-2); }
+html .barras:has(.escolhido) button:not(.escolhido) i { opacity: .35; }
+html .cheio .barras { font-size: 11px; } html .cheio .barras button { font-size: 11px; } html .cheio .barras span { display: flex; justify-content: center; }
+html .entregas dl { display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px -16px -16px; border-top: 1px solid var(--borda); }
+html .entregas dl div { display: flex; flex-direction: column; align-items: center; padding: 12px 6px 14px; text-align: center; } html .entregas dl div + div { border-left: 1px solid var(--borda); }
+html .entregas dl .ico { margin-bottom: 5px; color: var(--verde); } html .entregas dt { order: 2; font-size: 12px; color: var(--texto-2); } html .entregas dd { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.2; }
+/* medidores de devolucao */
+html .devolucao-mes header { position: static; z-index: auto; display: flex; justify-content: space-between; align-items: baseline; min-height: 0; padding: 0; background: none; } html .devolucao-mes header span { font-size: 13px; color: var(--texto-2); }
+html .medidores { display: grid; grid-template-columns: 1fr 1fr; margin: 12px -16px -16px; border-top: 1px solid var(--borda); }
+html .medidores > div { min-width: 0; padding: 14px 10px 16px; text-align: center; } html .medidores > div + div { border-left: 1px solid var(--borda); }
+html .medidores h4 { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 8px; font-size: 13px; font-weight: 600; } html .medidores h4 .ico { width: 17px; height: 17px; color: var(--verde); }
+html .medidores > div > svg { display: block; width: 100%; max-width: 136px; margin: 0 auto; } html .medidores g { fill: none; stroke-width: 12; }
+html .medidores g .bom { stroke: #1f9d55; } html .medidores g .medio { stroke: #e0a100; } html .medidores g .ruim { stroke: #d43a3a; } html .medidores .ponteiro { stroke: var(--texto); stroke-width: 3; stroke-linecap: round; }
+html .medidores strong { display: block; margin-top: 4px; font-size: 27px; line-height: 1.1; letter-spacing: -.02em; }
+html .medidores em { display: inline-flex; align-items: center; gap: 4px; margin-top: 7px; padding: 4px 10px 4px 7px; border-radius: 99px; font-size: 12.5px; font-style: normal; font-weight: 600; white-space: nowrap; } html .medidores em .ico { width: 14px; height: 14px; stroke-width: 2.5; }
+html .medidores em.bom { background: #e5f4ea; color: #11632f; } html .medidores em.medio { background: #fff3d6; color: #7a5200; } html .medidores em.ruim { background: #fdeceb; color: #a31818; }
+html .meu-mes .medidores p { margin-top: 9px; font-size: 12.5px; line-height: 1.35; } html .medidores em + p { min-height: 34px; }
+html .meu-mes .medidores .antes { display: flex; align-items: center; justify-content: center; gap: 7px; text-align: left; color: var(--texto); } html .antes .ico { width: 18px; height: 18px; color: var(--texto-2); }
