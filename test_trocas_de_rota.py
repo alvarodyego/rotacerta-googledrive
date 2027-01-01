@@ -3,6 +3,7 @@ from datetime import date
 from unittest import mock
 
 import trocas_de_rota as tr
+from revendas import ARAGUAINA, ARAGUATINS, GUARAI
 
 
 def doc(**campos):
@@ -22,6 +23,13 @@ class TestTrocas(unittest.TestCase):
         with mock.patch.object(tr, "_consultar", return_value=docs):
             self.assertEqual(tr.ler_trocas(date(2026, 12, 22)),
                              {"2026-12-29": {"R1": ["722", "DEF-4G56"], "R2": ["", "ABC-1234"]}})
+
+    def test_cada_revenda_so_ve_as_proprias_trocas(self):
+        docs = [doc(data=dia, rota_id="R1", motorista_numero=m)
+                for dia, m in (("2026-12-29", "722"), ("2026-12-29_3675", "784"), ("2026-12-29_9999", "701"))]
+        with mock.patch.object(tr, "_consultar", return_value=docs):
+            self.assertEqual([tr.ler_trocas(date(2026, 12, 22), r) for r in (ARAGUAINA, GUARAI, ARAGUATINS)],
+                             [{"2026-12-29": {"R1": ["722", ""]}}, {"2026-12-29": {"R1": ["784", ""]}}, {}])
 
     def test_rota_excluida_e_cliente_retirado(self):
         def fora(*codigos, **kw):

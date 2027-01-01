@@ -17,6 +17,7 @@ from datetime import date
 
 from pedidos_parser import Carga, _placa
 from sharepoint_client import _abrir
+from revendas import ARAGUAINA, Revenda
 from site_generator import FIREBASE_CONFIG, FIRESTORE_COLECAO_AJUSTES
 
 FIRESTORE = (f"https://firestore.googleapis.com/v1/projects/{FIREBASE_CONFIG['projectId']}"
@@ -36,7 +37,7 @@ def _consultar(desde: date) -> list[dict]:
     return [r["document"] for r in json.loads(_abrir(req, "Ler trocas do painel")) if "document" in r]
 
 
-def ler_trocas(desde: date) -> Trocas:
+def ler_trocas(desde: date, revenda: Revenda = ARAGUAINA) -> Trocas:
     trocas: Trocas = {}
     excluidas = []
     for doc in _consultar(desde):
@@ -49,7 +50,9 @@ def ler_trocas(desde: date) -> Trocas:
         placa = placa if re.fullmatch(r"[A-Z]{3}-[0-9][A-Z0-9][0-9]{2}", placa) else ""
         fora = sorted({c for v in campos.get("removidos", {}).get("arrayValue", {}).get("values", [])
                        if re.fullmatch(r"[0-9]{8}", c := str(v.get("stringValue", "")))})
-        if not re.fullmatch(r"\d{4}-\d\d-\d\d", dia) or not rota:
+        # O romaneio se repete entre as revendas: o dia diz de qual delas e'.
+        do_banco, dia = dia, dia[:10]
+        if not re.fullmatch(r"\d{4}-\d\d-\d\d", dia) or do_banco != revenda.dia_banco(dia) or not rota:
             continue
         # A exclusao e' um registro separado do ajuste da mesma rota.
         if rota.startswith("excluida_"):
