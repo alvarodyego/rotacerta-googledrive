@@ -152,6 +152,10 @@
     }
 
     const semFim = DATA_ISO < '2026-12-30';
+    // O supervisor de vendas so' acompanha as entregas: nada de caminhao, nem
+    // posicao nem situacao (decisao da empresa, 01/01/2027).
+    const soEntregas = /\/vendas(\.html)?$/.test(location.pathname);
+    document.documentElement.classList.toggle('so-entregas', soEntregas);
     const linhas = new Map();  // id da rota -> { card, placa, fim, conta }
     function pintarResumo() {
       const soma = { entregue: 0, devolucao: 0, fechado: 0, total: 0 }, caminhoes = new Map();
@@ -167,19 +171,25 @@
       const numero = (classe, n, nome) => numeros.append(el('div', classe, el('b', '', String(n)), nome));
       Object.entries(situacao).forEach(([s, nome]) => numero(s, soma[s], nome));
       numero('', soma.total - feitas - soma.fechado, 'Pendentes');
-      if (!semFim) {
+      if (!semFim && !soEntregas) {
         numero('so-computador', naRua, 'Em rota');
         numero('so-computador', livres, livres === 1 ? 'Disponível' : 'Disponíveis');
       }
       const andou = andamento(soma);
       resumo.replaceChildren(
-        el('div', '', el('p', '', el('b', '', String(feitas)), ' de ' + soma.total + ' paradas feitas'), andou), numeros, semFim ? '' :
+        el('div', '', el('p', '', el('b', '', String(feitas)), ' de ' + soma.total + ' paradas feitas'), andou), numeros, semFim || soEntregas ? '' :
         el('p', 'so-celular dos-caminhoes', 'Caminhões: ' + naRua + ' em rota, ' + livres + (livres === 1 ? ' disponível' : ' disponíveis')));
     }
 
     // O botao Finalizar rota existe desde 30/12/2026: antes disso nao ha' o que dizer.
     const antiga = Date.now() - Date.parse(DATA_ISO) > 5 * 864e5;
     function dizerAgora(onde, l) {
+      if (soEntregas && !l.fora) {
+        const faltam = l.conta.total - l.conta.entregue - l.conta.devolucao;
+        onde.className = 'agora ' + (faltam ? '' : 'livre');
+        onde.textContent = faltam ? (faltam === 1 ? 'Falta 1 entrega' : 'Faltam ' + faltam + ' entregas') : 'Todas concluídas';
+        return;
+      }
       const viva = (window.situacaoDosCaminhoes || new Map()).get(l.placa.replace(/\W/g, ''));
       const [classe, texto] = l.fora ? ['fora', 'Excluída'] : l.fim ? ['livre', 'Disponível, ' + l.fim] : viva ||
         ['', semFim ? '' : antiga ? 'Não finalizada' : l.conta.entregue + l.conta.devolucao + l.conta.fechado ? 'Em rota' : 'Nada marcado ainda'];

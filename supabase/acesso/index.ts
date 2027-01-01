@@ -16,7 +16,6 @@ const HORAS_SENHA_ANTIGA = 12;
 const ACESSOS_GUARDADOS = 30;
 // No banco, o dia das outras revendas leva o codigo no fim (ver revendas.py).
 const DIA = /^\d{4}-\d\d-\d\d(_3675|_2737)?$/;
-const REVENDA_DO_SUPERVISOR: Record<string, string> = { '100': '', '400': '', '200': '_3675', '300': '_2737' };
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 3, idle_timeout: 20 });
 
@@ -174,10 +173,7 @@ async function lerPosicoes(p: any) {
     where resumo = ${await resumo(texto(p.sessao, 100))} and documento = 'admin' and expira_em > now()`;
   if (!antiga || (await config()).gestao) {
     const eu = await quem(p.sessao);
-    if (!['controlador', 'supervisor', 'adm'].includes(eu.perfil)) throw new Recusa(403, 'Este acesso não vê a localização.');
-    if (eu.perfil === 'supervisor' && REVENDA_DO_SUPERVISOR[eu.codigo] !== dia.slice(10)) {
-      throw new Recusa(403, 'Este acesso só vê a própria revenda.');
-    }
+    if (!['controlador', 'adm'].includes(eu.perfil)) throw new Recusa(403, 'Este acesso não vê a localização.');
   }
   return { posicoes: await sql`select chave, rota_id, rotulo, numero_motorista, veiculo, lat, lon, precisao_m, aparelho,
     acessos, atualizado_em from acesso.localizacao where dia = ${dia} order by chave` };
