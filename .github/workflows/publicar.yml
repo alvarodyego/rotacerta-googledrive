@@ -102,6 +102,16 @@ jobs:
           SP_LISTA_CONFIRMACOES: ${{ secrets.SP_LISTA_CONFIRMACOES }}
         run: python indice_devolucao.py
 
+      # "Mes anterior" e "Venda atual" da ficha de Comodato, no sistema de pedidos.
+      - name: Gravar no SharePoint os volumes da ficha de comodato
+        if: always() && inputs.origem != 'google-drive'
+        env:
+          MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+          SP_SITE_ID: ${{ secrets.SP_SITE_ID }}
+          SP_LISTA_CONFIRMACOES: ${{ secrets.SP_LISTA_CONFIRMACOES }}
+        run: python volumes_comodato.py
+
       - name: Guardar no SharePoint as fotos do local
         if: always() && inputs.origem != 'google-drive'
         env:
