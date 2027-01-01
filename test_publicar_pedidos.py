@@ -75,6 +75,20 @@ class TestAtualizar(unittest.TestCase):
                 self.assertEqual({c for _, c in com_pedido}, {"00010001"})
                 self.assertEqual(len(com_pedido), 2)
 
+    def test_exclusao_fica_fechada_atras_do_botao(self):
+        self.rodar(20)
+        for nome in ("admin.html", "analista.html", "painel.html", "vendas.html"):
+            with open(f"{self.docs}/{nome}", encoding="utf-8") as f:
+                pagina = f.read()
+            self.assertEqual('id="btnExcluirTodas"' in pagina, nome == "admin.html", nome)
+            self.assertNotRegex(pagina, r"<details[^>]* open")
+            self.assertNotIn("card.open = true", pagina)
+            self.assertIn('<span class="ao-abrir">Ver mapa das entregas', pagina)
+            if nome == "admin.html":
+                gaveta = pagina[pagina.index('<details class="gaveta" id="gavetaExclusao">'):pagina.index("Ajustar rotas de hoje</h2>")]
+                for dentro in ('id="listaExclusao"', 'id="btnExcluirTodas"', 'id="btnRecolocarTodas"'):
+                    self.assertIn(dentro, gaveta)
+
     def test_painel_acompanha_rota_finalizada_e_vendas_nao_reabre(self):
         self.rodar(20)
         paginas = {}
