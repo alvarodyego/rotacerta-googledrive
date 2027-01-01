@@ -2,7 +2,7 @@ import csv
 import io
 import json
 import unittest
-from datetime import date
+from datetime import date, datetime
 from unittest import mock
 
 import enviar_confirmacoes as ec
@@ -10,6 +10,12 @@ from sharepoint_client import ArquivoNaoEncontrado
 from test_pedidos_parser import CAB_CLI, CAB_PED, cliente, montar, pedido
 
 DIA = date(2026, 12, 18)
+
+
+class Agora(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return cls(2026, 12, 21, 12, tzinfo=tz)
 
 
 def pedido_de(vendedor, *args, **kw):
@@ -50,6 +56,34 @@ class TestLinhas(unittest.TestCase):
         depois = ec.linhas_do_dia(DIA, cargas, {}, None, {"R3": ["722", "DEF-4G56"], "R4": ["", ""]})
         self.assertEqual([(l["Motorista"], l["Placa"], l["EmRota"]) for l in depois],
                          [("722", "DEF-4G56", "Sim"), (antes[1]["Motorista"], antes[1]["Placa"], "Sim")])
+
+    def test_entregue_em_lote_perde_para_o_acerto_e_nao_cita_o_motorista(self):
+        def doc(codigo, rotulo):
+            return {"updateTime": "x", "fields": {"data": {"stringValue": "2026-12-18"}, "codigo": {"stringValue": codigo},
+                    "rotulo": {"stringValue": rotulo}, "status": {"stringValue": "entregue"},
+                    "atualizado_em": {"timestampValue": "2027-01-01T09:45:42.7Z"}}}
+        with mock.patch.object(ec, "_consultar_marcacoes", return_value=[
+                doc("00010001", "ABC-1234 - Motorista 1 (carga inicial 01/01/2027)"), doc("00010002", "ABC-1234 - Motorista 1")]):
+            marcas = ec.ler_marcacoes(DIA)
+        cargas = montar(pedido("0001", "0001-0001"), pedido("0002", "0001-0001"), pedido("0003", "0001-0002"))
+        acertos = {"202612180001": ("2026-12-20", "Devolução parcial"), "202612180003": ("2026-12-20", "Devolução")}
+        self.assertEqual([(l["Situacao"], l["MarcadoEm"], l["Acerto"]) for l in ec.linhas_do_dia(DIA, cargas, marcas, acertos)], [
+            ("Devolução parcial", "", "Devolução parcial"), ("Entregue", "", ""),
+            ("Entregue", "2027-01-01T09:45:42Z", "Devolução")])
+
+    def test_cliente_em_duas_cargas_tem_uma_marcacao_em_cada(self):
+        cargas = montar(pedido("0001", "0001-0001", rom="R1"), pedido("0002", "0001-0001", rom="R2"))
+        marcas = {"R2-00010001": ["Devolução", "x"]}
+        self.assertEqual([l["Situacao"] for l in ec.linhas_do_dia(DIA, cargas, marcas)], [ec.SEM_MARCACAO, "Devolução"])
+        marcas["00010001"] = ["Entregue", "x"]  # marcado antes de haver marcacao por carga
+        self.assertEqual([l["Situacao"] for l in ec.linhas_do_dia(DIA, cargas, marcas)], ["Entregue", "Devolução"])
+
+    def test_o_que_saiu_da_rota_no_painel_fica_fora_de_rota(self):
+        cargas = montar(pedido("0001", "0001-0001", rom="R1"), pedido("0002", "0001-0002", rom="R1"),
+                        pedido("0003", "0001-0001", rom="R2"))
+        linhas = ec.linhas_do_dia(DIA, cargas, {}, None, {"R1": ["", "", "00010002"], "R2": ["", "", "*"]})
+        self.assertEqual([(l["EmRota"], bool(l["SituacaoRota"])) for l in linhas],
+                         [("Sim", True), ("Não", False), ("Não", False)])
 
     def test_situacao_da_rota(self):
         def sit(hoje, marcas, finalizadas=()):
@@ -99,7 +133,7 @@ class TestExecucao(unittest.TestCase):
             self.assertEqual(ec.ler_marcacoes(date(2026, 12, 28)), {"00010001": ["Entregue", "2026-12-28T12:00:00Z"]})
 
     def test_so_grava_quando_ha_novidade(self):
-        gravados, marcas, ultima, trocas, fins, novas = {}, {}, ["a"], {}, {}, {}
+        gravados, marcas, ultima, trocas, fins, novas = {}, {}, ["a"], {}, {}, set()
         textos = {"PED": "\n".join([CAB_PED, pedido("0001", "0001-0001")]), "CLI": "\n".join([CAB_CLI, cliente(1)])}
 
         def ler(token, bib, caminho):
@@ -118,7 +152,9 @@ class TestExecucao(unittest.TestCase):
                 consultar=lambda t, c: "v1", arquivos_de_pedidos=lambda h, d: ["PED"],
                 baixar=lambda t, c: (textos["PED" if c == "PED" else "CLI"].encode("latin-1"), ""),
                 ler_marcacoes=lambda d: dict(marcas), ler_trocas=lambda d: json.loads(json.dumps(trocas)),
-                ler_finalizadas=lambda d: dict(fins), ler_novas=lambda d: dict(novas), DIAS_RECENTES=36500, DIAS_CONFERENCIA=36500):
+                ler_finalizadas=lambda d: dict(fins),
+                dias_com_novidade=lambda d: novas,
+                contar_marcacoes=lambda d: len(marcas) if d == DIA else 0, datetime=Agora):
             self.assertIn("0 marcados, 0 com acerto, 2 arquivo(s)", rodar())
             self.assertEqual(rodar(), "Nenhuma confirmacao nova.")
             marcas["00010001"], ultima[0] = ["Devolução", "2026-12-19T12:00:00Z"], "b"
@@ -136,12 +172,16 @@ class TestExecucao(unittest.TestCase):
             fins[linha["DataRota"]] = [linha["Romaneio"]]
             self.assertIn("2 arquivo(s)", rodar())
             self.assertIn(";Finalizada", gravados["3674/GERAL/ENTREGAS 122026.csv"].decode("utf-8-sig"))
-            # Dia que nao e' mais relido inteiro recebe so' a marcacao nova.
-            novas[linha["DataRota"]] = {"00010001": ["Entregue", "2026-12-21T12:00:00Z"]}
-            ultima[0] = "c"
-            with mock.patch.multiple(ec, DIAS_RECENTES=0, DIAS_CONFERENCIA=0):
-                self.assertIn("2 arquivo(s)", rodar())
+            # Trocar a marcacao nao muda a quantidade: quem acusa e' o horario.
+            marcas["00010001"], ultima[0] = ["Entregue", "2026-12-21T12:00:00Z"], "c"
+            novas.add(linha["DataRota"])
+            self.assertIn("2 arquivo(s)", rodar())
             self.assertIn(";Entregue;2026-12-21T12:00:00Z;", gravados["3674/101/ENTREGAS 122026.csv"].decode("utf-8-sig"))
+            # Desmarcar nao deixa horario: quem acusa e' a quantidade.
+            marcas.clear()
+            self.assertIn("2 arquivo(s)", rodar())
+            self.assertIn(";Sem marcação;;", gravados["3674/101/ENTREGAS 122026.csv"].decode("utf-8-sig"))
+            self.assertEqual(rodar(), "Nenhuma confirmacao nova.")
             # Fora da janela relida, a troca guardada no controle continua valendo.
             trocas.clear()
             with mock.patch.object(ec, "DIAS_TROCA", 0):

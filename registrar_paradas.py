@@ -50,7 +50,7 @@ MINIMO_CLIENTE_MIN = 3  # menos que isso e' semaforo ou passagem
 MINIMO_FORA_MIN = 10
 BORDA_MAX_MIN = 5    # quanto, no maximo, se estima antes da primeira e depois da ultima leitura
 
-VERSAO = 5  # mudar quando mudar o calculo, para refazer os dias ja' fechados
+VERSAO = 6  # mudar quando mudar o calculo, para refazer os dias ja' fechados
 
 PASTA = f"{REVENDA}/GERAL/LOCALIZACAO"
 CONTROLE = f"{PASTA}/PARADAS/controle.json"
@@ -157,10 +157,6 @@ def _texto(valor: object) -> str:
     return " ".join(str(valor or "").split()).lstrip("=+-@")
 
 
-def _juntar(valores) -> str:
-    return " / ".join(dict.fromkeys(v for v in valores if v))
-
-
 def ler_csv(conteudo: bytes) -> list[dict]:
     return list(csv.DictReader(io.StringIO(conteudo.decode("utf-8-sig")), delimiter=";"))
 
@@ -233,8 +229,10 @@ def montar_linhas(dia: date, placa: str, pontos: list[Ponto], entregas: list[dic
     for l in sorted(entregas, key=lambda l: l["DataRota"]):
         if l.get("Latitude") and l.get("Longitude"):
             clientes[l["CodigoCliente"]] = l  # o mesmo cliente em duas rotas: vale a mais nova
-    rota = {c: _juntar(l[c] for l in sorted(entregas, key=lambda l: (l["DataRota"], l["Romaneio"])))
-            for c in ("DataRota", "Romaneio", "Motorista")}
+    sem_rota = {"DataRota": "", "Romaneio": "", "Motorista": ""}
+    # Com duas cargas no caminhao, a parada fora dos clientes fica com a carga que
+    # ele estava entregando (ver o fim da funcao); esta so' vale se nao houver nenhuma.
+    rota = max(entregas, key=lambda l: (l["DataRota"], l["Romaneio"]), default=sem_rota)
     paradas = achar_paradas(pontos)
     pontas = separar_pontas(paradas, dia < hoje)
     linhas = []
@@ -273,6 +271,12 @@ def montar_linhas(dia: date, placa: str, pontos: list[Ponto], entregas: list[dic
             f"{chegada:%H:%M}", f"{saida:%H:%M}", str(round(minutos)), str(round(margem)),
             " / ".join(no_local[1:]) if cliente else "", _texto(". ".join(observacao)),
             f"{parada.lat:.6f}", f"{parada.lon:.6f}", fonte))))
+    atual = next((l for l in linhas if l["Tipo"] == CLIENTE), None)
+    for l in linhas:
+        if l["Tipo"] == CLIENTE:
+            atual = l
+        elif atual:
+            l.update({c: atual[c] for c in ("DataRota", "Romaneio", "Motorista")})
     return linhas
 
 

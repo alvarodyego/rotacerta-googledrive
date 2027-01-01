@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from unittest import mock
 
 import registrar_paradas as rp
-from relatorio_motoristas import LOCAL_JUNTO, LOCAL_NAO, LOCAL_SEM, LOCAL_SIM, clientes_das_rotas
+from relatorio_motoristas import LOCAL_JUNTO, LOCAL_NAO, LOCAL_SEM, LOCAL_SIM, clientes_das_rotas, conferir_placas
 from sharepoint_client import ArquivoNaoEncontrado, SharePointError
 
 DIA = date(2026, 12, 30)
@@ -72,6 +72,29 @@ class TestParadas(unittest.TestCase):
         r = linhas([p("00:10", BAR), p("02:20", BAR), p("02:22", POSTO, 30), p("02:24", POSTO), p("02:46", POSTO), p("02:48", BAR, 30),
                     p("02:50", BAR), p("07:59", BAR), p("08:00", BAR, 30), p("20:00", BASE)], [entrega("1", BAR)])
         self.assertEqual({l["Tipo"] for l in r}, {rp.PONTA})
+
+    def test_duas_cargas_no_caminhao_nao_misturam_motoristas(self):
+        longe = (-7.1500, -48.1500)
+        r = linhas(no_meio(p("07:00", POSTO, 30), p("07:01", POSTO), p("07:20", POSTO), p("07:21", POSTO, 30),
+                           p("08:00", BAR, 30), p("08:01", BAR), p("08:20", BAR), p("08:21", BAR, 30),
+                           p("09:00", longe, 30), p("09:01", longe), p("09:20", longe), p("09:21", longe, 30),
+                           p("12:00", POSTO, 30), p("12:01", POSTO), p("12:50", POSTO), p("12:51", POSTO, 30)),
+                   [entrega("1", BAR, motorista="723"), entrega("3", longe, romaneio="R2", motorista="724")])
+        self.assertEqual([(l["Tipo"], l["Romaneio"], l["Motorista"]) for l in r if l["Tipo"] in (rp.CLIENTE, rp.FORA)],
+                         [(rp.FORA, "R1", "723"), (rp.CLIENTE, "R1", "723"), (rp.CLIENTE, "R2", "724"), (rp.FORA, "R2", "724")])
+
+    def test_placa_trocada_aparece_para_conferir(self):
+        lugares = [(-7.1 - n / 100, -48.2) for n in range(6)]
+        entregas = [entrega(str(n), x) for n, x in enumerate(lugares)]
+        def parou(placa, *onde, dia="2026-12-30"):
+            return [{"Tipo": rp.FORA, "Placa": placa, "Data": dia, "Latitude": str(a), "Longitude": str(b)} for a, b in onde]
+        conferir = lambda *ps: [(c["Romaneio"], c["Parou"], c["Outra"], c["OutraParou"]) for c in conferir_placas(
+            entregas, sum(ps, []), date(2026, 12, 29))]
+        certa, outra = parou("ABC-1D23", lugares[0]), parou("DEF-4G56", *lugares[1:5])
+        self.assertEqual(conferir(certa, outra), [("R1", 1, "DEF-4G56", 4)])
+        self.assertEqual(conferir(parou("ABC-1D23", *lugares), outra), [])
+        self.assertEqual(conferir(certa, parou("DEF-4G56", *lugares, dia="2026-12-29")), [])  # antes de a carga sair
+        self.assertEqual(conferir(outra), [])  # sem rastreador na placa dos Pedidos, nao ha' o que comparar
 
     def test_intervalo_longo_sem_leitura_vira_margem(self):
         r = linhas(no_meio(p("08:00", POSTO, 30), p("08:30", BAR), p("09:30", POSTO, 30)), [entrega("1", BAR)])

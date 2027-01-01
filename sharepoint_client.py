@@ -14,8 +14,10 @@ Variaveis de ambiente:
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -23,6 +25,8 @@ import urllib.request
 GRAPH = "https://graph.microsoft.com/v1.0"
 PUBLICO = "api://AzureADTokenExchange"
 TIMEOUT = 60
+ESPERAS = (2, 8)  # segundos antes de cada nova tentativa, quando a falha e' passageira
+PASSAGEIRAS = (408, 429, 500, 502, 503, 504)
 
 
 class SharePointError(RuntimeError):
@@ -41,6 +45,23 @@ def _env(nome: str) -> str:
 
 
 def _abrir(req: urllib.request.Request, etapa: str) -> bytes:
+    """Tudo o que passa por aqui pode ser repetido sem efeito dobrado: leitura,
+    gravacao do arquivo inteiro, exclusao e pedido de token."""
+    for espera in ESPERAS:
+        try:
+            return _tentar(req, etapa)
+        except _Passageira as exc:
+            time.sleep(max(espera, exc.espera))
+    return _tentar(req, etapa)
+
+
+class _Passageira(SharePointError):
+    def __init__(self, mensagem: str, espera: int = 0):
+        super().__init__(mensagem)
+        self.espera = espera
+
+
+def _tentar(req: urllib.request.Request, etapa: str) -> bytes:
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
             return r.read()
@@ -54,10 +75,16 @@ def _abrir(req: urllib.request.Request, etapa: str) -> bytes:
             codigo = f"{codigo} {corpo.get('error_codes', '')}".strip()
         except (ValueError, AttributeError):
             codigo = ""
+        if exc.code in PASSAGEIRAS:
+            pedida = exc.headers.get("Retry-After") or ""
+            raise _Passageira(f"{etapa}: HTTP {exc.code} {codigo}".strip(),
+                              min(int(pedida), 30) if pedida.isdigit() else 0) from None
         classe = ArquivoNaoEncontrado if codigo.startswith("itemNotFound") else SharePointError
         raise classe(f"{etapa}: HTTP {exc.code} {codigo}".strip()) from None
     except urllib.error.URLError as exc:
-        raise SharePointError(f"{etapa}: {exc.reason}") from None
+        raise _Passageira(f"{etapa}: {exc.reason}") from None
+    except (OSError, http.client.HTTPException) as exc:  # a conexao caiu no meio da resposta
+        raise _Passageira(f"{etapa}: {type(exc).__name__}") from None
 
 
 def identidade_do_github(publico: str) -> str:

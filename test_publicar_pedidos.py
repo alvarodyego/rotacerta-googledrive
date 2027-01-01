@@ -1,6 +1,8 @@
+import io
 import json
 import os
 import random
+import re
 import tempfile
 import unittest
 from datetime import date, datetime
@@ -114,6 +116,44 @@ class TestAtualizar(unittest.TestCase):
         for nome in ("index.html", "rotas/ABC-1D23-Motorista-720.html"):
             with open(f"{self.docs}/{nome}", encoding="utf-8") as f:
                 self.assertIn("BAR 2 (00010002, pedido 0002)", f.read())
+
+    def test_cliente_sem_coordenada_tem_os_botoes_no_fim_da_lista(self):
+        self.rodar(20)
+        paradas = self.paradas("ABC-1D23-Motorista-720")
+        self.assertEqual([(p["seq"], p["codigo"], p["lat"] is None) for p in paradas],
+                         [(1, "00010001", False), (2, "00010002", True)])
+
+    def test_cliente_em_duas_cargas_tem_marcacao_separada(self):
+        texto = "\n".join([CAB_PED, pedido("0001", "0001-0001", dia="28/12/2026", rom="20261228001"),
+                            pedido("0002", "0001-0001", dia="28/12/2026", rom="20261228002", placa="DEF4G56"),
+                            pedido("0003", "0001-0003", dia="28/12/2026", rom="20261228002", placa="DEF4G56")])
+        pp.atualizar([texto], "\n".join([CAB_CLI, cliente(1), cliente(3)]), self.docs, {}, datetime(2026, 12, 28, 20), -7.19, -48.2)
+        self.assertEqual([p.get("chave") for p in self.paradas("ABC-1D23-Motorista-720")], ["20261228001-00010001"])
+        self.assertEqual({p["codigo"]: p.get("chave") for p in self.paradas("DEF-4G56-Motorista-720")},
+                         {"00010001": "20261228002-00010001", "00010003": None})
+
+    def paradas(self, pagina):
+        with open(f"{self.docs}/rotas/{pagina}.html", encoding="utf-8") as f:
+            return json.loads(re.search(r"const PARADAS = (\[.*\]);", f.read())[1])
+
+    def test_falha_em_araguaina_nao_segura_as_outras(self):
+        feitas = []
+
+        def atualizar(token, revenda, docs, estado, *resto):
+            if revenda.codigo == "3674":
+                raise pp.SharePointError("HTTP 503")
+            feitas.append(revenda.codigo)
+            estado["momento"] = "x"
+        gravado = io.StringIO()
+        gravado.close = lambda: None
+        with mock.patch.multiple(pp, obter_token=lambda: "t", ler_lista=lambda *a: [],
+                                 atualizar_revenda=atualizar, open=lambda *a, **k: gravado, create=True), \
+                mock.patch.dict("os.environ", ORIGEM_LAT="-7", ORIGEM_LON="-48"), \
+                mock.patch.object(pp.os.path, "isfile", return_value=False), \
+                mock.patch("sys.stderr"), self.assertRaises(SystemExit) as fim:
+            pp.main()
+        self.assertEqual((fim.exception.code, feitas), (pp.SO_AS_OUTRAS, ["3675", "2737"]))
+        self.assertEqual(json.loads(gravado.getvalue())["revendas"]["2737"], {"momento": "x"})
 
     def test_mes_anterior_so_nos_primeiros_dias(self):
         self.assertEqual([c[-10:-4] for c in pp.arquivos_de_pedidos(date(2027, 1, 1))], ["012027", "122026"])

@@ -57,12 +57,16 @@ jobs:
           ORIGEM_LAT: ${{ vars.ORIGEM_LAT }}
           ORIGEM_LON: ${{ vars.ORIGEM_LON }}
         run: |
-          python publicar_pedidos.py
+          # 3 = so' Araguaina falhou: publica as outras e depois acusa o erro.
+          resultado=0
+          python publicar_pedidos.py || resultado=$?
+          [ $resultado = 0 ] || [ $resultado = 3 ] || exit $resultado
           git add docs .pedidos_state.json
-          git diff --cached --quiet && exit 0
+          git diff --cached --quiet && exit $resultado
           git commit -m "Atualiza rotas pelos Pedidos"
           # Se alguem publicou no meio tempo, encaixa por cima e tenta de novo.
           git push || { git pull --rebase || { git rebase --abort; exit 1; }; git push; }
+          exit $resultado
 
       # Roda mesmo se a etapa das rotas falhar: uma coisa nao depende da outra.
       - name: Enviar as confirmacoes de entrega para o SharePoint
