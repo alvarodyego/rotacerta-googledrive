@@ -383,8 +383,6 @@ def main() -> None:
         pendente = False
         for mes in meses:
             conteudo = montar_relatorio(mes, todas, entregas.get(mes, []), enderecos, INICIO, ENTREGAS_DESDE, agora)
-            if not conteudo:
-                continue
             try:
                 gravar_na_biblioteca(token, biblioteca, f"{PASTA}/PARADAS/RELATORIO MOTORISTAS {mes:%m%Y}.xlsx", conteudo)
             except SharePointError as exc:

@@ -48,6 +48,38 @@
     verTodos.style.cssText = 'display:block;width:100%;max-width:420px;min-height:48px;margin:0 auto;padding:10px 16px;border:1px solid #0a6b41;border-radius:10px;background:#0a6b41;color:#fff;font-family:inherit;font-size:.95rem;font-weight:600;cursor:pointer';
     barra.append(verTodos);
     document.getElementById('detalhesMapaGeral').after(barra);
+    porRelatorio();
+  }
+
+  // Exportar o relatorio dos motoristas (pedido da empresa, 01/01/2027). Aqui so'
+  // ha' o endereco: a planilha fica no SharePoint, que exige a conta da empresa e
+  // so' entrega para a gestao. NUNCA traga os dados dela para este site, que e' aberto.
+  // O relatorio e' so' de Araguaina (registrar_paradas.py), a partir de 12/2026.
+  function porRelatorio() {
+    if (/\/(guarai|araguatins)\//.test(location.pathname)) return;
+    const SITE = 'https://distribuidoraog907.sharepoint.com/sites/BASEDEDADOSBI';
+    const ARQUIVO = '/sites/BASEDEDADOSBI/ConfirmacoesEntrega/3674/GERAL/LOCALIZACAO/PARADAS/RELATORIO MOTORISTAS ';
+    const gaveta = document.createElement('details');
+    gaveta.id = 'exportarRelatorio';
+    gaveta.style.cssText = 'max-width:420px;margin:10px auto 0;font-size:.95rem';
+    gaveta.innerHTML = '<summary style="display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:48px;padding:10px 16px;border:1px solid #0a6b41;border-radius:10px;background:#fff;color:#0a6b41;font-weight:600;cursor:pointer">\u{1F4CA} Exportar relatório dos motoristas</summary>' +
+      '<div style="padding:12px 2px 2px"><label for="mesRelatorio" style="display:block;margin-bottom:4px;font-weight:600">Mês do relatório</label>' +
+      '<select id="mesRelatorio" autocomplete="off" style="box-sizing:border-box;width:100%;min-height:46px;padding:8px 10px;border:1px solid #c3ccc7;border-radius:8px;background:#fff;color:#1d2722;font:inherit;font-size:1rem"></select>' +
+      '<a id="baixarRelatorio" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:48px;margin:10px 0;border-radius:10px;background:#0a6b41;color:#fff;font-weight:600;text-decoration:none">Baixar planilha (Excel)</a>' +
+      '<p style="margin:0;color:#55625b;font-size:.85rem">Entre com a sua conta da empresa, se pedir. O período se escolhe na própria planilha, nas datas em amarelo.</p></div>';
+    const mes = gaveta.querySelector('select'), baixar = gaveta.querySelector('a');
+    const apontar = () => { baixar.href = SITE + '/_layouts/15/download.aspx?SourceUrl=' + encodeURIComponent(ARQUIVO + mes.value + '.xlsx'); };
+    const hoje = new Date();
+    // No dia 1o o mes novo ainda esta' vazio: abre no mes de ontem.
+    const ontem = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 1);
+    for (let m = new Date(hoje.getFullYear(), hoje.getMonth(), 1); m >= new Date(2026, 11, 1); m.setMonth(m.getMonth() - 1)) {
+      const numero = String(m.getMonth() + 1).padStart(2, '0') + m.getFullYear();
+      const atual = m.getMonth() === ontem.getMonth() && m.getFullYear() === ontem.getFullYear();
+      mes.append(new Option(m.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }), numero, atual, atual));
+    }
+    mes.addEventListener('change', apontar);
+    apontar();
+    barra.append(gaveta);
   }
 
   // A posicao e' a de agora: nao faz sentido em cima de uma rota antiga.
