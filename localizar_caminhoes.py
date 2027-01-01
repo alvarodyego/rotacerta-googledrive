@@ -49,8 +49,8 @@ class InfleetError(RuntimeError):
     pass
 
 
-def _pagina(chave: str, pular: int) -> list[dict]:
-    corpo = json.dumps({"query": CONSULTA, "variables": {"limite": POR_PAGINA, "pular": pular}}).encode()
+def consultar_infleet(chave: str, consulta: str, variaveis: dict) -> dict:
+    corpo = json.dumps({"query": consulta, "variables": variaveis}).encode()
     req = urllib.request.Request(API, data=corpo, headers={
         "Authorization": "Bearer " + chave, "Content-Type": "application/json", "User-Agent": "rota-certa"})
     try:
@@ -64,7 +64,11 @@ def _pagina(chave: str, pular: int) -> list[dict]:
         # So' o codigo: a mensagem pode trazer dados e o log e' publico.
         codigo = (resposta["errors"][0].get("extensions") or {}).get("code", "sem codigo")
         raise InfleetError(f"consulta recusada ({codigo})")
-    return resposta["data"]["listVehicles"]
+    return resposta["data"]
+
+
+def _pagina(chave: str, pular: int) -> list[dict]:
+    return consultar_infleet(chave, CONSULTA, {"limite": POR_PAGINA, "pular": pular})["listVehicles"]
 
 
 def ler_posicoes(chave: str) -> dict[str, dict]:

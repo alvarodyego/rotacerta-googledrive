@@ -113,6 +113,19 @@ jobs:
           INFLEET_TOKEN: ${{ secrets.INFLEET_TOKEN }}
         run: python localizar_caminhoes.py
 
+      # Le o que a etapa anterior gravou. Refaz uma vez por hora.
+      - name: Gravar no SharePoint o tempo de parada e o relatorio dos motoristas
+        if: always() && inputs.origem != 'google-drive'
+        env:
+          MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+          SP_SITE_ID: ${{ secrets.SP_SITE_ID }}
+          SP_LISTA_CONFIRMACOES: ${{ secrets.SP_LISTA_CONFIRMACOES }}
+          INFLEET_TOKEN: ${{ secrets.INFLEET_TOKEN }}
+          ORIGEM_LAT: ${{ vars.ORIGEM_LAT }}
+          ORIGEM_LON: ${{ vars.ORIGEM_LON }}
+        run: python registrar_paradas.py
+
       # Reserva: so' roda se escolhida a' mao em "Run workflow".
       - name: Rodar o vigia do Google Drive (reserva)
         if: inputs.origem == 'google-drive'
