@@ -34,6 +34,10 @@ jobs:
     steps:
       - name: Baixar o repositorio
         uses: actions/checkout@v4
+        with:
+          # A execucao que esperou na fila parte da main de agora, nao da de quando foi
+          # pedida: senao as paginas que a anterior refez dao conflito no envio.
+          ref: main
 
       - name: Configurar Python
         uses: actions/setup-python@v5
