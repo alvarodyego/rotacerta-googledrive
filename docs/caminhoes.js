@@ -35,17 +35,17 @@
   const noAdm = noPainel && /\/admin(\.html)?$/.test(location.pathname);
   const frota = noPainel && (noAdm || /\/painel(\.html)?$/.test(location.pathname));
 
-  // Botao "Ver todos os caminhoes" (pedido da empresa, 01/01/2027). No adm nada
-  // aparece nem e' consultado antes do toque.
+  // Botao "Ver todos os caminhoes" (pedido da empresa, 01/01/2027). A lista so'
+  // aparece depois do toque; antes dele, cada rota do painel diz so' onde o
+  // caminhao dela esta' (evento caminhoes-ao-vivo, lido por painel.js).
   const barra = document.createElement('div'), verTodos = document.createElement('button');
   const ROTULO = 'Ver todos os caminhões';
   const VER = '?ver=caminhoes';
   if (frota) {
-    barra.style.cssText = 'padding:12px 14px;background:#fff;border-bottom:1px solid #d9e0dc';
+    // painel.js troca estes dois pelos botoes Caminhoes e Relatorio.
     verTodos.type = 'button';
     verTodos.id = 'verCaminhoes';
-    verTodos.textContent = '\u{1F69A} ' + ROTULO;
-    verTodos.style.cssText = 'display:block;width:100%;max-width:420px;min-height:48px;margin:0 auto;padding:10px 16px;border:1px solid #0a6b41;border-radius:10px;background:#0a6b41;color:#fff;font-family:inherit;font-size:.95rem;font-weight:600;cursor:pointer';
+    verTodos.textContent = ROTULO;
     barra.append(verTodos);
     document.getElementById('detalhesMapaGeral').after(barra);
     porRelatorio();
@@ -113,10 +113,9 @@
   const caixa = document.createElement('section');
   caixa.className = 'ao-vivo';
   caixa.setAttribute('aria-label', 'Caminhões ao vivo');
-  const ancora = document.getElementById(noPainel ? 'detalhesMapaGeral' : 'mapa');
+  const ancora = noPainel ? document.getElementById('detalhesMapaGeral') : document.querySelector('.mapa-caixa') || document.getElementById('mapa');
   (frota ? barra : ancora).after(caixa);
-  let aberto = !noAdm;  // no adm, so' depois do toque no botao
-  caixa.hidden = !aberto;
+  caixa.hidden = frota;
   // Tipo do veiculo: vem da ponte. Abre sempre em pesados (pedido da empresa,
   // 31/12/2026). Fica fora do que e' refeito a cada 20 segundos.
   const corpo = document.createElement('div'), barraTipo = document.createElement('label'), tipoSel = document.createElement('select');
@@ -181,17 +180,18 @@
     const vale = semSinal <= SEM_SINAL_MIN;
     const noCliente = perto.filter(x => x.m <= NO_CLIENTE_M);
     if (vale && v.vel > 3) {
-      return ['andando', 'Em movimento, ' + v.vel + ' km/h' + (mais ? '. Mais perto: ' + nome(mais) + ', a ' + metros(mais.m) : '')];
+      return ['andando', 'Em movimento, ' + v.vel + ' km/h' + (mais ? '. Mais perto: ' + nome(mais) + ', a ' + metros(mais.m) : ''), 'Andando, ' + v.vel + ' km/h'];
     }
     const lugar = noCliente.length ? 'No cliente ' + noCliente.slice(0, 3).map(nome).join(' ou ')
       : mais && mais.m <= PERTO_M ? 'Perto do cliente ' + nome(mais) + ', a ' + metros(mais.m)
       : aqui.distanceTo([origem.lat, origem.lon]) <= NA_BASE_M ? 'Na saída da distribuidora'
       : !paradas.length ? ''
       : 'Fora dos clientes da rota' + (mais ? '. Mais perto: ' + nome(mais) + ', a ' + metros(mais.m) : '');
-    if (!vale) return ['sem-sinal', 'Sem posição nova há ' + tempo(semSinal) + (lugar && '. Última: ' + lugar)];
+    if (!vale) return ['sem-sinal', 'Sem posição nova há ' + tempo(semSinal) + (lugar && '. Última: ' + lugar), 'Sem sinal há ' + tempo(semSinal)];
     const desde = Date.parse(v.desde || '');
-    return [noCliente.length ? 'no-cliente' : 'parado', (!lugar ? 'Parado' : lugar + (/Mais perto/.test(lugar) ? '. Parado' : ', parado')) +
-      (desde ? ' há ' + (v.desdeMais ? 'mais de ' : '') + tempo(Math.max(0, Math.round((Date.now() - desde) / 60000))) : '') + (v.lig ? ', motor ligado' : '')];
+    const ha = desde ? ' há ' + (v.desdeMais ? 'mais de ' : '') + tempo(Math.max(0, Math.round((Date.now() - desde) / 60000))) : '';
+    return [noCliente.length ? 'no-cliente' : 'parado', (!lugar ? 'Parado' : lugar + (/Mais perto/.test(lugar) ? '. Parado' : ', parado')) + ha + (v.lig ? ', motor ligado' : ''),
+      noCliente.length ? 'No cliente' : 'Parado' + ha];
   }
 
   const motoristaEscolhido = () => noPainel && motoristaFiltroAtual();
@@ -218,8 +218,23 @@
     }, 150);
   }
 
+  // Uma frase curta por placa em rota. A carga de hoje so' sai no proximo dia:
+  // ate' la', o caminhao ainda esta' na rua com a anterior.
+  function contarAoPainel() {
+    if (!noPainel || !posicoes) return;
+    const situacoes = new Map();
+    if (DATA_ISO < iso(new Date())) caminhoes().forEach((c, k) => {
+      const v = posicoes.get(k);
+      if (!v) return;
+      const [classe, , curto] = situacao(v, c.paradas);
+      situacoes.set(k, [classe, curto]);
+    });
+    window.situacaoDosCaminhoes = situacoes;
+    dispatchEvent(new Event('caminhoes-ao-vivo'));
+  }
+
   function desenhar() {
-    if (!aberto) return;
+    contarAoPainel();
     if (!posicoes) {
       corpo.replaceChildren(criar('p', falhou ? 'A posição ao vivo não respondeu. Tentando de novo...' : 'Buscando a posição dos caminhões...'));
       return;
@@ -296,7 +311,7 @@
 
   let ocupado = false, relogio = null;
   async function buscar() {
-    if (ocupado || !chave || !aberto || document.hidden) return;
+    if (ocupado || !chave || document.hidden) return;
     ocupado = true;
     try {
       pedidas = new Set(caminhoes().keys());
@@ -331,17 +346,13 @@
 
   if (frota) {
     verTodos.addEventListener('click', () => {
-      if (noAdm && aberto) {  // segundo toque: fecha tudo de novo
-        aberto = enquadrarTodos = false;
-        caixa.hidden = true;
-        if (camada) camada.clearLayers();
-        ancora.open = false;
-        verTodos.textContent = '\u{1F69A} ' + ROTULO;
+      const mostrar = sim => { caixa.hidden = !sim; dispatchEvent(new CustomEvent('caminhoes-lista', { detail: sim })); };
+      if (!caixa.hidden) {  // segundo toque: fecha de novo
+        enquadrarTodos = false;
+        mostrar(false);
         return;
       }
-      aberto = true;
-      caixa.hidden = false;
-      if (noAdm) verTodos.textContent = 'Fechar os caminhões';
+      mostrar(true);
       if (!chave) { caixa.scrollIntoView({ block: 'center' }); return; }
       // Todos mesmo: sem o filtro de motorista e com a lista dos que estao sem rota.
       const filtro = document.getElementById('seletorMotorista');
@@ -365,7 +376,6 @@
   // O painel chama isto quando refaz o mapa ou muda o filtro de motorista.
   window.desenharCaminhoes = () => { if (chave) desenhar(); };
   if (noPainel) {
-    if (aberto) ancora.open = true;
     const filtro = document.getElementById('seletorMotorista');
     if (filtro) filtro.addEventListener('change', () => setTimeout(desenhar));
   } else addEventListener('mapa-pronto', () => { if (posicoes) desenhar(); });
