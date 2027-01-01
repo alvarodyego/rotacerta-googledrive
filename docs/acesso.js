@@ -141,6 +141,11 @@ window.Acesso = (function () {
     sair: '<path d="M10 4H5v16h5M10 12h10M16.5 8.500L20 12l-3.500 3.500"/>',
     aviso: '<path d="M4 5h16v11.500H10L5.500 20v-3.500H4z"/>', alerta: '<path d="M12 4L2.8 20h18.4zM12 10v4.5M12 17.3h.01"/>',
     tirar: '<path d="M6 6l12 12M18 6L6 18"/>',
+    entregue: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', faltam: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3.2 3.5"/>',
+    pino: '<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    dinheiro: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/>',
+    pedido: '<path d="M6 3h9l4 4v14H6zM9.5 11h6M9.5 15h6"/>',
+    caiu: '<path d="M12 5v14M6 13l6 6 6-6"/>', subiu: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   };
   const icone = qual => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + ICONES[qual] + '</svg>';
 
@@ -724,7 +729,7 @@ window.Acesso = (function () {
       const placa = troca.veiculo || li.querySelector('.placa').textContent;
       if (excluidas.has('excluida_' + (li.dataset.exclusao || li.dataset.pagina)) ||
           !minha(placa + ' - ' + (troca.motorista_numero ? 'Motorista ' + troca.motorista_numero : nome.textContent))) return [];
-      return [{ dia: d.dia, diaBanco, conferida, placa, removidos: troca.removidos || [], rota: li.dataset.rota, paradas: (/\d+ paradas?/.exec((li.querySelector('small') || li).textContent) || [''])[0],
+      return [{ dia: d.dia, diaBanco, conferida, placa, removidos: troca.removidos || [], rota: li.dataset.rota, km: parseFloat((/([\d.]+) km/.exec(li.textContent) || [])[1]) || 0, paradas: (/\d+ paradas?/.exec((li.querySelector('small') || li).textContent) || [''])[0],
         endereco: new URL(li.querySelector('a').getAttribute('href'), endereco).href }];
     });
   }
@@ -748,9 +753,9 @@ window.Acesso = (function () {
   // paradas marcadas vale ate' amanha (o controlador pode reabrir a rota), e
   // depois de 16 dias para sempre, porque o banco nao aceita mais mudanca.
   async function numerosDoDia(d) {
-    const chave = quemDirige() + ' ' + d.pasta + d.dia, hoje = diaLocal(0), guardado = (ler('acesso_mes') || {})[chave];
+    const chave = quemDirige() + ' ' + d.pasta + d.dia, hoje = diaLocal(0), guardado = (ler('acesso_mes_2') || {})[chave];
     if (guardado && (guardado.fixo || guardado.em === hoje)) return guardado.n;
-    const n = { entregue: 0, fechado: 0, rotas: 0 };
+    const n = { entregue: 0, devolucao: 0, fechado: 0, total: 0, rotas: 0, km: 0 };
     let completo = true;
     const rotas = await minhasRotas(d);
     for (const r of rotas) {
@@ -765,14 +770,14 @@ window.Acesso = (function () {
         const marca = marcas.get(p.chave) || marcas.get(p.codigo);
         if (!marca) return;
         feitas++;
-        // A devolucao sai dos Pedidos (indicesDoMes), para a tela nao ter duas contas.
         if (marca in n) n[marca]++;
       });
-      if (feitas) n.rotas++;
+      n.total += paradas.length;
+      if (feitas) { n.rotas++; n.km += r.km; }
       if (feitas < paradas.length) completo = false;
     }
     const fixo = d.dia < diaLocal(17);
-    if (fixo || (completo && d.dia < hoje)) gravar('acesso_mes', Object.assign(ler('acesso_mes') || {}, { [chave]: fixo ? { n, fixo } : { n, em: hoje } }));
+    if (fixo || (completo && d.dia < hoje)) gravar('acesso_mes_2', Object.assign(ler('acesso_mes_2') || {}, { [chave]: fixo ? { n, fixo } : { n, em: hoje } }));
     return n;
   }
   // Os dois indices de devolucao do mes (indice_devolucao.py). Vem com a sessao:
@@ -780,10 +785,12 @@ window.Acesso = (function () {
   async function indicesDoMes(mes) {
     const r = await fetch(INDICES, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessao: login().sessao, mes }) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    const n = await r.json(), porcento = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
-    return { faturamento: n.devolucao === null ? '–' : porcento(n.devolucao), pedidos: n.pedidos ? porcento(100 * n.devolvidos / n.pedidos) : '–',
-      conta: n.pedidos ? n.devolvidos.toLocaleString('pt-BR') + ' de ' + n.pedidos.toLocaleString('pt-BR') + ' pedidos' : '' };
+    const n = await r.json(), duas = v => Math.round(v * 100) / 100;
+    return { faturamento: n.devolucao === null ? null : duas(n.devolucao), pedidos: n.pedidos ? duas(100 * n.devolvidos / n.pedidos) : null,
+      conta: n.pedidos ? numero(n.devolvidos) + ' de ' + numero(n.pedidos) + ' pedidos com devolução' : '' };
   }
+  const numero = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+  const porcento = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
   // So' as marcacoes destes clientes, e nao as do dia inteiro: o banco cobra por leitura.
   async function marcasDe(diaBanco, codigos) {
     const marcas = new Map(), partes = [];
@@ -794,6 +801,60 @@ window.Acesso = (function () {
       l.forEach(m => marcas.set(m.codigo, m.status));
     });
     return marcas;
+  }
+
+  // ---- desenhos dos numeros do motorista (modelo aprovado pela empresa em 01/01/2027) ----
+  // Meta de devolucao dada pela empresa: ate' 2%. Amarelo ate' 3%, vermelho acima.
+  const META = 2, ATENCAO = 3, FUNDO_DE_ESCALA = 6;
+  const quadro = (classe, html) => { const c = el('section', { className: 'quadro ' + classe }); c.innerHTML = html; return c; };
+  const cabecalho = (nome, quando) => '<div class="titulo"><h2>' + nome + '</h2><span>' + quando + '</span></div>';
+  // So' entram numeros e textos fixos: nada do cadastro vai para o innerHTML.
+  function andamentoDaRota(n) {
+    const volta = 2 * Math.PI * 46, feitas = n.entregue + n.devolucao + n.fechado;
+    let inicio = 0;
+    const arcos = ['entregue', 'devolucao', 'fechado'].filter(q => n[q]).map(q => {
+      const tam = volta * n[q] / n.total, arco = '<circle class="' + q + '" cx="56" cy="56" r="46" stroke-dasharray="' + (feitas === n[q] ? tam : Math.max(tam - 2, 1)) + ' ' + volta + '" stroke-dashoffset="' + -inicio + '"/>';
+      inicio += tam;
+      return arco;
+    }).join('');
+    return quadro('andamento-rota', '<div class="anel"><svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="46"/>' + arcos + '</svg><p><b>' + feitas + '</b>de ' + n.total + '</p></div><ul>' +
+      [['entregue', 'Entregues', n.entregue], ['devolucao', 'Devolvidos', n.devolucao], ['fechado', 'Para voltar', n.fechado], ['faltam', 'Faltam', n.total - feitas]]
+        .map(([q, nome, v]) => '<li class="' + q + '">' + icone(q) + nome + '<b>' + v + '</b></li>').join('') + '</ul>');
+  }
+  function entregasDoMes(dias) {
+    const soma = k => dias.reduce((t, d) => t + d[k], 0), maior = Math.max(1, ...dias.map(d => d.entregue)), rotas = soma('rotas');
+    if (!rotas) return quadro('entregas', '<h3>Clientes entregues</h3><p>Nenhuma entrega marcada neste mês.</p>');
+    // Mes cheio nao cabe com todos os numeros: fica o maior, e o toque mostra os outros.
+    const cheio = dias.length > 12, oMaior = dias.findIndex(d => d.entregue === maior);
+    const media = 'média de ' + numero(soma('entregue') / rotas) + ' por rota';
+    const c = quadro('entregas' + (cheio ? ' cheio' : ''), '<h3>Clientes entregues</h3><p class="destaque"><b>' + numero(soma('entregue')) + '</b><span>' + media + '</span></p><div class="barras">' +
+      dias.map((d, i) => '<button type="button" aria-label="Dia ' + +d.dia.slice(8) + ': ' + d.entregue + ' clientes entregues">' +
+        '<b>' + (!cheio || i === oMaior ? d.entregue : '') + '</b><i style="height:' + Math.round(84 * d.entregue / maior) + 'px"></i>' +
+        '<span>' + (!cheio || (dias.length - 1 - i) % 2 === 0 ? d.dia.slice(8) : '') + '</span></button>').join('') + '</div><dl>' +
+      [['caminhao', rotas, rotas === 1 ? 'Rota feita' : 'Rotas feitas'], ['pino', numero(soma('km')) + ' km', 'Distância das rotas'], ['fechado', soma('fechado'), 'Clientes para voltar']]
+        .map(([q, v, nome]) => '<div>' + icone(q) + '<dt>' + nome + '</dt><dd>' + v + '</dd></div>').join('') + '</dl>');
+    const legenda = c.querySelector('.destaque span');
+    c.querySelectorAll('.barras button').forEach((b, i) => b.addEventListener('click', () => {
+      const ligar = !b.classList.contains('escolhido');
+      c.querySelectorAll('.escolhido').forEach(x => x.classList.remove('escolhido'));
+      b.classList.toggle('escolhido', ligar);
+      legenda.textContent = ligar ? 'dia ' + +dias[i].dia.slice(8) + ': ' + dias[i].entregue : media;
+    }));
+    return c;
+  }
+  function devolucaoDoMes(v, antes, mesAntes) {
+    const ponto = (x, raio) => { const a = Math.PI * (1 - Math.min(Math.max(x, 0), FUNDO_DE_ESCALA) / FUNDO_DE_ESCALA); return (60 + raio * Math.cos(a)).toFixed(2) + ' ' + (60 - raio * Math.sin(a)).toFixed(2); };
+    const arco = (de, ate, classe) => '<path class="' + classe + '" d="M' + ponto(de, 50) + 'A50 50 0 0 1 ' + ponto(ate, 50) + '"/>';
+    const medidor = (nome, desenho, qual, nota) => {
+      const valor = v[qual], anterior = antes && antes[qual];
+      const [classe, sinal, situacao] = valor === null ? ['', '', ''] : valor <= META ? ['bom', 'entregue', 'Na meta'] : valor <= ATENCAO ? ['medio', 'alerta', 'Atenção'] : ['ruim', 'alerta', 'Acima da meta'];
+      return '<div><h4>' + icone(desenho) + nome + '</h4><svg viewBox="0 0 120 68" aria-hidden="true"><g>' + arco(0, META - .04, 'bom') + arco(META + .04, ATENCAO - .04, 'medio') + arco(ATENCAO + .04, FUNDO_DE_ESCALA, 'ruim') + '</g>' +
+        (valor === null ? '' : '<path class="ponteiro" d="M' + ponto(valor, 37) + 'L60 60"/><circle cx="60" cy="60" r="4.5"/>') + '</svg><strong>' + (valor === null ? '–' : porcento(valor)) + '</strong>' +
+        (valor === null ? '<p>Sem dados neste mês</p>' : '<em class="' + classe + '">' + icone(sinal) + situacao + '</em><p>' + nota + '</p>') +
+        (valor === null || anterior === null || anterior === undefined ? '' : '<p class="antes">' + (valor === anterior ? '' : icone(valor < anterior ? 'caiu' : 'subiu')) + '<span>' + (valor === anterior ? 'Igual' : valor < anterior ? 'Melhorou' : 'Piorou') + '<br>' + mesAntes + ': ' + porcento(anterior) + '</span></p>') + '</div>';
+    };
+    return quadro('devolucao-mes', '<header><h3>Devolução</h3><span>Meta: até ' + META + '%</span></header><div class="medidores">' +
+      medidor('Faturamento', 'dinheiro', 'faturamento', 'do valor das cargas voltou') + medidor('Pedidos', 'pedido', 'pedidos', v.conta) + '</div>');
   }
 
   // ---- rota de dia anterior que o motorista esqueceu de finalizar ----
@@ -899,37 +960,48 @@ window.Acesso = (function () {
     diasComRota().then(l => mes.append(...[...new Set(l.map(d => d.dia.slice(0, 7)))].map(m => new Option(nomeDoMes(m), m))))
       .catch(err => console.error('Lista de datas:', err));
 
-    const QUADROS = [['entregue', 'Clientes entregues'], ['fechado', 'Clientes para voltar'], ['rotas', 'Rotas feitas'],
-      ['indice faturamento', 'Devolução no faturamento'], ['indice pedidos', 'Devolução nos pedidos']];
     let vezDoMes = 0;
     mostrarMes = async () => {
       const vez = ++vezDoMes, eu = login(), m = mes.value || (dia || diaLocal(0)).slice(0, 7);
       const antes = document.querySelector('.meu-mes');
       // So' para quem entrou com o proprio codigo (pedido da empresa); pela placa nao da' para saber quem e'.
       if (!eu || eu.usuario.perfil !== 'motorista' || ehPlaca(eu.usuario.codigo)) { if (antes) antes.remove(); return; }
-      const quando = new Date(m + '-15T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-      const valores = {}, caixa = el('section', { className: 'meu-mes' },
-        el('h2', { textContent: 'Meus números em ' + quando }),
-        el('dl', {}, ...QUADROS.map(([qual, nome]) => el('div', { className: qual }, el('dt', { textContent: nome }), valores[qual] = el('dd', { textContent: '...' })))));
+      const porExtenso = (qual, como) => { const n = new Date(qual + '-15T12:00').toLocaleDateString('pt-BR', como); return n[0].toUpperCase() + n.slice(1); };
+      const mesAntes = new Date(new Date(m + '-15T12:00').getTime() - 30 * 864e5).toISOString().slice(0, 7);
+      const aviso = texto => quadro('', '<p>' + texto + '</p>');
+      const rota = el('div', { hidden: true }), caixa = el('section', { className: 'meu-mes' }, rota);
+      caixa.insertAdjacentHTML('beforeend', cabecalho('Meu mês', porExtenso(m, { month: 'long', year: 'numeric' })));
+      let entregas = aviso('Somando as entregas...'), devolucao = aviso('Buscando a devolução...');
+      caixa.append(entregas, devolucao);
       if (antes) antes.replaceWith(caixa); else document.querySelector('main').append(caixa);
-      indicesDoMes(m).catch(err => { console.warn('Indices de devolucao:', err.message); return { faturamento: '–', pedidos: '–', conta: '' }; }).then(v => {
-        valores['indice faturamento'].textContent = v.faturamento;
-        valores['indice pedidos'].textContent = v.pedidos;
-        if (v.conta) valores['indice pedidos'].previousSibling.append(el('small', { textContent: v.conta }));
-      });
+      // O mes anterior e' so' a comparacao: sem ele, o medidor aparece do mesmo jeito.
+      Promise.all([indicesDoMes(m), indicesDoMes(mesAntes).catch(() => null)])
+        .then(([v, a]) => devolucaoDoMes(v, a, porExtenso(mesAntes, { month: 'long' })))
+        .catch(err => { console.warn('Indices de devolucao:', err.message); return aviso('A devolução aparece quando houver internet.'); })
+        .then(novo => devolucao.replaceWith(novo));
       try {
-        const lista = (await diasComRota()).filter(d => d.dia.startsWith(m) && d.dia <= diaLocal(0));
-        const soma = { entregue: 0, fechado: 0, rotas: 0 };
+        const todos = await diasComRota(), lidos = new Map();
+        const numeros = d => { const c = d.pasta + d.dia; if (!lidos.has(c)) lidos.set(c, numerosDoDia(d)); return lidos.get(c); };
+        const juntar = l => l.reduce((t, n) => { Object.keys(t).forEach(k => { t[k] += n[k]; }); return t; }, { entregue: 0, devolucao: 0, fechado: 0, total: 0, rotas: 0, km: 0 });
+        // A rota do dia aberto na tela, somada se ele tiver duas cargas.
+        Promise.all(todos.filter(d => d.dia === dia).map(numeros)).then(l => {
+          const n = juntar(l);
+          if (!n.total) return;
+          rota.innerHTML = cabecalho('Minha rota', br(dia));
+          rota.append(andamentoDaRota(n));
+          rota.hidden = false;
+        }).catch(err => console.warn('Andamento da rota:', err.message));
+        const lista = todos.filter(d => d.dia.startsWith(m) && d.dia <= diaLocal(0)), porDia = new Map();
         for (let i = 0; i < lista.length; i += 6) {
-          const grupo = await Promise.all(lista.slice(i, i + 6).map(numerosDoDia));
+          const grupo = lista.slice(i, i + 6), achados = await Promise.all(grupo.map(numeros));
           if (vez !== vezDoMes) return;
-          grupo.forEach(n => Object.keys(soma).forEach(k => { soma[k] += n[k]; }));
+          achados.forEach((n, j) => { const d = grupo[j].dia; porDia.set(d, [...(porDia.get(d) || []), n]); });
         }
-        // Mes sem nenhuma marcacao (antes do aplicativo, ou ainda no comeco): traco, e nao zero.
-        Object.keys(soma).forEach(k => { valores[k].textContent = soma.rotas ? soma[k].toLocaleString('pt-BR') : '–'; });
+        const dias = [...porDia].map(([d, l]) => ({ dia: d, ...juntar(l) })).filter(d => d.rotas).sort((a, b) => a.dia < b.dia ? -1 : 1);
+        entregas.replaceWith(entregas = entregasDoMes(dias));
       } catch (err) {
         console.warn('Numeros do mes:', err.message);
-        if (vez === vezDoMes) caixa.querySelector('dl').replaceWith(el('p', { textContent: 'Aparecem quando houver internet.' }));
+        if (vez === vezDoMes) entregas.replaceWith(entregas = aviso('As entregas aparecem quando houver internet.'));
       }
     };
     paginaPronta.then(() => mostrarMes());

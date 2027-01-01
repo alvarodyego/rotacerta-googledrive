@@ -280,7 +280,9 @@ Firestore) e dois índices de devolução, tirados dos Pedidos: no faturamento (
 Retorno / Vlr Total) e nos pedidos (com algum retorno / total). Só contam linhas
 com código de motorista. `indice_devolucao.py` calcula e guarda na função
 `indices` do Supabase (`supabase/indices/`), sem valores em reais; cada motorista
-lê apenas os dele. Troca de motorista no painel entra só em Araguaína.
+lê apenas os dele. Troca de motorista no painel entra nas três revendas.
+A tela traz o anel da rota do dia, as entregas por dia e os medidores de devolução;
+a meta (2%, amarelo até 3%) são `META` e `ATENCAO` em `docs/acesso.js`.
 
 Na lista do motorista (`docs/acesso.js`), **Última rota** leva ao último dia em que
 ele teve rota e **Mês** mostra os dias dele. O aviso **Falta finalizar** traz as
