@@ -77,7 +77,7 @@ footer a { color: var(--verde); }
 
 <dialog id="dlgPessoa" aria-labelledby="pessoaTitulo"><form>
   <h2 id="pessoaTitulo"></h2>
-  <label>Código, ou a placa do caminhão (é com ele que se entra)<input name="codigo" maxlength="20" autocomplete="off" autocapitalize="characters" required></label>
+  <label>Código (é com ele que a pessoa entra)<input name="codigo" maxlength="20" autocomplete="off" autocapitalize="characters" required></label>
   <label>Nome<input name="nome" maxlength="60" autocomplete="off"></label>
   <label>Perfil<select name="perfil"></select></label>
   <p class="ajuda" id="pessoaAjuda" style="margin-top:8px"></p>
@@ -88,7 +88,7 @@ footer a { color: var(--verde); }
 <dialog id="dlgSenha" aria-labelledby="senhaTitulo"><form>
   <h2 id="senhaTitulo"></h2>
   <p class="ajuda">A senha atual deixa de valer e a pessoa precisa entrar de novo.</p>
-  <label>Senha nova (vazio: o sistema cria uma; na placa, é a própria placa)<input name="senha" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+  <label>Senha nova (deixe vazio para o sistema criar uma)<input name="senha" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
   <p class="erro" role="alert"></p>
   <div class="botoes"><button class="principal">Trocar senha</button><button type="button" data-fechar>Cancelar</button></div>
 </form></dialog>
@@ -107,7 +107,7 @@ const ABRE = { adm: 'Muda tudo: exclui e recoloca rotas, ajusta motorista, placa
   controlador: 'Abre as rotas e o painel do controlador: acompanha, troca motorista e placa e manda aviso. Também vê o painel de vendas.',
   supervisor: 'Abre só o painel do supervisor de vendas: acompanha tudo, não muda nada.',
   analista: 'Abre as rotas e a tela do analista (ajustar rotas).',
-  motorista: 'Abre só a rota do próprio código. Se o código for uma placa, só a rota daquele caminhão.' };
+  motorista: 'Abre só a rota do próprio código.' };
 const $ = id => document.getElementById(id);
 function el(tag, props, ...filhos) {
   const e = Object.assign(document.createElement(tag), props);
