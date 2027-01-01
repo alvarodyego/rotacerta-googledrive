@@ -111,7 +111,9 @@ campos são conferidos em `firestore.rules`. Não vai para o SharePoint.
 
 ## Excluir e recolocar uma rota
 
-Em `admin.html`, seção "Excluir ou recolocar rotas":
+Em `admin.html`, atrás do botão "Excluir ou recolocar rotas", que fica sempre
+fechado para ninguém excluir sem querer e fecha de novo ao sair da tela
+("Todas de uma vez" fica em outro botão, dentro dele):
 
 - **Excluir** tira a rota da lista e do link do motorista na hora.
 - Ela **não volta sozinha** quando um arquivo novo do mesmo dia é lido.
