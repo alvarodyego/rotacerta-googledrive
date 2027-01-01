@@ -58,6 +58,19 @@ class TestAtualizar(unittest.TestCase):
             with open(f"{self.docs}/{nome}", encoding="utf-8") as f:
                 self.assertNotIn("</script><b>", f.read())
 
+    def test_nota_fiscal_na_rota_e_nos_paineis(self):
+        # Nota emitida depois: a pagina do dia e' refeita.
+        com_nota = pedidos("720").replace("000000010", "000045120")
+        for texto, notas in ((pedidos("720"), ["10"]), (com_nota, ["45120"])):
+            with mock.patch(__name__ + ".pedidos", lambda mot, texto=texto: texto):
+                self.rodar(20)
+            for nome, dado in (("rotas/ABC-1D23-Motorista-720.html", "PARADAS"), ("painel.html", "ROTAS"),
+                               ("vendas.html", "ROTAS"), ("admin.html", "ROTAS_HOJE"), ("analista.html", "ROTAS_HOJE")):
+                with open(f"{self.docs}/{nome}", encoding="utf-8") as f:
+                    lista = json.loads(re.search(rf"const {dado} = (.*);", f.read())[1])
+                parada = (lista if dado == "PARADAS" else lista[0]["paradas"])[0]
+                self.assertEqual(list(parada["notas"].values())[0], notas, nome)
+
     def test_cliente_em_duas_cargas_avisa_so_a_gestao(self):
         duas = pedidos() + "\n" + pedido("0009", "0001-0001", dia="28/12/2026", mot="721", rom="20261228002", placa="XYZ9A88")
         with mock.patch(__name__ + ".pedidos", lambda mot: duas):

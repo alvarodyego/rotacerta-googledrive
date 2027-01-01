@@ -249,6 +249,10 @@ a página já traz; por isso, ao trocar `id` ou classe em `site_generator.py`,
 confira esses arquivos. Mudança só neles não pede `VERSAO_PAGINAS` novo. A letra
 é a Inter (`docs/assets/inter.woff2`, licença ao lado).
 
+Cada parada leva `notas` (pedido -> notas fiscais, coluna NF dos Pedidos; lista
+vazia = sem nota) na página da rota e em `ROTAS`, dos painéis. O texto "Pedido 8,
+NF 123" sai de `Acesso.pedidosENotas`. Vale para os dias montados pelos Pedidos.
+
 Na lista do motorista (`docs/acesso.js`), **Última rota** leva ao último dia em que
 ele teve rota e **Mês** mostra os dias dele. O aviso **Falta finalizar** traz as
 rotas dele de dias anteriores sem finalização, com o dia e a placa: vale a partir

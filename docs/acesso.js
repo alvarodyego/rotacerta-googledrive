@@ -525,6 +525,7 @@ window.Acesso = (function () {
     lista.replaceChildren(...achadas.map(a => {
       const quando = hora(a), onde = el('span');
       const item = el(a.rota ? 'a' : 'div', { className: 'marcada' }, el('b', { textContent: a.p.codigo + ' - ' + bonito(a.p.cliente) }), onde,
+        ...(pedidosENotas(a.p) ? [el('span', { textContent: pedidosENotas(a.p) })] : []),
         el('span', { className: 'rota', textContent: a.quem }),
         el('span', { textContent: (a.rota ? (/^RT/.test(a.rota.id) ? 'Rota ' : 'Romaneio ') + a.rota.id : 'Fora das rotas publicadas') + ' · ' +
           (quando ? 'Marcado em ' + quando.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ' às') : 'Marcado agora') }));
@@ -1098,7 +1099,14 @@ window.Acesso = (function () {
     buscar();
   }
 
-  return { icone, bonito, acompanharPosicoes, pedir, sair, mostrar, fechar, mostrarQuem, recusa,
+  // 'Pedido 8, NF 123 · Pedido 9, sem nota'. So' ha' notas nos dias montados
+  // pelos Pedidos a partir de 27/12/2026; nos outros devolve ''.
+  function pedidosENotas(p) {
+    return Object.entries(p.notas || {}).sort().map(([pedido, notas]) =>
+      'Pedido ' + parseInt(pedido, 10) + ', ' + (notas.length ? 'NF ' + notas.join(' e ') : 'sem nota')).join(' · ');
+  }
+
+  return { icone, bonito, pedidosENotas, acompanharPosicoes, pedir, sair, mostrar, fechar, mostrarQuem, recusa,
     guardar: r => gravar('acesso_login', { sessao: r.sessao, usuario: r.usuario }),
     entrarDeNovo: (qual, texto) => new Promise(ok => pedirLogin(qual, () => { fechar(); mostrarQuem(); ok(); }, texto)),
     exigir: qual => qual === 'motorista' ? motorista() : gestao(qual) };

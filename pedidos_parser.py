@@ -246,6 +246,12 @@ def _somar_vendedor(parada: Entrega, vendedor: str, numero: str) -> None:
             pedidos.append(numero)
 
 
+def _somar_nota(parada: Entrega, numero: str, nota: str) -> None:
+    notas = parada.notas.setdefault(numero, [])
+    if nota and nota not in notas:
+        notas.append(nota)
+
+
 def montar_cargas(
     texto_pedidos: str,
     clientes: dict[str, Cliente],
@@ -288,6 +294,7 @@ def montar_cargas(
             if numero not in parada.pedido_num.split(" / "):
                 parada.pedido_num += f" / {numero}"
             _somar_vendedor(parada, v["Vendedor"], numero)
+            _somar_nota(parada, numero, nota)
             continue
 
         cliente = clientes.get(codigo)
@@ -310,6 +317,7 @@ def montar_cargas(
             telefones=cliente.telefones if cliente else [],
         )
         _somar_vendedor(entrega, v["Vendedor"], numero)
+        _somar_nota(entrega, numero, nota)
         paradas[(romaneio, codigo)] = entrega
         tem_ponto = cliente is not None and cliente.latitude is not None
         (carga.entregas if tem_ponto else carga.sem_coordenada).append(entrega)

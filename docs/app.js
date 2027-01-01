@@ -237,7 +237,10 @@
 
       const vendedores = Object.keys(p.vendedores || {});
       const pedido = String(p.pedido).split(' / ').map(n => parseInt(n, 10)).join(' e ');
-      q('.codigo').textContent = 'Pedido ' + pedido + (vendedores.length ? ' · Vendedor ' + vendedores.join(' e ') : '') + ' · cliente ' + p.codigo;
+      // Igual a pedidosENotas do acesso.js, que pode carregar depois desta tela.
+      const notas = Object.entries(p.notas || {}).sort().map(([n, nfs]) =>
+        'Pedido ' + parseInt(n, 10) + ', ' + (nfs.length ? 'NF ' + nfs.join(' e ') : 'sem nota')).join(' · ');
+      q('.codigo').textContent = (notas || 'Pedido ' + pedido) + (vendedores.length ? ' · Vendedor ' + vendedores.join(' e ') : '') + ' · cliente ' + p.codigo;
       if (p.lat !== null) q('.meta').classList.add('dispensavel');
 
       const aviso = q('.mensagem-admin');
@@ -338,7 +341,7 @@
       });
       const naLista = [...ol.children].some(li => !li.hidden);
       partes.vazio.hidden = naLista || raiz.classList.contains('pesquisando');
-      partes.vazio.textContent = aba === 'feitas' ? 'Nenhuma parada feita ainda.' : ficha ? 'Só falta a parada de cima.' : 'Nenhuma parada faltando. Confira e finalize a rota.';
+      partes.vazio.textContent = aba === 'feitas' ? 'Nenhuma parada feita ainda.' : ficha ? 'Só falta a parada de cima.' : raiz.classList.contains('finalizada') ? 'Nenhuma parada faltando.' : 'Nenhuma parada faltando. Confira e finalize a rota.';
     }
 
     function montar() {
@@ -503,14 +506,14 @@
   function montarPesquisa() {
     const abrir = criar('button', 'campo-pesquisa');
     abrir.type = 'button';
-    abrir.innerHTML = LUPA + '<span>Pesquisar cliente, código ou pedido</span>';
+    abrir.innerHTML = LUPA + '<span>Pesquisar cliente, pedido ou nota</span>';
     document.querySelector('header').after(abrir);
 
     const tela = criar('dialog', 'pesquisa');
     const topo = criar('div', 'pesquisa-topo');
     const campo = criar('input', '');
     campo.type = 'search';
-    campo.placeholder = 'Nome, código ou pedido';
+    campo.placeholder = 'Nome, código, pedido ou nota';
     campo.setAttribute('aria-label', 'Pesquisar cliente');
     const fechar = criar('button', '', 'Fechar');
     fechar.type = 'button';
@@ -537,7 +540,7 @@
           const paradas = JSON.parse((await r.text()).match(/const PARADAS = (\[.*\]);/)[1]);
           const rota = (li.dataset.revenda ? li.dataset.revenda + ' · ' : '') + a.querySelector('.placa').textContent + ' · ' + a.querySelector('.nome').firstChild.textContent;
           return paradas.map(p => ({ li, p, rota, href: a.href,
-            texto: limpar([p.cliente, p.codigo, p.pedido, p.endereco].join(' ')) }));
+            texto: limpar([p.cliente, p.codigo, p.pedido, p.endereco, ...Object.values(p.notas || {}).flat()].join(' ')) }));
         } catch (err) {
           falhas++;
           return [];
@@ -760,9 +763,9 @@
       faixa.hidden = !fechada;
       if (!fechada) return;
       aviso.textContent = '';
-      faixa.textContent = 'Rota finalizada às ' + hora(fim.marcada_em) + '. ' + (esperando
-        ? 'Guardada no celular: a gestão recebe quando houver internet.'
-        : 'A gestão já recebeu. Se precisar corrigir algo, peça ao controlador para reabrir.');
+      // So' isto, por pedido da empresa (01/01/2027). Sem internet a gestao ainda
+      // nao recebeu, e o motorista precisa saber.
+      faixa.textContent = 'Rota finalizada às ' + hora(fim.marcada_em) + (esperando ? ' (será enviada quando houver internet)' : '');
     }
 
     abrir.addEventListener('click', () => {

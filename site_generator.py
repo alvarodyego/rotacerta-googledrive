@@ -509,6 +509,7 @@ function montarAvisoVendedor(li, p) {{
   const avisos = vendedores.map(v => ['vendedor', v, p.vendedores[v]]);
   avisos.push(['supervisor', SUPERVISOR, Object.values(p.vendedores).flat()]);
   avisos.forEach(([cargo, codigo, pedidos]) => {{
+    const notas = pedidos.flatMap(n => (p.notas || {{}})[n] || []);
     const telefone = TELEFONES_AVISO[codigo] || '';
     const a = document.createElement('a');
     const chave = 'aviso_' + DIA_BANCO + '_' + p.codigo + '_' + codigo;
@@ -531,6 +532,7 @@ function montarAvisoVendedor(li, p) {{
         '*' + titulo + '*\\n' +
         'Cliente: ' + p.cliente + ' (' + p.codigo + ')\\n' +
         (pedidos.length > 1 ? 'Pedidos: ' : 'Pedido: ') + pedidos.map(n => parseInt(n, 10)).join(' e ') + '\\n' +
+        (notas.length ? (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') + '\\n' : '') +
         (cargo === 'supervisor' ? 'Vendedor: ' + vendedores.join(' e ') + '\\n' : '') +
         'Rota: ' + rotuloAtual + ', ' + DATA_ISO.split('-').reverse().join('/');
       a.href = 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto);
@@ -1209,7 +1211,7 @@ function clientesEmDuasCargas(rotas, ajustes) {{
     rota.paradas.filter(p => !(ajuste.removidos || []).includes(p.codigo)).forEach(p => {{
       if (!clientes.has(p.codigo)) clientes.set(p.codigo, {{ codigo: p.codigo, cliente: p.cliente, cargas: [] }});
       clientes.get(p.codigo).cargas.push({{ romaneio: rota.id, placa: ajuste.veiculo || rota.veiculo,
-        motorista: ajuste.motorista_numero || rota.motorista_numero, vendedores: p.vendedores || {{}} }});
+        motorista: ajuste.motorista_numero || rota.motorista_numero, vendedores: p.vendedores || {{}}, notas: p.notas || {{}} }});
     }});
   }});
   return [...clientes.values()].filter(c => c.cargas.length > 1);
@@ -1219,7 +1221,8 @@ function mostrarDuasCargas(rotas, ajustes) {{
   const achados = clientesEmDuasCargas(rotas, ajustes);
   const carga = c => '<li><b>Romaneio ' + escaparHtml(c.romaneio) + '</b> &middot; ' + escaparHtml(c.placa || 'sem placa') +
     ' &middot; ' + (c.motorista ? 'Motorista ' + escaparHtml(c.motorista) : 'Sem motorista definido') +
-    Object.entries(c.vendedores).map(([v, pedidos]) => ' &middot; Pedido ' + escaparHtml(pedidos.join(', ')) + ' (Vend. ' + escaparHtml(v) + ')').join('') + '</li>';
+    Object.entries(c.vendedores).map(([v, pedidos]) => ' &middot; Pedido ' + escaparHtml(pedidos.join(', ')) + ' (Vend. ' + escaparHtml(v) + ')' +
+      (pedidos.some(n => (c.notas[n] || []).length) ? ', NF ' + escaparHtml(pedidos.flatMap(n => c.notas[n] || []).join(', ')) : '')).join('') + '</li>';
   const html = !achados.length ? '' : '<div><h2>Apurar: ' + (achados.length === 1 ? '1 cliente' : achados.length + ' clientes') +
     ' em mais de uma carga nesta data</h2><p>O mesmo cliente não deveria sair em romaneios diferentes no mesmo dia.</p>' +
     achados.map(c => '<div class="dc-cliente"><b>' + escaparHtml(c.codigo) + ' - ' + escaparHtml(c.cliente) + '</b>: ' + c.cargas.length + ' cargas, ' +
@@ -2106,7 +2109,7 @@ def _chaves_repetidas(resultados: dict[str, ResultadoRota]) -> set[str]:
 def _rotas_hoje_json(resultados: dict[str, ResultadoRota]) -> list[dict]:
     """Estrutura das rotas do dia usada pelas telas de gestao (painel, admin
     e analista): id estavel da rota, rotulo, veiculo/motorista originais e a
-    lista de paradas (seq/codigo/cliente/lat/lon) -- inclui coordenadas pra
+    lista de paradas (seq/codigo/cliente/lat/lon/notas por pedido) -- inclui coordenadas pra
     poder desenhar tanto o formulario de ajuste quanto o mapa combinado. Quem
     esta' em mais de uma carga leva tambem os pedidos, para o aviso."""
     paginas = paginas_por_rota(resultados)
@@ -2126,6 +2129,7 @@ def _rotas_hoje_json(resultados: dict[str, ResultadoRota]) -> list[dict]:
                     "cliente": p.entrega.cliente,
                     "lat": p.entrega.latitude,
                     "lon": p.entrega.longitude,
+                    **({"notas": p.entrega.notas} if p.entrega.notas else {}),
                     **({"vendedores": p.entrega.vendedores} if p.entrega.codigo_cliente in repetidos else {}),
                 }
                 for p in resultado.ordem_otimizada
@@ -2330,6 +2334,7 @@ def _resultado_para_paradas(resultado: ResultadoRota, repetidos: set[str] = froz
             "dist_anterior_km": p.distancia_desde_anterior_km,
             "dist_proxima_km": p.distancia_ate_proxima_km,
             "vendedores": p.entrega.vendedores,
+            **({"notas": p.entrega.notas} if p.entrega.notas else {}),
             "telefones": p.entrega.telefones,
         }
         for p in resultado.ordem_otimizada
