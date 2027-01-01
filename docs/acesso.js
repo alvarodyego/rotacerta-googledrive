@@ -21,6 +21,7 @@ window.Acesso = (function () {
   const TITULO = { motorista: 'Rota Certa', painel: 'Painel do controlador', vendas: 'Painel do supervisor de vendas',
     analista: 'Painel do analista', admin: 'Painel ADM Geral', senhas: 'Senhas e acessos' };
   const BANCO = SERVICO.replace('/acesso?', '/banco?');
+  const INDICES = SERVICO.replace('/acesso?', '/indices?');
   // Telas que gravam ajustes de rota no Firestore.
   const GRAVA = ['painel', 'admin', 'analista'];
   // Tela -> qual senha antiga e onde fica a sessao dela, nesta aba.
@@ -606,6 +607,7 @@ window.Acesso = (function () {
   function mostrarQuem() {
     mostrarMenu();
     acharUltima();
+    mostrarMes();
     avisarPendentes();
     const antes = document.querySelector('.acesso-quem');
     if (antes) antes.remove();
@@ -714,23 +716,83 @@ window.Acesso = (function () {
     const excluidas = new Set(), trocas = new Map();
     // Sem resposta do banco, a busca usa a rota como saiu; o aviso nao cobra.
     let conferida = true;
-    (await doBanco('ajustes_rotas', diaBanco).catch(() => { conferida = false; return []; })).forEach(a => { if (a.excluida) excluidas.add(a.rota_id); else trocas.set(a.rota_id, a); });
+    const ajustes = await doBanco('ajustes_rotas', diaBanco).catch(() => { conferida = false; return []; });
+    if (ajustes.daCopia) conferida = false;
+    ajustes.forEach(a => { if (a.excluida) excluidas.add(a.rota_id); else trocas.set(a.rota_id, a); });
     return [...pagina.querySelectorAll('.lista-rotas li')].flatMap(li => {
       const troca = trocas.get(li.dataset.rota) || {}, nome = li.querySelector('.quem') || li.querySelector('.nome').firstChild;
       const placa = troca.veiculo || li.querySelector('.placa').textContent;
       if (excluidas.has('excluida_' + (li.dataset.exclusao || li.dataset.pagina)) ||
           !minha(placa + ' - ' + (troca.motorista_numero ? 'Motorista ' + troca.motorista_numero : nome.textContent))) return [];
-      return [{ dia: d.dia, diaBanco, conferida, placa, rota: li.dataset.rota, paradas: (/\d+ paradas?/.exec((li.querySelector('small') || li).textContent) || [''])[0],
+      return [{ dia: d.dia, diaBanco, conferida, placa, removidos: troca.removidos || [], rota: li.dataset.rota, paradas: (/\d+ paradas?/.exec((li.querySelector('small') || li).textContent) || [''])[0],
         endereco: new URL(li.querySelector('a').getAttribute('href'), endereco).href }];
     });
   }
   async function doBanco(colecao, diaBanco) {
     if (!diaBanco || !(window.firebase && firebase.apps.length)) throw new Error('sem banco');
-    const achados = await Promise.race([firebase.firestore().collection(colecao).where('data', '==', diaBanco).get(),
+    return lerBanco(firebase.firestore().collection(colecao).where('data', '==', diaBanco));
+  }
+  // .daCopia: sem internet o banco responde com o que tem no celular, que pode
+  // estar incompleto.
+  async function lerBanco(busca) {
+    const achados = await Promise.race([busca.get(),
       new Promise((ok, falha) => setTimeout(() => falha(new Error('demorou')), 6000))]);
     const l = [];
     achados.forEach(doc => l.push(doc.data()));
+    l.daCopia = achados.metadata.fromCache;
     return l;
+  }
+
+  // ---- numeros do mes do motorista, na lista de rotas ----
+  // Pedido da empresa, 01/01/2027. Um dia e' lido do banco uma vez: com todas as
+  // paradas marcadas vale ate' amanha (o controlador pode reabrir a rota), e
+  // depois de 16 dias para sempre, porque o banco nao aceita mais mudanca.
+  async function numerosDoDia(d) {
+    const chave = quemDirige() + ' ' + d.pasta + d.dia, hoje = diaLocal(0), guardado = (ler('acesso_mes') || {})[chave];
+    if (guardado && (guardado.fixo || guardado.em === hoje)) return guardado.n;
+    const n = { entregue: 0, devolucao: 0, fechado: 0, rotas: 0 };
+    let completo = true;
+    const rotas = await minhasRotas(d);
+    for (const r of rotas) {
+      if (!r.conferida) throw new Error('sem as trocas do painel');
+      const resposta = await fetch(r.endereco);
+      if (resposta.status === 404) continue;
+      if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
+      const paradas = JSON.parse((await resposta.text()).match(/const PARADAS = (.*);\n/)[1]).filter(p => !r.removidos.includes(p.codigo));
+      const marcas = await marcasDe(r.diaBanco, paradas.flatMap(p => p.chave ? [p.chave, p.codigo] : [p.codigo]));
+      let feitas = 0;
+      paradas.forEach(p => {
+        const marca = marcas.get(p.chave) || marcas.get(p.codigo);
+        if (!marca) return;
+        feitas++;
+        // Devolucao conta os pedidos do cliente; as outras, clientes.
+        n[marca] += marca === 'devolucao' ? String(p.pedido).split(' / ').length : 1;
+      });
+      if (feitas) n.rotas++;
+      if (feitas < paradas.length) completo = false;
+    }
+    const fixo = d.dia < diaLocal(17);
+    if (fixo || (completo && d.dia < hoje)) gravar('acesso_mes', Object.assign(ler('acesso_mes') || {}, { [chave]: fixo ? { n, fixo } : { n, em: hoje } }));
+    return n;
+  }
+  // Indice de devolucao do mes, so' a porcentagem (indice_devolucao.py). Vem com a
+  // sessao: cada um recebe apenas o proprio.
+  async function indiceDoMes(mes) {
+    const r = await fetch(INDICES, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessao: login().sessao, mes }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const { devolucao } = await r.json();
+    return devolucao === null ? '–' : devolucao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+  }
+  // So' as marcacoes destes clientes, e nao as do dia inteiro: o banco cobra por leitura.
+  async function marcasDe(diaBanco, codigos) {
+    const marcas = new Map(), partes = [];
+    for (let i = 0; i < codigos.length; i += 30) partes.push(codigos.slice(i, i + 30));
+    (await Promise.all(partes.map(parte => lerBanco(firebase.firestore().collection('status_entregas')
+      .where(firebase.firestore.FieldPath.documentId(), 'in', parte.map(c => diaBanco + '_' + c)))))).forEach(l => {
+      if (l.daCopia) throw new Error('sem internet');
+      l.forEach(m => marcas.set(m.codigo, m.status));
+    });
+    return marcas;
   }
 
   // ---- rota de dia anterior que o motorista esqueceu de finalizar ----
@@ -750,8 +812,11 @@ window.Acesso = (function () {
       const dias = (await diasComRota()).filter(d => d.dia < hoje && d.dia >= COBRA_DESDE && d.dia >= limite);
       const rotas = (await Promise.all(dias.map(minhasRotas))).flat();
       if (rotas.some(r => !r.conferida)) throw new Error('sem as trocas do painel');
-      const fins = new Map(await Promise.all([...new Set(rotas.map(r => r.diaBanco))].map(async dia =>
-        [dia, new Set((await doBanco('rotas_finalizadas', dia)).filter(f => !f.reaberta_em && Date.parse(f.marcada_em)).map(f => f.rota))])));
+      const fins = new Map(await Promise.all([...new Set(rotas.map(r => r.diaBanco))].map(async dia => {
+        const l = await doBanco('rotas_finalizadas', dia);
+        if (l.daCopia) throw new Error('sem internet');
+        return [dia, new Set(l.filter(f => !f.reaberta_em && Date.parse(f.marcada_em)).map(f => f.rota))];
+      })));
       const daqui = decodeURIComponent(aqui.replace(/^.*\/rotas\//, 'rotas/'));
       const diaDaqui = typeof DATA_ISO !== 'undefined' ? DATA_ISO : '';
       const faltam = rotas.filter(r => !fins.get(r.diaBanco).has(r.rota) &&
@@ -784,7 +849,7 @@ window.Acesso = (function () {
   // Na lista de rotas (pedido da empresa, 01/01/2027): um botao com a ultima
   // data em que a pessoa teve rota, e o mes, que mostra os dias dela. Quem nao
   // entrou como motorista ve todos os dias com rota.
-  let acharUltima = () => {};
+  let acharUltima = () => {}, mostrarMes = () => {};
   function montarBusca(fila, data, dia, br) {
     const umDia = /historico\//.test(aqui);
     const botao = el('button', { type: 'button', id: 'ultimaRota', textContent: '...', disabled: true });
@@ -832,8 +897,42 @@ window.Acesso = (function () {
     const nomeDoMes = m => { const n = new Date(m + '-15T12:00').toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''); return n[0].toUpperCase() + n.slice(1) + '/' + m.slice(0, 4); };
     diasComRota().then(l => mes.append(...[...new Set(l.map(d => d.dia.slice(0, 7)))].map(m => new Option(nomeDoMes(m), m))))
       .catch(err => console.error('Lista de datas:', err));
+
+    const QUADROS = [['entregue', 'Clientes entregues'], ['devolucao', 'Pedidos devolvidos'], ['fechado', 'Clientes para voltar'], ['rotas', 'Rotas feitas'], ['indice', 'Índice de devolução']];
+    let vezDoMes = 0;
+    mostrarMes = async () => {
+      const vez = ++vezDoMes, eu = login(), m = mes.value || (dia || diaLocal(0)).slice(0, 7);
+      const antes = document.querySelector('.meu-mes');
+      // So' para quem entrou com o proprio codigo (pedido da empresa); pela placa nao da' para saber quem e'.
+      if (!eu || eu.usuario.perfil !== 'motorista' || ehPlaca(eu.usuario.codigo)) { if (antes) antes.remove(); return; }
+      const quando = new Date(m + '-15T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      const valores = {}, caixa = el('section', { className: 'meu-mes' },
+        el('h2', { textContent: 'Meus números em ' + quando }),
+        el('dl', {}, ...QUADROS.map(([qual, nome]) => el('div', { className: qual }, el('dt', { textContent: nome }), valores[qual] = el('dd', { textContent: '...' })))));
+      if (antes) antes.replaceWith(caixa); else document.querySelector('main').append(caixa);
+      indiceDoMes(m).catch(err => { console.warn('Indice de devolucao:', err.message); return '–'; }).then(v => { valores.indice.textContent = v; });
+      try {
+        const lista = (await diasComRota()).filter(d => d.dia.startsWith(m) && d.dia <= diaLocal(0));
+        const soma = { entregue: 0, devolucao: 0, fechado: 0, rotas: 0 };
+        for (let i = 0; i < lista.length; i += 6) {
+          const grupo = await Promise.all(lista.slice(i, i + 6).map(numerosDoDia));
+          if (vez !== vezDoMes) return;
+          grupo.forEach(n => Object.keys(soma).forEach(k => { soma[k] += n[k]; }));
+        }
+        // Mes sem nenhuma marcacao (antes do aplicativo, ou ainda no comeco): traco, e nao zero.
+        Object.keys(soma).forEach(k => { valores[k].textContent = soma.rotas ? soma[k].toLocaleString('pt-BR') : '–'; });
+      } catch (err) {
+        console.warn('Numeros do mes:', err.message);
+        if (vez === vezDoMes) caixa.querySelector('dl').replaceWith(el('p', { textContent: 'Aparecem quando houver internet.' }));
+      }
+    };
+    paginaPronta.then(() => mostrarMes());
+    addEventListener('online', () => mostrarMes());
+    addEventListener('pageshow', e => { if (e.persisted) mostrarMes(); });
+
     mes.addEventListener('change', async () => {
       const m = mes.value;
+      mostrarMes();
       dias.hidden = !m;
       if (!m) return;
       dias.textContent = 'Procurando...';
