@@ -225,16 +225,10 @@
     // marcar (pedido da empresa em 01/01/2027). Este e' o aviso de antes.
     if (typeof TEXTOS_AVISO !== 'undefined') TEXTOS_AVISO[''] = ['entrega em aberto', 'AINDA NÃO ENTREGUE'];
 
-    // WhatsApp do cliente com a mensagem da entrega pronta, conforme a marcacao;
-    // quem envia e' a pessoa. Telefone fixo fica so' com o botao de ligar.
-    // Os textos sao para o motorista mandar do local da entrega. O dia da rota e'
-    // a data do pedido (pedidos_parser.py): a entrega costuma ser no dia seguinte.
-    const TEXTO_CLIENTE = {
-      '': feito => 'Estamos no local para entregar o seu pedido ' + feito + '. Por favor, peça para alguém receber a entrega.',
-      entregue: feito => 'O seu pedido ' + feito + ' foi entregue. Obrigado pela preferência!',
-      devolucao: feito => 'Estivemos no local, mas a entrega do seu pedido ' + feito + ' não foi concluída. Em caso de dúvida, fale com o seu vendedor.',
-      fechado: feito => 'Estamos no local para entregar o seu pedido ' + feito + ' e não encontramos ninguém para receber. Por favor, avise por aqui se alguém pode receber agora ou o melhor horário para voltarmos.'
-    };
+    // WhatsApp do cliente: uma mensagem so', para quando o motorista esta' no
+    // local e encontra fechado ou sem ninguem para receber (pedido da empresa em
+    // 01/01/2027). Quem envia e' a pessoa. Telefone fixo fica so' com o de ligar.
+    // O dia da rota e' a data do pedido (pedidos_parser.py), nao a da entrega.
     function whatsDoCliente(fone, p) {
       const numero = fone.getAttribute('href').replace(/\D/g, '');
       if (!/^55\d\d9\d{8}$/.test(numero)) return null;
@@ -246,11 +240,12 @@
       a.setAttribute('aria-label', 'WhatsApp de ' + p.cliente + ', ' + numero.slice(2, 4) + ' ' + numero.slice(4, 9) + '-' + numero.slice(9));
       a.addEventListener('click', () => {
         const h = new Date().getHours();
-        const feito = 'feito no dia ' + diaAberto.split('-').reverse().join('/');
         const notas = Object.values(p.notas || {}).flat();
         a.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(
           (h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite') + '! Aqui é da *Distribuidora OG*, revendedor autorizado Heineken.\n\n' +
-          TEXTO_CLIENTE[lerStatus(p.codigo) || ''](feito) + '\n\n' +
+          'Nosso motorista está no seu endereço para entregar o pedido feito no dia ' + diaAberto.split('-').reverse().join('/') +
+          ', mas encontrou o local fechado ou sem ninguém para receber.\n\n' +
+          'Alguém pode receber agora? Se não der, por favor, responda por aqui com o melhor horário.\n\n' +
           'Cliente: ' + bonito(p.cliente) + (notas.length ? '\n' + (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') : ''));
       });
       return a;
