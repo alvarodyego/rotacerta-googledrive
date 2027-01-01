@@ -253,12 +253,13 @@ Cada parada leva `notas` (pedido -> notas fiscais, coluna NF dos Pedidos; lista
 vazia = sem nota) na página da rota e em `ROTAS`, dos painéis. O texto "Pedido 8,
 NF 123" sai de `Acesso.pedidosENotas`. Vale para os dias montados pelos Pedidos.
 
-Quem entra com o próprio código de motorista (não pela placa) vê na lista os números do mês: clientes entregues, para
-voltar e rotas (marcações no Firestore), pedidos devolvidos e o índice de devolução
-(Vlr Retorno / Vlr Total dos Pedidos). O índice é calculado por
-`indice_devolucao.py` e fica na função `indices` do Supabase (`supabase/indices/`):
-só a porcentagem, e cada motorista lê apenas a dele. Troca de motorista no painel
-entra no índice só em Araguaína.
+Quem entra com o próprio código de motorista (não pela placa) vê na lista os
+números do mês: clientes entregues, para voltar e rotas feitas (marcações no
+Firestore) e dois índices de devolução, tirados dos Pedidos: no faturamento (Vlr
+Retorno / Vlr Total) e nos pedidos (com algum retorno / total). Só contam linhas
+com código de motorista. `indice_devolucao.py` calcula e guarda na função
+`indices` do Supabase (`supabase/indices/`), sem valores em reais; cada motorista
+lê apenas os dele. Troca de motorista no painel entra só em Araguaína.
 
 Na lista do motorista (`docs/acesso.js`), **Última rota** leva ao último dia em que
 ele teve rota e **Mês** mostra os dias dele. O aviso **Falta finalizar** traz as

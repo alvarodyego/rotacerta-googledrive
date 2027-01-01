@@ -4,32 +4,38 @@ from unittest import mock
 
 import indice_devolucao as ind
 
-CAB = "Romaneio;Cliente;Placa;Mot;Dt.Pedido;Ocorr;Vlr Total;Vlr Retorno;"
+CAB = "Pedido;Romaneio;Cliente;Placa;Mot;Dt.Pedido;Ocorr;Vlr Total;Vlr Retorno;"
 
 
-def item(total, retorno="0,0000", rom="20270104001", cli="0001-0001", placa="ABC1D23", mot="0720", dia="04/01/2027", ocorr="001"):
-    return f"{rom};{cli};{placa};{mot};{dia};{ocorr};{total};{retorno};"
+def item(total, retorno="0,0000", rom="20270104001", cli="0001-0001", placa="ABC1D23", mot="0720", dia="04/01/2027", ocorr="001", ped="202701040001"):
+    return f"{ped};{rom};{cli};{placa};{mot};{dia};{ocorr};{total};{retorno};"
 
 
 def calcular(*itens, trocas=None):
     somas = {}
-    ind.somar("\n".join([CAB, *itens]), trocas or {}, somas)
-    return ind.porcentagens(somas)
+    ind.somar("\n".join([CAB, *itens]), "3674", trocas or {}, somas)
+    return {mes: {c: tuple(n.values()) for c, n in i.items()} for mes, i in ind.resultados(somas).items()}
 
 
 class TestIndice(unittest.TestCase):
     def test_soma_os_itens_por_motorista(self):
         self.assertEqual(calcular(item("1.000,0000"), item("3000,0000", "100,0000"), item("500,0000", mot="721", placa="XYZ9A88")),
-                         {"2027-01": {"720": 2.5, "721": 0.0}})
+                         {"2027-01": {"720": (2.5, 1, 1), "721": (0.0, 1, 0)}})
 
     def test_fora_das_rotas_nao_conta(self):
         self.assertEqual(calcular(item("10,00", placa="XXX4444"), item("10,00", rom=""), item("10,00", placa=""),
-                                  item("10,00", placa="OLL3030", cli="0001-0009", ocorr="052"), item("0,0000")), {"2027-01": {}})
+                                  item("10,00", placa="OLL3030", cli="0001-0009", ocorr="052"), item("10,00", mot="")), {})
+
+    def test_pedido_conta_uma_vez_e_se_repete_entre_revendas(self):
+        somas = {}
+        for revenda in ("3674", "3675"):
+            ind.somar("\n".join([CAB, item("50,00", "10,00"), item("50,00"), item("100,00", ped="202701040002")]), revenda, {}, somas)
+        self.assertEqual(ind.resultados(somas), {"2027-01": {"720": {"devolucao": 5.0, "pedidos": 4, "devolvidos": 2}}})
 
     def test_troca_do_painel_e_cliente_retirado(self):
         itens = item("100,00", "10,00"), item("100,00", "100,00", cli="0001-0002")
         trocas = {"2027-01-04": {"20270104001": ["729", "", "00010002"]}}
-        self.assertEqual(calcular(*itens, trocas=trocas), {"2027-01": {"729": 10.0}})
+        self.assertEqual(calcular(*itens, trocas=trocas), {"2027-01": {"729": (10.0, 1, 1)}})
         self.assertEqual(calcular(*itens, trocas={"2027-01-04": {"20270104001": ["", "", "*"]}}), {})
 
     def test_so_a_porcentagem_sai_e_so_quando_muda(self):
@@ -51,7 +57,7 @@ class TestIndice(unittest.TestCase):
             ind.main()
             ind.main()
         self.assertEqual(len(enviados), 1)
-        self.assertEqual(set(enviados[0]["2027-01"].values()), {2.5})
+        self.assertEqual(enviados[0], {"2027-01": {"720": {"devolucao": 2.5, "pedidos": 1, "devolvidos": 1}}})
         self.assertEqual(list(json.loads(biblioteca[ind.ESTADO])), ["resumo"])
 
 
