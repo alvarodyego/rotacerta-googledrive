@@ -17,12 +17,14 @@ O log e' publico: imprime so' totais.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import html
 import json
 import os
 import re
 import shutil
 import sys
+import unicodedata
 from datetime import date, datetime, timedelta, timezone
 
 from enviar_rotas import PaginaInesperada, enviar
@@ -35,12 +37,11 @@ from route_optimizer import ParadaOtimizada, ResultadoRota, otimizar_todas
 from sharepoint_client import (
     ArquivoNaoEncontrado, SharePointError, baixar, consultar, ler_lista, obter_token,
 )
-from site_generator import SUPERVISOR, _ler_manifest, gerar_site
+from site_generator import _ler_manifest, gerar_site
 
 BASE = "00 - Base de Dados - OG"
 REVENDA = ARAGUAINA.codigo  # a das etapas que so' tratam dela (confirmacoes, avisos, caminhoes)
 LISTA_CONTATOS = "Contatos WhatsApp"
-REVENDA_CONTATOS = ("Araguaína", "Todas")  # coluna Revenda dessa lista
 BRASILIA = timezone(timedelta(hours=-3))
 INICIO = date(2026, 12, 27)  # primeiro dia montado pelos Pedidos
 HORA_VIRADA = 17
@@ -50,6 +51,7 @@ VERSAO_PAGINAS = 31
 # Na virada do mes o ultimo dia do mes anterior ainda pode mudar.
 DIAS_MES_ANTERIOR = 5
 ARQUIVO_ESTADO = ".pedidos_state.json"
+SEM_CONTATOS = "?"  # fim da marca do dia montado sem a lista de telefones
 PASTA = "paginas"  # onde o robo monta as paginas; fora do git
 SO_AS_OUTRAS = 3  # o workflow publica o que as outras revendas atualizaram e termina em erro
 
@@ -93,24 +95,34 @@ def montar_resultados(validas: dict[str, Carga], origem_lat: float, origem_lon: 
     return resultados
 
 
-def montar_contatos(itens: list[dict]) -> dict[str, str]:
-    """Codigo -> telefone, so' dos vendedores e do supervisor que recebe os
-    avisos. O resto da lista (diretoria, credito...) nao pode ir para o site."""
+def _sem_acento(texto: str) -> str:
+    return unicodedata.normalize("NFD", texto).encode("ascii", "ignore").decode().strip().casefold()
+
+
+def montar_contatos(itens: list[dict], revenda: Revenda = ARAGUAINA) -> dict[str, str]:
+    """Codigo -> telefone, so' dos vendedores da revenda e do supervisor que
+    recebe os avisos dela. O resto da lista (diretoria, credito...) nao sai daqui."""
     contatos = {}
     for item in itens:
         m = re.fullmatch(r"(Vendedor|Supervisor)\s+0*(\d+)", str(item.get("Title") or "").strip(), re.I)
-        if not m or str(item.get("Revenda") or "").strip() not in REVENDA_CONTATOS:
+        if not m or _sem_acento(str(item.get("Revenda") or "")) not in (_sem_acento(revenda.nome), "todas"):
             continue
         cargo, codigo = m[1].lower(), m[2]
         telefone = re.sub(r"\D", "", str(item.get("Telefone") or "")).lstrip("0")
         if len(telefone) in (10, 11):
             telefone = "55" + telefone
-        if (cargo == "supervisor") == (codigo == SUPERVISOR) and re.fullmatch(r"55[1-9]{2}\d{8,9}", telefone):
+        if (cargo == "supervisor") == (codigo == revenda.supervisor) and re.fullmatch(r"55[1-9]{2}\d{8,9}", telefone):
             contatos[codigo] = telefone
     return contatos
 
 
-def _marca(validas: dict[str, Carga], suspeitas: list[Carga], contatos: dict[str, str]) -> str:
+def _assinar(contatos: dict[str, str]) -> str:
+    """O estado e' publico: guarda so' a marca dos telefones, para saber se mudaram."""
+    chave = os.environ.get("MS_CLIENT_ID", "").encode()
+    return hmac.new(chave, json.dumps(sorted(contatos.items())).encode(), hashlib.sha256).hexdigest()[:16]
+
+
+def _marca(validas: dict[str, Carga], suspeitas: list[Carga], contatos: str) -> str:
     """Muda quando muda algo que aparece na tela."""
     dados = [
         [c.romaneio, c.placa, c.motorista]
@@ -119,7 +131,14 @@ def _marca(validas: dict[str, Carga], suspeitas: list[Carga], contatos: dict[str
            for e in c.entregas + c.sem_coordenada]
         for c in list(validas.values()) + suspeitas
     ]
-    return hashlib.sha256(json.dumps([VERSAO_PAGINAS, sorted(contatos.items()), sorted(dados, key=lambda d: d[0])]).encode()).hexdigest()[:16]
+    return hashlib.sha256(json.dumps([VERSAO_PAGINAS, contatos, sorted(dados, key=lambda d: d[0])]).encode()).hexdigest()[:16]
+
+
+def _assinatura(estado: dict, contatos: dict[str, str] | None) -> str:
+    """Marca dos telefones de agora ou, se a lista nao foi lida, a da ultima vez."""
+    if contatos is None:
+        contatos = estado.get("contatos", "")
+    return contatos if isinstance(contatos, str) else _assinar(contatos)
 
 
 def liberado(dia: date, agora: datetime) -> bool:
@@ -129,11 +148,13 @@ def liberado(dia: date, agora: datetime) -> bool:
 
 def atualizar(textos: list[str], texto_clientes: str, docs_dir: str, estado: dict,
               agora: datetime, origem_lat: float, origem_lon: float,
-              revenda: Revenda = ARAGUAINA) -> list[str]:
-    """Refaz em docs_dir os dias que mudaram e devolve o resumo de cada um."""
+              revenda: Revenda = ARAGUAINA, contatos: dict[str, str] | None = None) -> list[str]:
+    """Refaz em docs_dir os dias que mudaram e devolve o resumo de cada um.
+    Sem `contatos` (lista nao lida), o dia que mudou sai sem os telefones dos
+    vendedores e fica marcado com SEM_CONTATOS, para ser refeito depois."""
     clientes = ler_clientes(texto_clientes)
     marcas = estado.setdefault("dias", {})
-    contatos = estado.get("contatos", {})
+    estado["contatos"] = assinatura = _assinatura(estado, contatos)
     publicados = {d["data"] for d in _ler_manifest(os.path.join(docs_dir, "historico"))}
 
     dias = {}
@@ -150,9 +171,11 @@ def atualizar(textos: list[str], texto_clientes: str, docs_dir: str, estado: dic
 
     resumo = []
     for dia, (validas, suspeitas) in sorted(dias.items()):
-        iso, marca = dia.isoformat(), _marca(validas, suspeitas, contatos)
+        iso, marca = dia.isoformat(), _marca(validas, suspeitas, assinatura)
         vira_inicial = dia == inicial and estado.get("inicial") != iso
-        if marcas.get(iso) == marca and not vira_inicial:
+        if contatos is None:
+            marca += SEM_CONTATOS
+        if marcas.get(iso) in (marca, marca.removesuffix(SEM_CONTATOS)) and not vira_inicial:
             continue
         resultados = montar_resultados(validas, origem_lat, origem_lon)
         por_rota, lista = montar_avisos(validas, suspeitas)
@@ -189,7 +212,7 @@ def levar_dias(de: str, para: str, revenda: Revenda) -> None:
 
 
 def atualizar_revenda(token: str, revenda: Revenda, docs: str, paginas: str, estado: dict, agora: datetime,
-                      origem: tuple[float, float], contatos: dict[str, str]) -> None:
+                      origem: tuple[float, float], contatos: dict[str, str] | None) -> None:
     """Le os arquivos da revenda, refaz as paginas que mudaram e as entrega ao
     servico. So' mexe em `estado` e em docs/ no fim: se falhar no meio, a
     proxima execucao tenta de novo."""
@@ -207,13 +230,14 @@ def atualizar_revenda(token: str, revenda: Revenda, docs: str, paginas: str, est
     # Sem arquivo novo, so' ha' o que fazer quando passa a hora da virada.
     momento = f"{agora:%Y-%m-%d} {agora.hour >= HORA_VIRADA} v{VERSAO_PAGINAS}"
     if (estado.get("versoes") == versoes and estado.get("momento") == momento
-            and estado.get("contatos", {}) == contatos):
+            and estado.get("contatos") == _assinatura(estado, contatos)
+            and (contatos is None or not any(m.endswith(SEM_CONTATOS) for m in estado.get("dias", {}).values()))):
         print(f"{revenda.nome}: nenhum arquivo novo no SharePoint.")
         return
-    novo = {**estado, "dias": dict(estado.get("dias", {})), "contatos": contatos}
+    novo = {**estado, "dias": dict(estado.get("dias", {}))}
     textos = [baixar(token, c)[0].decode("latin-1") for c in caminhos]
     levar_dias(docs, paginas, revenda)
-    resumo = atualizar(textos, baixar(token, base)[0].decode("latin-1"), os.path.join(paginas, revenda.pasta), novo, agora, *origem, revenda=revenda)
+    resumo = atualizar(textos, baixar(token, base)[0].decode("latin-1"), os.path.join(paginas, revenda.pasta), novo, agora, *origem, revenda=revenda, contatos=contatos)
     if resumo:
         enviar(paginas, revenda)
         levar_dias(paginas, docs, revenda)
@@ -236,22 +260,25 @@ def main() -> None:
     except SharePointError as exc:
         sys.exit(f"NAO DEU CERTO: {exc}")
     try:
-        contatos = estado.get("contatos", {})
-        try:
-            contatos = montar_contatos(ler_lista(token, LISTA_CONTATOS, ("Title", "Telefone", "Revenda"))) or contatos
-        except SharePointError as exc:
-            print(f"Contatos do WhatsApp nao lidos; valem os ultimos ({exc}).")
+        lista = ler_lista(token, LISTA_CONTATOS, ("Title", "Telefone", "Revenda"))
+    except SharePointError as exc:
+        lista = None
+        print(f"::warning::Contatos do WhatsApp nao lidos; so' sai sem eles o dia que mudar agora ({exc}).")
+    contatos = {r.codigo: montar_contatos(lista, r) if lista else None for r in (ARAGUAINA, *OUTRAS)}
+    if lista:
+        print("Telefones de vendedor e supervisor: " + ", ".join(
+            f"{r.nome} {len(contatos[r.codigo])}" for r in (ARAGUAINA, *OUTRAS)) + ".")
+    try:
         atualizar_revenda(token, ARAGUAINA, docs, paginas, estado, agora,
-                          (float(os.environ["ORIGEM_LAT"]), float(os.environ["ORIGEM_LON"])), contatos)
+                          (float(os.environ["ORIGEM_LAT"]), float(os.environ["ORIGEM_LON"])), contatos[ARAGUAINA.codigo])
     except (SharePointError, PedidosError, PaginaInesperada) as exc:
         falha = str(exc)
     # O estado das outras fica separado. Problema em uma revenda nao
-    # segura as rotas das outras; nestas duas so' avisa. Vao sem telefone de vendedor e de
-    # supervisor: publicar os de Araguaina foi decisao da empresa, os delas nao.
+    # segura as rotas das outras; nestas duas so' avisa.
     for revenda in OUTRAS:
         dela = estado.setdefault("revendas", {}).setdefault(revenda.codigo, {})
         try:
-            atualizar_revenda(token, revenda, docs, paginas, dela, agora, revenda.origem, {})
+            atualizar_revenda(token, revenda, docs, paginas, dela, agora, revenda.origem, contatos[revenda.codigo])
         except Exception as exc:  # noqa: BLE001
             # So' o tipo dos erros inesperados: o log e' publico.
             texto = exc if isinstance(exc, (SharePointError, PedidosError, PaginaInesperada)) else type(exc).__name__

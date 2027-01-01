@@ -291,14 +291,16 @@ mais. Cliente sem localização no mapa só é avisado em "Todas as rotas", da g
 ## Botões "Avisar o vendedor" e "Avisar o supervisor" (envio pelo motorista)
 
 Depois de marcar Entregue ou Devolução, o motorista vê dois
-botões, um para o vendedor do pedido e outro para o supervisor (`SUPERVISOR` em
-`site_generator.py`, hoje o 400 para todas as rotas). Cada um abre o
+botões, um para o vendedor do pedido e outro para o supervisor (`supervisor`
+em `revendas.py`). Cada um abre o
 WhatsApp dele com a mensagem pronta; ele só toca em enviar. Não tem custo.
 
 Os números vêm da lista "Contatos WhatsApp" do SharePoint, pelo código no nome
 do contato ("Vendedor 101", "Supervisor 400"). O robô confere a lista a cada
-execução; para trocar um número, basta mudar lá. Só esses contatos de Araguaína
-vão na página da rota, que só abre depois do login.
+execução; para incluir ou trocar um número, basta mudar lá, com a revenda na coluna
+Revenda (Araguaína, Guaraí ou Araguatins). Só vendedores e o supervisor dos avisos
+(400, 200 e 300) vão na página da rota, que só abre depois do login. Os números
+não ficam no repositório: o `.pedidos_state.json` guarda só uma marca deles.
 Código sem número na lista: o botão mostra "(escolher contato)".
 
 ## Posição do motorista ao vivo na rota
