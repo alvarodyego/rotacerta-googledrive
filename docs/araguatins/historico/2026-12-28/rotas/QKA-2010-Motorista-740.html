@@ -227,7 +227,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>QKA-2010 - Motorista 740</h1>
-    <div class="sub">Araguatins &middot; Rota de 28/12/2026 &middot; Atualizado em 01/01/2027 06:33</div>
+    <div class="sub">Araguatins &middot; Rota de 28/12/2026 &middot; Atualizado em 01/01/2027 07:21</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -257,6 +257,7 @@ const ROTULO_ROTA = "QKA-2010 - Motorista 740";
 const NUMERO_MOTORISTA = "740";
 const ROTA_ID = "20261228002";
 const PAGINA = "QKA-2010-Motorista-740";
+const EXCLUSAO = "20261228002";
 const VEICULO_ORIGINAL = "QKA-2010";
 // Mudam com a troca feita no painel do controlador (aplicarTroca).
 let rotuloAtual = ROTULO_ROTA, motoristaAtual = NUMERO_MOTORISTA, veiculoAtual = VEICULO_ORIGINAL;
@@ -315,27 +316,35 @@ try {
   console.error('Firebase nao inicializou (marcacao vai funcionar so neste aparelho):', e);
 }
 
-function chaveStatus(codigo) {
-  return 'status_' + DIA_BANCO + '_' + codigo;
-}
+// Cliente em duas cargas do mesmo dia: "chave" e' romaneio-cliente, para uma
+// entrega nao valer pela outra. O que foi marcado antes so' com o codigo do
+// cliente continua valendo ate' a parada ser marcada de novo.
+const CHAVES = new Map(PARADAS.filter(p => p.chave).map(p => [p.codigo, p.chave]));
+const chavesDe = codigo => CHAVES.has(codigo) ? [CHAVES.get(codigo), codigo] : [codigo];
+const chaveLocal = chave => 'status_' + DIA_BANCO + '_' + chave;
 function lerStatus(codigo) {
-  return localStorage.getItem(chaveStatus(codigo)) || '';
+  return chavesDe(codigo).map(c => localStorage.getItem(chaveLocal(c))).find(Boolean) || '';
+}
+function guardarStatus(codigo, status) {
+  if (status) localStorage.setItem(chaveLocal(chavesDe(codigo)[0]), status);
+  else chavesDe(codigo).forEach(c => localStorage.removeItem(chaveLocal(c)));
 }
 function salvarStatusRemoto(p, status) {
   if (!db) return;
-  const ref = db.collection('status_entregas').doc(DIA_BANCO + '_' + p.codigo);
+  const [chave] = chavesDe(p.codigo);
+  const ref = c => db.collection('status_entregas').doc(DIA_BANCO + '_' + c);
   if (status) {
-    ref.set({
+    ref(chave).set({
       data: DIA_BANCO,
       rotulo: rotuloAtual,
-      codigo: p.codigo,
+      codigo: chave,
       cliente: p.cliente,
       seq: p.seq,
       status: status,
       atualizado_em: firebase.firestore.FieldValue.serverTimestamp()
     }).catch(err => console.error('Falha ao sincronizar status:', err));
   } else {
-    ref.delete().catch(err => console.error('Falha ao limpar status remoto:', err));
+    chavesDe(p.codigo).forEach(c => ref(c).delete().catch(err => console.error('Falha ao limpar status remoto:', err)));
   }
 }
 function iconeNumerado(numero, cor, borda) {
@@ -466,11 +475,13 @@ const referencias = {};  // codigo -> { li, marker }, usado pra aplicar o status
 paradasEfetivas.forEach(p => {
   const li = document.createElement('li');
   li.className = 'parada' + (p.mensagem ? ' tem-mensagem' : '');
+  const noMapa = p.lat !== null;
   const origemTxt = (p.seq === 1) ? 'saída' : 'parada anterior';
-  const chegadaTxt = 'de ' + origemTxt + ': ' + p.dist_anterior_km.toFixed(2) + ' km';
-  const proximaTxt = (p.dist_proxima_km === null) ? 'última parada'
-    : ('próxima: ' + p.dist_proxima_km.toFixed(2) + ' km');
-  const mapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon;
+  const metaTxt = !noMapa ? '<b>Sem localização no mapa.</b> Confirme o endereço com o cliente ou com o vendedor.'
+    : 'de ' + origemTxt + ': ' + p.dist_anterior_km.toFixed(2) + ' km &middot; ' +
+      (p.dist_proxima_km === null ? 'última parada' : 'próxima: ' + p.dist_proxima_km.toFixed(2) + ' km');
+  const mapsUrl = noMapa ? 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon
+    : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.endereco);
   const mensagemHtml = p.mensagem ? '<div class="mensagem-admin">Aviso: ' + escaparHtml(p.mensagem) + '</div>' : '';
   const vendedorHtml = Object.keys(p.vendedores || {})
     .map(v => '<span class="vendedor">Vend. ' + v + '</span> ').join('');
@@ -480,9 +491,10 @@ paradasEfetivas.forEach(p => {
       '<div class="topo"><div class="cliente">' + vendedorHtml + escaparHtml(p.cliente) + '</div><div class="telefones"></div></div>' +
       '<div class="endereco">' + escaparHtml(p.endereco) + '</div>' +
       '<div class="codigo">Pedido ' + String(p.pedido).split(' / ').map(n => parseInt(n, 10)).join(' e ') + ' &middot; ' + p.codigo + '</div>' +
-      '<div class="meta">' + chegadaTxt + ' &middot; ' + proximaTxt + '</div>' +
+      '<div class="meta">' + metaTxt + '</div>' +
       mensagemHtml +
-      '<a class="btn-maps" href="' + mapsUrl + '" target="_blank" rel="noopener">Abrir no Google Maps</a>' +
+      (noMapa || p.endereco ? '<a class="btn-maps" href="' + mapsUrl + '" target="_blank" rel="noopener">' +
+        (noMapa ? 'Abrir no Google Maps' : 'Procurar o endereço no Google Maps') + '</a>' : '') +
       '<div class="status-botoes">' +
         '<button type="button" class="status-btn entregue" data-status="entregue">Entregue</button>' +
         '<button type="button" class="status-btn devolucao" data-status="devolucao">Devolução</button>' +
@@ -493,9 +505,9 @@ paradasEfetivas.forEach(p => {
   listaEl.appendChild(li);
   montarAvisoVendedor(li, p);
   mostrarTelefones(li, p);
-  pontos.push([p.lat, p.lon]);
+  if (noMapa) pontos.push([p.lat, p.lon]);
   const statusInicial = lerStatus(p.codigo);
-  const marker = L.marker([p.lat, p.lon], { icon: iconeNumerado(p.seq, CORES_STATUS[statusInicial]) })
+  const marker = noMapa && L.marker([p.lat, p.lon], { icon: iconeNumerado(p.seq, CORES_STATUS[statusInicial]) })
     .bindPopup('<b>' + p.seq + '. ' + p.codigo + ' - ' + escaparHtml(p.cliente) + '</b><br>' + escaparHtml(p.endereco))
     .addTo(mapa);
   aplicarStatus(li, statusInicial, marker, p.seq, !!p.mensagem);
@@ -504,11 +516,7 @@ paradasEfetivas.forEach(p => {
     btn.addEventListener('click', () => {
       const status = btn.dataset.status;
       const novo = btn.classList.contains('ativo') ? '' : status;
-      if (novo) {
-        localStorage.setItem(chaveStatus(p.codigo), novo);
-      } else {
-        localStorage.removeItem(chaveStatus(p.codigo));
-      }
+      guardarStatus(p.codigo, novo);
       aplicarStatus(li, novo, marker, p.seq, !!p.mensagem);
       salvarStatusRemoto(p, novo);
     });
@@ -520,14 +528,14 @@ paradasEfetivas.forEach(p => {
 // veio do localStorage, que e' so' um cache instantaneo local.
 if (db) {
   db.collection('status_entregas').where('data', '==', DIA_BANCO).get().then(snapshot => {
-    snapshot.forEach(doc => {
-      const dados = doc.data();
-      const ref = referencias[dados.codigo];
-      if (ref && dados.status && dados.status !== lerStatus(dados.codigo)) {
-        localStorage.setItem(chaveStatus(dados.codigo), dados.status);
-        const seqNum = parseInt(ref.li.querySelector('.num').textContent, 10);
-        aplicarStatus(ref.li, dados.status, ref.marker, seqNum, ref.mensagem);
-      }
+    const marcados = new Map();
+    snapshot.forEach(doc => marcados.set(doc.data().codigo, doc.data().status));
+    Object.entries(referencias).forEach(([codigo, ref]) => {
+      const status = chavesDe(codigo).map(c => marcados.get(c)).find(Boolean);
+      if (!status || status === lerStatus(codigo)) return;
+      guardarStatus(codigo, status);
+      const seqNum = parseInt(ref.li.querySelector('.num').textContent, 10);
+      aplicarStatus(ref.li, status, ref.marker, seqNum, ref.mensagem);
     });
   }).catch(err => console.error('Falha ao buscar status remoto:', err));
 }
@@ -547,7 +555,7 @@ if (pontos.length) {
   mapa.fitBounds(pontos, { padding: [30, 30] });
 }
 if (window.mostrarNomesNoMapa) {
-  mostrarNomesNoMapa(mapa, paradasEfetivas.map(p => ({ marcador: referencias[p.codigo].marker, nome: p.cliente, raio: 13 })));
+  mostrarNomesNoMapa(mapa, paradasEfetivas.filter(p => p.lat !== null).map(p => ({ marcador: referencias[p.codigo].marker, nome: p.cliente, raio: 13 })));
 }
 // O app.js mostra neste mapa a posicao do motorista andando.
 window.mapaDaRota = { mapa, pontos };
@@ -592,12 +600,11 @@ function mostrarRotaExcluida() {
     '<p class="rota-excluida">Esta rota foi retirada pelo administrativo. Fale com o supervisor antes de sair.</p>';
 }
 
-// Rota excluida no painel administrativo: o registro e' por dia + pagina
-// (placa/motorista), nao pelo codigo RTxxxxxx, porque o PathFind troca esses
-// codigos entre caminhoes quando exporta o mesmo dia de novo. Se a consulta
-// falhar (sem internet), a rota abre normalmente.
+// Rota excluida no painel administrativo: o registro e' por dia + romaneio
+// (ver chave_exclusao). Se a consulta falhar (sem internet), a rota abre
+// normalmente.
 if (db) {
-  const refExclusao = db.collection('ajustes_rotas').doc(DIA_BANCO + '_excluida_' + PAGINA);
+  const refExclusao = db.collection('ajustes_rotas').doc(DIA_BANCO + '_excluida_' + EXCLUSAO);
   // Sem internet, usa a ultima resposta guardada em vez de esperar a rede.
   const fonte = { source: navigator.onLine ? 'default' : 'cache' };
   const consulta = Promise.all([

@@ -224,7 +224,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>Rotas de 30/12/2026</h1>
-    <div class="sub">Atualizado em 01/01/2027 06:33</div>
+    <div class="sub">Atualizado em 01/01/2027 07:22</div>
   </div>
 </header>
 <div class="filtro-data">
@@ -238,13 +238,13 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 
 <main>
   <ul class="lista-rotas">
-    <li data-pagina="QKA-2010-Motorista-740" data-rota="20261230002"><a href="rotas/QKA-2010-Motorista-740.html"><span class="placa">QKA-2010</span><span class="nome"><span class="quem">Motorista 740</span><small>1 parada &middot; 4.5 km</small></span></a></li>
-    <li data-pagina="QKA-2010-Motorista-740-2" data-rota="20261230003"><a href="rotas/QKA-2010-Motorista-740-2.html"><span class="placa">QKA-2010</span><span class="nome"><span class="quem">Motorista 740</span><small>1 parada &middot; 2.5 km</small></span></a></li>
-    <li data-pagina="QKA-2010-Motorista-700" data-rota="20261230004"><a href="rotas/QKA-2010-Motorista-700.html"><span class="placa">QKA-2010</span><span class="nome"><span class="quem">Motorista 700</span><small>5 paradas &middot; 4.5 km</small></span></a></li>
-    <li data-pagina="QKA-2010-Motorista-740-3" data-rota="20261230005"><a href="rotas/QKA-2010-Motorista-740-3.html"><span class="placa">QKA-2010</span><span class="nome"><span class="quem">Motorista 740</span><small>1 parada &middot; 1.2 km</small></span></a></li>
-    <li data-pagina="RMA-4H84-Motorista-704" data-rota="20261230006"><a href="rotas/RMA-4H84-Motorista-704.html"><span class="placa">RMA-4H84</span><span class="nome"><span class="quem">Motorista 704</span><small>25 paradas &middot; 225.8 km</small></span></a></li>
-    <li data-pagina="TVA-4J64-Motorista-703" data-rota="20261230007"><a href="rotas/TVA-4J64-Motorista-703.html"><span class="placa">TVA-4J64</span><span class="nome"><span class="quem">Motorista 703</span><small>8 paradas &middot; 6.1 km</small></span></a></li>
-    <li data-pagina="RMB-6G39-Motorista-702" data-rota="20261230008"><a href="rotas/RMB-6G39-Motorista-702.html"><span class="placa">RMB-6G39</span><span class="nome"><span class="quem">Motorista 702</span><small>30 paradas &middot; 188.7 km</small></span></a></li>
+    <li data-pagina="QKA-2010-Motorista-740" data-rota="20261230002" data-exclusao="20261230002"><a href="rotas/QKA-2010-Motorista-740.html"><span class="placa">QKA-2010</span><span class="nome"><span class="quem">Motorista 740</span><small>1 parada &middot; 4.5 km</small></span></a></li>
+    <li data-pagina="QKA-2010-Motorista-740-2" data-rota="20261230003" data-exclusao="20261230003"><a href="rotas/QKA-2010-Motorista-740-2.html"><span class="placa">QKA-2010</span><span class="nome"><span class="quem">Motorista 740</span><small>1 parada &middot; 2.5 km</small></span></a></li>
+    <li data-pagina="QKA-2010-Motorista-700" data-rota="20261230004" data-exclusao="20261230004"><a href="rotas/QKA-2010-Motorista-700.html"><span class="placa">QKA-2010</span><span class="nome"><span class="quem">Motorista 700</span><small>5 paradas &middot; 4.5 km</small></span></a></li>
+    <li data-pagina="QKA-2010-Motorista-740-3" data-rota="20261230005" data-exclusao="20261230005"><a href="rotas/QKA-2010-Motorista-740-3.html"><span class="placa">QKA-2010</span><span class="nome"><span class="quem">Motorista 740</span><small>1 parada &middot; 1.2 km</small></span></a></li>
+    <li data-pagina="RMA-4H84-Motorista-704" data-rota="20261230006" data-exclusao="20261230006"><a href="rotas/RMA-4H84-Motorista-704.html"><span class="placa">RMA-4H84</span><span class="nome"><span class="quem">Motorista 704</span><small>25 paradas &middot; 225.8 km</small></span></a></li>
+    <li data-pagina="TVA-4J64-Motorista-703" data-rota="20261230007" data-exclusao="20261230007"><a href="rotas/TVA-4J64-Motorista-703.html"><span class="placa">TVA-4J64</span><span class="nome"><span class="quem">Motorista 703</span><small>8 paradas &middot; 6.1 km</small></span></a></li>
+    <li data-pagina="RMB-6G39-Motorista-702" data-rota="20261230008" data-exclusao="20261230008"><a href="rotas/RMB-6G39-Motorista-702.html"><span class="placa">RMB-6G39</span><span class="nome"><span class="quem">Motorista 702</span><small>31 paradas &middot; 188.7 km</small></span></a></li>
   </ul>
   <p class="rota-excluida" id="semRotas" style="display:none;">Nenhuma rota disponível nesta data.</p>
 </main>
@@ -336,7 +336,7 @@ try {
       const trocas = new Map();
       snapshot.forEach(doc => {
         const d = doc.data();
-        if (d.excluida) excluidas.add(d.pagina);
+        if (d.excluida) excluidas.add(d.rota_id);
         else trocas.set(d.rota_id, d);
       });
       let visiveis = 0;
@@ -350,7 +350,7 @@ try {
           placaEl.textContent = troca.veiculo || placaEl.dataset.original;
           quemEl.textContent = troca.motorista_numero ? 'Motorista ' + troca.motorista_numero : quemEl.dataset.original;
         }
-        const fora = excluidas.has(li.dataset.pagina);
+        const fora = excluidas.has('excluida_' + li.dataset.exclusao);
         li.style.display = fora ? 'none' : '';
         if (!fora) visiveis++;
       });

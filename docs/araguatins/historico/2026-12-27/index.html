@@ -224,7 +224,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../index.html"><img src="../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>Rotas de 27/12/2026</h1>
-    <div class="sub">Atualizado em 01/01/2027 06:33</div>
+    <div class="sub">Atualizado em 01/01/2027 07:21</div>
   </div>
 </header>
 <div class="filtro-data">
@@ -238,8 +238,8 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 
 <main>
   <ul class="lista-rotas">
-    <li data-pagina="TVA-4J64-Motorista-703" data-rota="20261227002"><a href="rotas/TVA-4J64-Motorista-703.html"><span class="placa">TVA-4J64</span><span class="nome"><span class="quem">Motorista 703</span><small>35 paradas &middot; 118.5 km</small></span></a></li>
-    <li data-pagina="RMA-4H84-Motorista-704" data-rota="20261227003"><a href="rotas/RMA-4H84-Motorista-704.html"><span class="placa">RMA-4H84</span><span class="nome"><span class="quem">Motorista 704</span><small>32 paradas &middot; 184.0 km</small></span></a></li>
+    <li data-pagina="TVA-4J64-Motorista-703" data-rota="20261227002" data-exclusao="20261227002"><a href="rotas/TVA-4J64-Motorista-703.html"><span class="placa">TVA-4J64</span><span class="nome"><span class="quem">Motorista 703</span><small>35 paradas &middot; 118.5 km</small></span></a></li>
+    <li data-pagina="RMA-4H84-Motorista-704" data-rota="20261227003" data-exclusao="20261227003"><a href="rotas/RMA-4H84-Motorista-704.html"><span class="placa">RMA-4H84</span><span class="nome"><span class="quem">Motorista 704</span><small>33 paradas &middot; 184.0 km</small></span></a></li>
   </ul>
   <p class="rota-excluida" id="semRotas" style="display:none;">Nenhuma rota disponível nesta data.</p>
 </main>
@@ -331,7 +331,7 @@ try {
       const trocas = new Map();
       snapshot.forEach(doc => {
         const d = doc.data();
-        if (d.excluida) excluidas.add(d.pagina);
+        if (d.excluida) excluidas.add(d.rota_id);
         else trocas.set(d.rota_id, d);
       });
       let visiveis = 0;
@@ -345,7 +345,7 @@ try {
           placaEl.textContent = troca.veiculo || placaEl.dataset.original;
           quemEl.textContent = troca.motorista_numero ? 'Motorista ' + troca.motorista_numero : quemEl.dataset.original;
         }
-        const fora = excluidas.has(li.dataset.pagina);
+        const fora = excluidas.has('excluida_' + li.dataset.exclusao);
         li.style.display = fora ? 'none' : '';
         if (!fora) visiveis++;
       });

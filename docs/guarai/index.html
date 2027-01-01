@@ -224,7 +224,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="index.html"><img src="../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>Rotas do dia</h1>
-    <div class="sub">Atualizado em 01/01/2027 06:32</div>
+    <div class="sub">Atualizado em 01/01/2027 07:21</div>
   </div>
 </header>
 <div class="filtro-data">
@@ -238,11 +238,11 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 
 <main>
   <ul class="lista-rotas">
-    <li data-pagina="MVX-7A14-Motorista-783" data-rota="20261230002"><a href="rotas/MVX-7A14-Motorista-783.html"><span class="placa">MVX-7A14</span><span class="nome"><span class="quem">Motorista 783</span><small>13 paradas &middot; 120.3 km</small></span></a></li>
-    <li data-pagina="MVX-7A14-Motorista-783-2" data-rota="20261230003"><a href="rotas/MVX-7A14-Motorista-783-2.html"><span class="placa">MVX-7A14</span><span class="nome"><span class="quem">Motorista 783</span><small>1 parada &middot; 3.3 km</small></span></a></li>
-    <li data-pagina="MVX-7A14-Motorista-783-3" data-rota="20261230004"><a href="rotas/MVX-7A14-Motorista-783-3.html"><span class="placa">MVX-7A14</span><span class="nome"><span class="quem">Motorista 783</span><small>25 paradas &middot; 20.6 km</small></span></a></li>
-    <li data-pagina="TVA-6H37-Motorista-786" data-rota="20261230005"><a href="rotas/TVA-6H37-Motorista-786.html"><span class="placa">TVA-6H37</span><span class="nome"><span class="quem">Motorista 786</span><small>15 paradas &middot; 422.4 km</small></span></a></li>
-    <li data-pagina="RAS-6161-Motorista-786" data-rota="20261230006"><a href="rotas/RAS-6161-Motorista-786.html"><span class="placa">RAS-6161</span><span class="nome"><span class="quem">Motorista 786</span><small>1 parada &middot; 1.5 km</small></span></a></li>
+    <li data-pagina="MVX-7A14-Motorista-783" data-rota="20261230002" data-exclusao="20261230002"><a href="rotas/MVX-7A14-Motorista-783.html"><span class="placa">MVX-7A14</span><span class="nome"><span class="quem">Motorista 783</span><small>14 paradas &middot; 120.3 km</small></span></a></li>
+    <li data-pagina="MVX-7A14-Motorista-783-2" data-rota="20261230003" data-exclusao="20261230003"><a href="rotas/MVX-7A14-Motorista-783-2.html"><span class="placa">MVX-7A14</span><span class="nome"><span class="quem">Motorista 783</span><small>1 parada &middot; 3.3 km</small></span></a></li>
+    <li data-pagina="MVX-7A14-Motorista-783-3" data-rota="20261230004" data-exclusao="20261230004"><a href="rotas/MVX-7A14-Motorista-783-3.html"><span class="placa">MVX-7A14</span><span class="nome"><span class="quem">Motorista 783</span><small>25 paradas &middot; 20.6 km</small></span></a></li>
+    <li data-pagina="TVA-6H37-Motorista-786" data-rota="20261230005" data-exclusao="20261230005"><a href="rotas/TVA-6H37-Motorista-786.html"><span class="placa">TVA-6H37</span><span class="nome"><span class="quem">Motorista 786</span><small>15 paradas &middot; 422.4 km</small></span></a></li>
+    <li data-pagina="RAS-6161-Motorista-786" data-rota="20261230006" data-exclusao="20261230006"><a href="rotas/RAS-6161-Motorista-786.html"><span class="placa">RAS-6161</span><span class="nome"><span class="quem">Motorista 786</span><small>1 parada &middot; 1.5 km</small></span></a></li>
   </ul>
   <p class="rota-excluida" id="semRotas" style="display:none;">Nenhuma rota disponível nesta data.</p>
 </main>
@@ -334,7 +334,7 @@ try {
       const trocas = new Map();
       snapshot.forEach(doc => {
         const d = doc.data();
-        if (d.excluida) excluidas.add(d.pagina);
+        if (d.excluida) excluidas.add(d.rota_id);
         else trocas.set(d.rota_id, d);
       });
       let visiveis = 0;
@@ -348,7 +348,7 @@ try {
           placaEl.textContent = troca.veiculo || placaEl.dataset.original;
           quemEl.textContent = troca.motorista_numero ? 'Motorista ' + troca.motorista_numero : quemEl.dataset.original;
         }
-        const fora = excluidas.has(li.dataset.pagina);
+        const fora = excluidas.has('excluida_' + li.dataset.exclusao);
         li.style.display = fora ? 'none' : '';
         if (!fora) visiveis++;
       });
