@@ -416,7 +416,7 @@ window.Acesso = (function () {
     fechar.addEventListener('click', () => { history.pushState(null, '', location.pathname + location.search); mostrarMarcadas(); });
     const tela = el('section', { className: 'marcadas ' + qual.status, tabIndex: -1 },
       el('h2', { textContent: qual.titulo }),
-      el('p', { textContent: 'Rotas de ' + dia.split('-').reverse().join('/') + ', nas três revendas. Toque no cliente para abrir a rota.' }));
+      el('p', { textContent: 'Rotas de ' + dia.split('-').reverse().join('/') + ', nas três revendas' }));
     tela.dataset.status = qual.status;
     tela.setAttribute('aria-label', qual.titulo);
     const paradas = [];
@@ -832,8 +832,7 @@ window.Acesso = (function () {
             el('span', { textContent: 'Rota ' + r.placa + (r.paradas ? ', ' + r.paradas : '') }));
           a.insertAdjacentHTML('beforeend', icone('abrir'));
           return a;
-        }),
-        el('p', { textContent: 'Toque na rota para abrir e finalizar.' }));
+        }));
       caixa.setAttribute('role', 'status');
       // Na rota, abaixo da proxima parada: nao empurra os botoes de marcar na hora do toque.
       const abas = naRota && document.querySelector('.abas');

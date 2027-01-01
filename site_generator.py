@@ -1224,7 +1224,7 @@ function mostrarDuasCargas(rotas, ajustes) {{
     Object.entries(c.vendedores).map(([v, pedidos]) => ' &middot; Pedido ' + escaparHtml(pedidos.join(', ')) + ' (Vend. ' + escaparHtml(v) + ')' +
       (pedidos.some(n => (c.notas[n] || []).length) ? ', NF ' + escaparHtml(pedidos.flatMap(n => c.notas[n] || []).join(', ')) : '')).join('') + '</li>';
   const html = !achados.length ? '' : '<div><h2>Apurar: ' + (achados.length === 1 ? '1 cliente' : achados.length + ' clientes') +
-    ' em mais de uma carga nesta data</h2><p>O mesmo cliente não deveria sair em romaneios diferentes no mesmo dia.</p>' +
+    ' em mais de uma carga nesta data</h2>' +
     achados.map(c => '<div class="dc-cliente"><b>' + escaparHtml(c.codigo) + ' - ' + escaparHtml(c.cliente) + '</b>: ' + c.cargas.length + ' cargas, ' +
       (new Set(c.cargas.map(x => x.placa)).size > 1 ? 'em caminhões diferentes' : 'no mesmo caminhão') +
       '<ul>' + c.cargas.map(carga).join('') + '</ul></div>').join('') + '</div>';
@@ -1861,11 +1861,6 @@ _ADMIN_TEMPLATE = """<!doctype html>
   <div class="admin-msg" id="exclusaoMsg" role="status"></div>
   <details class="gaveta" id="gavetaExclusao">
     <summary><span class="ao-abrir">Excluir ou recolocar rotas</span><span class="ao-fechar">Fechar</span><span class="gaveta-aviso" id="totalExcluidas"></span></summary>
-    <p class="secao-ajuda">
-      A rota excluída some da lista e do link do motorista na hora, e não volta
-      sozinha quando um arquivo novo do mesmo dia é lido. Para devolver, clique
-      em Recolocar: ela volta com os dados do último arquivo.
-    </p>
     <div id="listaExclusao"></div>
     <details class="gaveta">
       <summary><span class="ao-abrir">Todas de uma vez</span><span class="ao-fechar">Fechar</span></summary>
