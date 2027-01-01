@@ -208,7 +208,7 @@
     if (atualizado) document.querySelector('footer').prepend(criar('div', '', atualizado));
   }
 
-  /* global DIA_BANCO, chavesDe */
+  /* global DIA_BANCO, chavesDe, ICONE_WHATS, TEXTOS_AVISO */
   function montarTela() {
     const ol = document.getElementById('listaParadas'), raiz = document.documentElement;
     const NOMES = { entregue: 'Entregue', devolucao: 'Devolução', fechado: 'Voltar / Fechado' };
@@ -220,6 +220,39 @@
     const feita = p => ['entregue', 'devolucao'].includes(lerStatus(p.codigo));
     const seguinte = () => paradasEfetivas.find(p => !lerStatus(p.codigo)) ||
       paradasEfetivas.find(p => lerStatus(p.codigo) === 'fechado') || null;
+
+    // Cliente, vendedor e supervisor ficam na mesma linha, antes e depois de
+    // marcar (pedido da empresa em 01/01/2027). Este e' o aviso de antes.
+    if (typeof TEXTOS_AVISO !== 'undefined') TEXTOS_AVISO[''] = ['entrega em aberto', 'AINDA NÃO ENTREGUE'];
+
+    // WhatsApp do cliente com a mensagem da entrega pronta, conforme a marcacao;
+    // quem envia e' a pessoa. Telefone fixo fica so' com o botao de ligar.
+    const TEXTO_CLIENTE = {
+      '': quando => 'A entrega do seu pedido está na nossa rota ' + quando + '. Por favor, deixe alguém no local para receber.',
+      entregue: quando => 'A entrega do seu pedido ' + quando + ' foi feita. Obrigado pela preferência!',
+      devolucao: quando => 'A entrega do seu pedido ' + quando + ' não foi concluída. Em caso de dúvida, fale com o seu vendedor.',
+      fechado: quando => 'Não conseguimos concluir a entrega do seu pedido ' + quando + '. Por favor, avise por aqui o melhor horário para voltarmos.'
+    };
+    function whatsDoCliente(fone, p, pedidos) {
+      const numero = fone.getAttribute('href').replace(/\D/g, '');
+      if (!/^55\d\d9\d{8}$/.test(numero)) return null;
+      const a = criar('a', 'btn-whats');
+      a.innerHTML = ICONE_WHATS + '<span></span>';
+      a.href = 'https://wa.me/' + numero;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.setAttribute('aria-label', 'WhatsApp de ' + p.cliente + ', ' + numero.slice(2, 4) + ' ' + numero.slice(4, 9) + '-' + numero.slice(9));
+      a.addEventListener('click', () => {
+        const agora = new Date(), h = agora.getHours();
+        const hoje = [agora.getFullYear(), agora.getMonth() + 1, agora.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+        const quando = diaAberto === hoje ? 'de hoje' : 'do dia ' + diaAberto.split('-').reverse().join('/');
+        a.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(
+          (h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite') + '! Aqui é da *Distribuidora OG*, revendedor autorizado Heineken.\n\n' +
+          TEXTO_CLIENTE[lerStatus(p.codigo) || ''](quando) + '\n\n' +
+          'Cliente: ' + bonito(p.cliente) + '\n' + pedidos.split(' · ').join('\n'));
+      });
+      return a;
+    }
 
     // ---- uma parada ----
     function arrumar(li, p) {
@@ -259,7 +292,12 @@
       li.querySelectorAll('.status-btn').forEach(b => { b.innerHTML = icone(b.dataset.status) + '<span>' + NOMES[b.dataset.status] + '</span>'; });
 
       const avisar = q('.avisar-vendedor');
-      if (avisar && avisar.children.length) avisar.prepend(criar('p', '', 'Avisar pelo WhatsApp'));
+      if (avisar) {
+        const clientes = fones.map(a => whatsDoCliente(a, p, notas || 'Pedido ' + pedido)).filter(Boolean);
+        clientes.forEach((a, i) => { a.lastChild.textContent = 'Cliente' + (clientes.length > 1 ? ' ' + (i + 1) : ''); });
+        avisar.prepend(...clientes);
+        if (avisar.children.length) avisar.prepend(criar('p', '', 'Avisar pelo WhatsApp'));
+      }
 
       linha.addEventListener('click', () => { if (li !== fichaAtual()) abrir(li, !li.classList.contains('aberta')); });
       q('.status-botoes').addEventListener('click', () => {

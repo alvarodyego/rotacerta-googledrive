@@ -146,7 +146,7 @@ html ol.paradas .parada:not(.aberta) .info { display: flex; flex-wrap: wrap; gap
 html ol.paradas .parada:not(.aberta) .info > *, html ol.paradas .parada:not(.aberta) .btn-maps, html ol.paradas .parada:not(.aberta) .avisar-vendedor p { display: none; }
 html ol.paradas .parada:not(.aberta) .info > .codigo { display: block; flex: 1 0 100%; box-sizing: border-box; margin: -6px 0 0; padding-left: 50px; }
 html ol.paradas .parada:not(.aberta) .info > .acoes { display: contents; }
-html ol.paradas .parada:not(.aberta):is(.status-entregue, .status-devolucao, .status-fechado) .info > .avisar-vendedor:not(:empty) { display: contents; }
+html ol.paradas .parada:not(.aberta) .info > .avisar-vendedor:not(:empty) { display: flex; flex: 1 0 100%; margin: 0; }
 html .parada .topo, html .parada .info > .cliente, html .parada .meta.dispensavel { display: none; }
 html .parada .endereco { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
 html .parada .codigo, html .parada .meta { margin-top: 4px; font-size: 13px; }
@@ -179,12 +179,14 @@ html .btn-foto:disabled { opacity: .6; }
 html .foto-aviso { margin: 6px 0 0; font-size: 13px; color: var(--texto-2); }
 html .foto-aviso:empty { display: none; }
 html .foto-aviso.erro { color: var(--devolucao); font-weight: 600; }
+/* WhatsApp do cliente, do vendedor e do supervisor, lado a lado na mesma linha. */
+html .parada .avisar-vendedor { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 html .avisar-vendedor:empty { display: none !important; }
 html .avisar-vendedor p { flex: 1 0 100%; margin: 6px 0 -2px; font-size: 13px; color: var(--texto-2); }
-html .btn-whats { flex: 1 1 auto; color: #0b6b4a; font-size: 14px; white-space: normal; text-align: center; line-height: 1.2; }
+html .btn-whats { flex: 1 1 0; flex-direction: column; gap: 3px; min-width: 68px; min-height: 54px; padding: 5px 2px; box-sizing: border-box; color: #0b6b4a; font-size: 13px; letter-spacing: -.01em; white-space: normal; text-align: center; line-height: 1.15; }
 html .btn-whats svg { width: 18px; height: 18px; }
-html ol.paradas .parada:not(.aberta) :is(.btn-telefone, .btn-whats) { flex: 1 1 auto; gap: 4px; min-height: 46px; padding: 0 4px; font-size: 12.5px; letter-spacing: -.01em; }
-html ol.paradas .parada:not(.aberta) :is(.btn-telefone .ico, .btn-whats svg) { width: 16px; height: 16px; }
+html ol.paradas .parada:not(.aberta) .btn-telefone { flex: 1 1 auto; gap: 4px; min-height: 46px; padding: 0 4px; font-size: 12.5px; letter-spacing: -.01em; }
+html ol.paradas .parada:not(.aberta) .btn-telefone .ico { width: 16px; height: 16px; }
 
 html .resumo { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 14px 0; padding: 14px 0; border: 1px solid var(--borda); border-radius: 14px; }
 html .resumo > div { display: flex; flex-direction: column-reverse; align-items: center; gap: 0; padding: 0; text-align: center; }
