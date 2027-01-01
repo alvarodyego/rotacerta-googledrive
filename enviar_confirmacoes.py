@@ -40,12 +40,13 @@ DIAS_CONFERENCIA = 7  # relidos uma vez por dia
 DIAS_TROCA = 7  # trocas de motorista e placa relidas a cada execucao; as mais antigas ficam no CONTROLE
 DIAS_ROTA_ABERTA = 5  # a rota pode levar 2 ou 3 dias, mais o fim de semana; depois disso deixa de contar como aberta
 DIAS_ACERTO = 15  # do mes seguinte em que o acerto do mes anterior ainda pode chegar
-FORMATO = 4  # mudar quando mudarem as colunas, para regravar tudo
+FORMATO = 5  # mudar quando mudarem as colunas, para regravar tudo
 CONTROLE = "controle-do-robo.json"
 SITUACOES = {"entregue": "Entregue", "devolucao": "Devolução", "fechado": "Voltar depois / Fechado"}
 SEM_MARCACAO = "Sem marcação"
 COLUNAS = ("DataRota", "Revenda", "Romaneio", "Placa", "Motorista", "Vendedor", "CodigoCliente",
-           "Cliente", "Pedido", "NotaFiscal", "Situacao", "MarcadoEm", "DataAcerto", "Acerto", "EmRota", "SituacaoRota")
+           "Cliente", "Pedido", "NotaFiscal", "Situacao", "MarcadoEm", "DataAcerto", "Acerto", "EmRota", "SituacaoRota",
+           "Latitude", "Longitude")
 EM_ANDAMENTO = "Em andamento"
 FIRESTORE = (f"https://firestore.googleapis.com/v1/projects/{FIREBASE_CONFIG['projectId']}"
              "/databases/(default)/documents:runQuery")
@@ -133,7 +134,9 @@ def linhas_do_dia(dia: date, cargas: dict[str, Carga], marcacoes: dict[str, list
     """Situacao e MarcadoEm sao do motorista; DataAcerto e Acerto, do financeiro.
     EmRota diz se o pedido foi para o app do motorista (ver separar_ignoradas).
     SituacaoRota e' da rota inteira (ver situacao_da_rota); vazia fora de rota.
-    Motorista e Placa ja' saem com a troca feita no painel do supervisor."""
+    Motorista e Placa ja' saem com a troca feita no painel do supervisor.
+    Latitude e Longitude sao do cadastro do cliente, para o mapa da aba
+    Caminhoes; vazias quando o cadastro nao tem."""
     hoje = hoje or datetime.now(BRASILIA).date()
     em_rota = {(r, e.codigo_cliente) for r, c in separar_ignoradas(cargas)[0].items()
                for e in c.entregas + c.sem_coordenada}
@@ -142,13 +145,14 @@ def linhas_do_dia(dia: date, cargas: dict[str, Carga], marcacoes: dict[str, list
         inicio = len(linhas)
         for e in c.entregas + c.sem_coordenada:
             situacao, quando = marcacoes.get(e.codigo_cliente, (SEM_MARCACAO, ""))
+            lugar = ("", "") if e in c.sem_coordenada else (e.latitude, e.longitude)
             for pedido in c.pedidos[e.codigo_cliente]:
                 linhas.append(dict(zip(COLUNAS, (
                     dia.isoformat(), REVENDA, c.romaneio, c.placa, c.motorista,
                     c.vendedores[pedido].lstrip("0"), e.codigo_cliente, e.cliente, pedido,
                     ", ".join(c.notas.get(pedido, [])), situacao, quando,
                     *(acertos or {}).get(pedido, ("", "")),
-                    "Sim" if (c.romaneio, e.codigo_cliente) in em_rota else "Não", ""))))
+                    "Sim" if (c.romaneio, e.codigo_cliente) in em_rota else "Não", "", *lugar))))
         da_rota = [l for l in linhas[inicio:] if l["EmRota"] == "Sim"]
         if da_rota:
             situacao = situacao_da_rota(dia, da_rota, c.romaneio in (finalizadas or []), hoje)
