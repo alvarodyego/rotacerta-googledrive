@@ -65,7 +65,7 @@ class TestRevendas(unittest.TestCase):
         def falha(token, revenda, *resto):
             if revenda is not ARAGUAINA:
                 raise KeyError("x")
-            resto[1]["feito"] = True
+            resto[2]["feito"] = True
         estado = os.path.join(self.docs, "estado.json")
         with mock.patch.object(pp, "atualizar_revenda", falha), mock.patch.object(pp, "obter_token", return_value=""), \
                 mock.patch.object(pp, "ler_lista", return_value=[]), mock.patch.object(pp, "ARQUIVO_ESTADO", estado), \

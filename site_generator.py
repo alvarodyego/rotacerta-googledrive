@@ -1,5 +1,5 @@
 """
-Gera o site estatico publicado no GitHub Pages: uma pagina HTML por rota
+Monta as paginas do Rota Certa: uma pagina HTML por rota
 (link individual para cada motorista, com mapa Leaflet + lista de paradas)
 e uma pagina inicial (docs/index.html) listando as rotas do dia.
 
@@ -9,10 +9,10 @@ grava uma copia arquivada em docs/historico/<AAAA-MM-DD>/, para permitir o
 filtro por data na pagina inicial. O historico nunca é apagado
 automaticamente; ele so cresce um dia por vez.
 
-O codigo e a senha (docs/acesso.js) seguram a tela, nao os arquivos: o site e o
-repositorio sao publicos, com senha ligada ou nao. Por isso os arquivos
-NAO devem conter nada alem do que e necessario para a entrega (sem dados financeiros da
-empresa, por exemplo, alem do que ja constava no relatorio original).
+As paginas vao para o servico das rotas (enviar_rotas.py), que so' as abre depois
+do login, e nunca para docs/, que e' publico; "docs/" aqui e' a pasta que quem
+chama informar. Mesmo assim, elas so' levam o necessario para a entrega (sem
+dados financeiros da empresa, por exemplo).
 """
 from __future__ import annotations
 

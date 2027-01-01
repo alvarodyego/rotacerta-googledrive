@@ -35,6 +35,8 @@ window.Acesso = (function () {
   const aqui = location.pathname.slice(RAIZ.pathname.length);
   const PASTA = (REVENDAS.find(([p]) => p && aqui.startsWith(p)) || [''])[0];
   const RECONFERIR_MS = 5 * 60000;
+  // A casca do site, antes de a pagina chegar (porta.js).
+  const naPorta = document.documentElement.hasAttribute('data-porta');
 
   const ler = chave => { try { return JSON.parse(localStorage.getItem(chave)); } catch (e) { return null; } };
   const gravar = (chave, valor) => {
@@ -66,6 +68,9 @@ window.Acesso = (function () {
     throw erro;
   }
 
+  // Ninguem mais entrou neste aparelho: as rotas guardadas nele tambem saem (porta.js).
+  const esquecer = async () => { gravar('acesso_login', null); if (window.Porta) await window.Porta.limpar(); };
+
   async function conferir() {
     const eu = login();
     if (eu) {
@@ -75,7 +80,7 @@ window.Acesso = (function () {
         return;
       } catch (err) {
         if (err.status !== 401) throw err;
-        gravar('acesso_login', null);  // senha trocada, bloqueado ou vencido
+        await esquecer();  // senha trocada, bloqueado ou vencido
       }
     }
     await pedir({ acao: 'config' });
@@ -83,7 +88,7 @@ window.Acesso = (function () {
 
   async function encerrar() {
     try { await pedir({ acao: 'sair' }); } catch (err) { /* sem internet: sai so' neste aparelho */ }
-    gravar('acesso_login', null);
+    await esquecer();
     sessionStorage.removeItem('painel_desbloqueado');
     sessionStorage.removeItem('analista_desbloqueado');
   }
@@ -800,7 +805,7 @@ window.Acesso = (function () {
   let cobrancas = 0;
   async function avisarPendentes() {
     const naRota = /(^|\/)rotas\//.test(aqui), vez = ++cobrancas;
-    if (!naListaDeRotas && !naRota) return;
+    if (naPorta || !naListaDeRotas && !naRota) return;
     const tirar = () => { const antes = document.querySelector('.falta-finalizar'); if (antes) antes.remove(); };
     if (!quemDirige()) return tirar();
     try {
@@ -994,7 +999,8 @@ window.Acesso = (function () {
   addEventListener('pageshow', e => { if (e.persisted) mostrarRevendas(); });
 
   // ---- quem entrou como motorista ve so' a propria rota ----
-  // Isto organiza a tela; as paginas das rotas continuam publicas no site.
+  // O servico (supabase/rotas) ja' entrega so' as dele; isto acompanha a troca
+  // feita no painel com a tela aberta e vale para a copia guardada no celular.
   // O numero sai do texto da tela, que ja' acompanha a troca feita no painel.
   // Codigo que abre todas as rotas de uma placa, seja qual for o motorista
   // delas (pedido da empresa, 01/01/2027).
@@ -1044,15 +1050,18 @@ window.Acesso = (function () {
     if (doMotorista(titulo.textContent)) {
       if (telaDeOutro) { telaDeOutro = false; fechar(); }
     } else if (!telaDeOutro) {
-      const eu = login();
-      mostrar({ titulo: 'Esta rota não é sua', campos: [], botao: 'Ver a minha rota',
-        texto: 'Você entrou ' + comoEntrou(eu.usuario.codigo) + '. ' + (ehPlaca(eu.usuario.codigo)
-          ? 'Se trocou de caminhão, entre com a placa dele.'
-          : 'Se trocou de caminhão, peça ao controlador para mudar a rota para o seu código.'),
-        enviar: async () => { location.href = RAIZ + PASTA + 'index.html'; },
-        outro: { texto: 'Entrar com outro código', acao: sair } });
+      rotaDeOutro();
       telaDeOutro = true;
     }
+  }
+  function rotaDeOutro() {
+    const eu = login();
+    mostrar({ titulo: 'Esta rota não é sua', campos: [], botao: 'Ver a minha rota',
+      texto: 'Você entrou ' + comoEntrou(eu.usuario.codigo) + '. ' + (ehPlaca(eu.usuario.codigo)
+        ? 'Se trocou de caminhão, entre com a placa dele.'
+        : 'Se trocou de caminhão, peça ao controlador para mudar a rota para o seu código.'),
+      enviar: async () => { location.href = RAIZ + PASTA + 'index.html'; },
+      outro: { texto: 'Entrar com outro código', acao: sair } });
   }
 
   function prender() {
@@ -1072,7 +1081,8 @@ window.Acesso = (function () {
     const aplicar = () => {
       if (trocando) return;
       if (exigida() && !abre('motorista')) {
-        const pronto = () => { fechar(); aplicar(); };
+        // A tela aberta era de outra pessoa: busca de novo, ja' com esta entrada.
+        const pronto = () => location.reload();
         if (telaDeOutro) { telaDeOutro = false; fechar(); }
         if (!tela && login()) pedirOutro('motorista', pronto);
         else if (!tela) pedirLogin('motorista', pronto);
@@ -1129,6 +1139,7 @@ window.Acesso = (function () {
   function gestao(qual) {
     return new Promise(ok => {
       const pronto = async () => {
+        if (naPorta) { fechar(); return ok(); }
         if (!await liberarBanco(qual)) {
           if (abre(qual)) gravar('acesso_login', null); else sessionStorage.removeItem(ANTIGA[qual][1]);
           return tentar();
@@ -1153,6 +1164,29 @@ window.Acesso = (function () {
           botao: 'Tentar de novo', enviar: tentar });
       });
     });
+  }
+
+  // ---- na porta do site, antes de a pagina chegar (porta.js) ----
+  // Cada uma termina quando da' para pedir a pagina de novo.
+  const avisar = tela => new Promise(ok => mostrar(Object.assign({ campos: [], enviar: async () => { fechar(); ok(); } }, tela)));
+  const pedirNaPorta = (como, qual, texto) => new Promise(ok => como(qual, () => { fechar(); ok(); }, texto));
+  async function entrada(qual) {
+    if (qual !== 'motorista') return gestao(qual);
+    while (!login() && !ler('acesso_config')) {
+      try { await conferir(); } catch (err) {
+        await avisar({ titulo: TITULO[qual], texto: 'Sem conexão com o serviço de senhas. Confira a internet.', botao: 'Tentar de novo' });
+      }
+    }
+    if (exigida() && !abre(qual)) await outroAcesso(qual);
+  }
+  const outroAcesso = qual => pedirNaPorta(login() ? pedirOutro : pedirLogin, qual);
+  // O servico nao aceitou mais a entrada que estava no aparelho.
+  async function venceu(qual) {
+    const tinha = !!login();
+    await esquecer();
+    Object.values(ANTIGA).forEach(([, marca]) => sessionStorage.removeItem(marca));
+    await conferir().catch(err => console.warn('Acesso nao conferido:', err.message));
+    if (tinha || qual === 'motorista') await pedirNaPorta(pedirLogin, qual, tinha ? 'Sua entrada venceu ou a senha mudou. Entre de novo.' : '');
   }
 
   // Ultima localizacao de cada motorista no dia, para o mapa dos paineis.
@@ -1193,6 +1227,7 @@ window.Acesso = (function () {
   }
 
   return { icone, bonito, pedidosENotas, acompanharPosicoes, pedir, sair, mostrar, fechar, mostrarQuem, recusa,
+    entrada, outroAcesso, venceu, avisar, rotaDeOutro,
     guardar: r => gravar('acesso_login', { sessao: r.sessao, usuario: r.usuario }),
     entrarDeNovo: (qual, texto) => new Promise(ok => pedirLogin(qual, () => { fechar(); mostrarQuem(); ok(); }, texto)),
     exigir: qual => qual === 'motorista' ? motorista() : gestao(qual) };
