@@ -210,6 +210,12 @@ disparado na mão em **Actions** → **Publicar rotas** → **Run workflow**.
   Só roda com o Secret `INFLEET_TOKEN` (chave pedida ao suporte da Infleet); para
   desligar, apague o Secret. **Nunca** publique posição no site ou no Firestore,
   que são abertos.
+- `registrar_paradas.py` — uma vez por hora, grava em `3674/GERAL/LOCALIZACAO/PARADAS/`
+  quanto tempo cada caminhão em rota ficou parado e onde (`PARADAS <mmaaaa>.csv`) e a
+  planilha para analisar os motoristas (`RELATORIO MOTORISTAS <mmaaaa>.xlsx`, montada em
+  `relatorio_motoristas.py`). Usa o histórico do rastreador; se ele falhar, as posições de
+  10 em 10 minutos. Os limites (150 m, 3 min no cliente, 10 min fora) ficam no começo do
+  arquivo. A pasta é só da gestão: **nunca** publique esses dados no site, no Firestore ou no log.
 - `testar_sharepoint.py` — teste manual de leitura; não publica nada.
 - Testes: `python -m unittest`.
 
