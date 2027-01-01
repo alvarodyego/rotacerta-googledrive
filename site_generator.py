@@ -1194,13 +1194,18 @@ _JS_PLACA = """function placaPadrao(texto) {{
 # Nao deveria acontecer, e a empresa quer apurar (01/01/2027). So' romaneios
 # diferentes contam: dois pedidos na mesma carga sao uma entrega so'. Usa as
 # rotas como estao agora, com as trocas e exclusoes feitas no painel. Nao vai
-# para o supervisor de vendas nem para o motorista.
+# para o supervisor de vendas nem para o motorista. As duas
+# placas de PLACAS_SEM_AVISO nao contam; a OLL-3030 conta (decisao da empresa,
+# 01/01/2027).
+PLACAS_SEM_AVISO = ("QKA-2010", "RAS-6161")
 _HTML_DUAS_CARGAS = '<section class="duas-cargas" id="duasCargas" aria-label="Clientes em mais de uma carga" aria-live="polite"></section>'
 _JS_DUAS_CARGAS = """
+const PLACAS_SEM_AVISO = """ + json.dumps(PLACAS_SEM_AVISO) + """;
 function clientesEmDuasCargas(rotas, ajustes) {{
   const clientes = new Map();
   rotas.filter(r => !foiExcluida(r)).forEach(rota => {{
     const ajuste = ajustes[rota.id] || {{}};
+    if (PLACAS_SEM_AVISO.includes(ajuste.veiculo || rota.veiculo)) return;
     rota.paradas.filter(p => !(ajuste.removidos || []).includes(p.codigo)).forEach(p => {{
       if (!clientes.has(p.codigo)) clientes.set(p.codigo, {{ codigo: p.codigo, cliente: p.cliente, cargas: [] }});
       clientes.get(p.codigo).cargas.push({{ romaneio: rota.id, placa: ajuste.veiculo || rota.veiculo,
