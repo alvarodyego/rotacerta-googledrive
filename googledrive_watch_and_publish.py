@@ -24,6 +24,9 @@ from datetime import date, datetime
 from google_drive_client import DriveError, baixar_arquivo, listar_arquivos_pasta, servico_drive
 from parsing import Entrega, parse_conteudo
 from route_optimizer import otimizar_todas
+from enviar_rotas import enviar
+from publicar_pedidos import PASTA, levar_dias
+from revendas import ARAGUAINA
 from site_generator import gerar_site
 
 PADRAO_NOME = re.compile(r"rastro_rotas.*\.txt$", re.IGNORECASE)
@@ -154,11 +157,16 @@ def processar_dia(
     if sem_distancia_real:
         log(f"  AVISO: {len(sem_distancia_real)} rota(s) caiu(ram) para linha reta (OSRM indisponivel).")
 
-    docs_dir = os.path.join(repo_dir, "docs")
-    arquivos_gerados = gerar_site(resultados, docs_dir, origem_lat, origem_lon, data_referencia=data_ref)
+    # Como no publicar_pedidos.py: as paginas vao para o servico, nunca para docs/.
+    docs, paginas = os.path.join(repo_dir, "docs"), os.path.join(repo_dir, PASTA)
+    levar_dias(docs, paginas, ARAGUAINA)
+    arquivos_gerados = gerar_site(resultados, paginas, origem_lat, origem_lon, data_referencia=data_ref)
     if "index.html" not in arquivos_gerados:
         log(f"  Data {data_ref.strftime('%d/%m/%Y')} e' mais antiga que a mais recente ja processada; "
             f"so' o historico foi atualizado.")
+
+    enviar(paginas, ARAGUAINA)
+    levar_dias(paginas, docs, ARAGUAINA)
 
     # Salva o estado ANTES de publicar, pra esse mesmo commit ja' incluir a
     # marca desses arquivos como processados (ver nota em _publicar_no_git).

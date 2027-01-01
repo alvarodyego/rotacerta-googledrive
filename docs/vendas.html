@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-br" data-porta>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>Rota Certa</title>
+<style>body{margin:0;background:#f3f5f4;color:#55625b;font:16px/1.4 system-ui,sans-serif}#abrindo{padding:38vh 24px 0;text-align:center}#abrindo a{color:#0a6b41;font-weight:600}</style>
+<script>
+// A casca do site, igual em todos os enderecos (teste em test_porta.py): a
+// pagina de verdade vem depois do login, pelo porta.js.
+(function () {
+  var inicio = location.pathname.indexOf('/rotacerta-googledrive/') === 0 ? '/rotacerta-googledrive/' : '/';
+  var pasta = (location.pathname.slice(inicio.length).match(/^(guarai|araguatins)\//) || [''])[0];
+  function por(tag, dados) { document.head.appendChild(Object.assign(document.createElement(tag), dados)); }
+  if (!/(painel|vendas|analista|admin)\.html$/.test(location.pathname)) por('link', { rel: 'manifest', href: inicio + pasta + 'manifest.webmanifest' });
+  por('link', { rel: 'icon', href: inicio + 'assets/icone-192.png' });
+  por('link', { rel: 'apple-touch-icon', href: inicio + 'assets/icone-180.png' });
+  addEventListener('DOMContentLoaded', function () { por('script', { src: inicio + 'porta.js' }); });
+})();
+</script>
+</head>
+<body><p id="abrindo" role="status">Abrindo…</p></body>
+</html>

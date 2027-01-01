@@ -1,5 +1,8 @@
 __pycache__/
 *.pyc
 
+# paginas das rotas montadas pelo robo: dados de clientes, nunca no repositorio
+paginas/
+
 sharepoint/node_modules/
 sharepoint/gerado/
