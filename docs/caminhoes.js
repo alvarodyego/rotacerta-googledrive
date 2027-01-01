@@ -66,7 +66,7 @@
       '<div style="padding:12px 2px 2px"><label for="mesRelatorio" style="display:block;margin-bottom:4px;font-weight:600">Mês do relatório</label>' +
       '<select id="mesRelatorio" autocomplete="off" style="box-sizing:border-box;width:100%;min-height:46px;padding:8px 10px;border:1px solid #c3ccc7;border-radius:8px;background:#fff;color:#1d2722;font:inherit;font-size:1rem"></select>' +
       '<a id="baixarRelatorio" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:48px;margin:10px 0;border-radius:10px;background:#0a6b41;color:#fff;font-weight:600;text-decoration:none">Baixar planilha (Excel)</a>' +
-      '<p style="margin:0;color:#55625b;font-size:.85rem">Entre com a sua conta da empresa, se pedir. O período se escolhe na própria planilha, nas datas em amarelo.</p></div>';
+      '</div>';
     const mes = gaveta.querySelector('select'), baixar = gaveta.querySelector('a');
     const apontar = () => { baixar.href = SITE + '/_layouts/15/download.aspx?SourceUrl=' + encodeURIComponent(ARQUIVO + mes.value + '.xlsx'); };
     const hoje = new Date();
@@ -245,8 +245,7 @@
     if (camada) camada.clearLayers();
     const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     const itens = [criar('p', falhou ? 'A posição ao vivo parou de responder. Mostrando a última recebida.'
-      : 'Posição de agora, pelo rastreador (' + hora + '). Atualiza sozinha a cada 20 segundos.')];
-    if (DATA_ISO >= iso(new Date())) itens.push(criar('p', 'Esta carga sai no próximo dia de entrega. Para acompanhar quem está na rua agora, escolha a data anterior na lista de rotas.'));
+      : 'Posição das ' + hora)];
     const emRota = caminhoes();
     const criarLinha = (c, k, fora) => {
       const v = posicoes.get(k);
@@ -287,12 +286,6 @@
     emRota.forEach((c, k) => { if (doTipo(k)) itens.push(criarLinha(c, k)); });
     // Com um motorista escolhido no filtro, fica so' o caminhao dele.
     const fora = frota && !motoristaEscolhido() ? [...new Set([...posicoes.keys(), ...semPosicao])].filter(k => !emRota.has(k) && doTipo(k)).sort() : [];
-    // Com motorista escolhido a frota ja' nao aparece: so' conta o caminhao dele.
-    const escondidos = [...new Set([...emRota.keys(), ...(motoristaEscolhido() ? [] : tipos.keys())])].filter(k => !doTipo(k));
-    if (escondidos.length) {
-      const comRota = escondidos.filter(k => emRota.has(k)).length;
-      itens.splice(1, 0, criar('p', 'O filtro de tipo esconde ' + escondidos.length + (escondidos.length === 1 ? ' veículo' : ' veículos') + (comRota ? ', ' + comRota + ' em rota' : '') + '.'));
-    }
     if (fora.length) {
       const grupo = criar('details'), todos = criar('button', barraTipo.hidden || !tipoSel.value ? 'Ver toda a frota no mapa' : 'Ver estes veículos no mapa', 'frota-mapa');
       const antes = corpo.querySelector('details');
