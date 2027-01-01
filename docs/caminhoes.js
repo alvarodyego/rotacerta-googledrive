@@ -1,5 +1,5 @@
-// Caminhoes ao vivo (rastreador Infleet) para a gestao, no painel do controlador
-// e na rota aberta. O supervisor de vendas nao ve (decisao da empresa, 30/12/2026).
+// Caminhoes ao vivo (rastreador Infleet) para a gestao, no painel do controlador,
+// no Painel ADM Geral e na rota aberta. O supervisor de vendas nao ve (decisao da empresa, 30/12/2026).
 // So' funciona no aparelho liberado: a chave chega pelo botao da aba Caminhoes do
 // SharePoint, que so' a gestao abre, e fica guardada aqui.
 // Este site e' aberto: a chave e as posicoes NUNCA podem ir para o repositorio
@@ -31,8 +31,24 @@
 
   const noPainel = !!document.getElementById('detalhesMapaGeral');
   if (!chave && !noPainel) return;
-  // O controlador ve a frota inteira, mesmo o veiculo que nao esta' em rota.
-  const frota = noPainel && /\/painel(\.html)?$/.test(location.pathname);
+  // O controlador e o adm veem a frota inteira, mesmo o veiculo que nao esta' em rota.
+  const noAdm = noPainel && /\/admin(\.html)?$/.test(location.pathname);
+  const frota = noPainel && (noAdm || /\/painel(\.html)?$/.test(location.pathname));
+
+  // Botao "Ver todos os caminhoes" (pedido da empresa, 01/01/2027). No adm nada
+  // aparece nem e' consultado antes do toque.
+  const barra = document.createElement('div'), verTodos = document.createElement('button');
+  const ROTULO = 'Ver todos os caminhões';
+  const VER = '?ver=caminhoes';
+  if (frota) {
+    barra.style.cssText = 'padding:12px 14px;background:#fff;border-bottom:1px solid #d9e0dc';
+    verTodos.type = 'button';
+    verTodos.id = 'verCaminhoes';
+    verTodos.textContent = '\u{1F69A} ' + ROTULO;
+    verTodos.style.cssText = 'display:block;width:100%;max-width:420px;min-height:48px;margin:0 auto;padding:10px 16px;border:1px solid #0a6b41;border-radius:10px;background:#0a6b41;color:#fff;font-family:inherit;font-size:.95rem;font-weight:600;cursor:pointer';
+    barra.append(verTodos);
+    document.getElementById('detalhesMapaGeral').after(barra);
+  }
 
   // A posicao e' a de agora: nao faz sentido em cima de uma rota antiga.
   // Vale a do ultimo dia que teve rota, porque a carga de um dia e' entregue no
@@ -45,7 +61,11 @@
     const ultima = await fetch(raiz + '/historico/manifest.json', { cache: 'no-cache' }).then(r => r.json())
       .then(dias => dias.map(d => d.data).filter(d => d < iso(new Date())).sort().pop())
       .catch(() => '');
-    if (DATA_ISO !== ultima) return;
+    if (DATA_ISO !== ultima) {
+      // Dia antigo: a posicao de agora abre na tela de hoje.
+      verTodos.addEventListener('click', () => { location.href = raiz + (noAdm ? '/admin.html' : '/painel.html') + VER; });
+      return;
+    }
   }
 
   const estilo = document.createElement('style');
@@ -62,7 +82,9 @@
   caixa.className = 'ao-vivo';
   caixa.setAttribute('aria-label', 'Caminhões ao vivo');
   const ancora = document.getElementById(noPainel ? 'detalhesMapaGeral' : 'mapa');
-  ancora.after(caixa);
+  (frota ? barra : ancora).after(caixa);
+  let aberto = !noAdm;  // no adm, so' depois do toque no botao
+  caixa.hidden = !aberto;
   // Tipo do veiculo: vem da ponte. Abre sempre em pesados (pedido da empresa,
   // 31/12/2026). Fica fora do que e' refeito a cada 20 segundos.
   const corpo = document.createElement('div'), barraTipo = document.createElement('label'), tipoSel = document.createElement('select');
@@ -146,12 +168,26 @@
   let tipos = new Map();    // placa -> 'pesado', 'leve' ou '' (sem cadastro)
   let posicoes = null, falhou = false, camada = null, mapaDaCamada = null;
   let listaAberta = false;
+  let enquadrarTodos = false;  // pediram a frota e a posicao ainda nao chegou
   const mapaAtual = () => noPainel ? mapaGeralInstancia : (window.mapaDaRota || {}).mapa;
 
   // Placa sem cadastro conta como pesada: nada some sem alguem ter dito que e' leve.
   const doTipo = k => barraTipo.hidden || !tipoSel.value || (tipos.get(k) === 'leve') === (tipoSel.value === 'leve');
 
+  // Leva o mapa ate' todos os veiculos do tipo escolhido.
+  function enquadrar() {
+    ancora.open = true;
+    setTimeout(() => {
+      const m = mapaAtual(), pontos = [...posicoes].filter(([k]) => doTipo(k)).map(([, v]) => [v.lat, v.lon]);
+      if (!m || !pontos.length) return;
+      m.invalidateSize();
+      m.fitBounds(pontos, { padding: [30, 30] });
+      m.getContainer().scrollIntoView({ block: 'center' });
+    }, 150);
+  }
+
   function desenhar() {
+    if (!aberto) return;
     if (!posicoes) {
       corpo.replaceChildren(criar('p', falhou ? 'A posição ao vivo não respondeu. Tentando de novo...' : 'Buscando a posição dos caminhões...'));
       return;
@@ -216,27 +252,19 @@
       if (antes) listaAberta = antes.open;  // a lista e' refeita a cada consulta
       grupo.open = listaAberta;
       todos.type = 'button';
-      todos.addEventListener('click', () => {
-        ancora.open = true;
-        setTimeout(() => {
-          const m = mapaAtual();
-          if (!m) return;
-          m.invalidateSize();
-          m.fitBounds([...posicoes].filter(([k]) => doTipo(k)).map(([, v]) => v).map(v => [v.lat, v.lon]), { padding: [30, 30] });
-          m.getContainer().scrollIntoView({ block: 'center' });
-        }, 150);
-      });
+      todos.addEventListener('click', enquadrar);
       grupo.append(criar('summary', 'Fora das rotas deste painel: ' + fora.length + (fora.length === 1 ? ' veículo' : ' veículos')),
         todos, ...fora.map(k => criarLinha({ placa: comTraco(k), motoristas: [], paradas: [] }, k, true)));
       itens.push(grupo);
     }
     corpo.replaceChildren(...itens);
+    if (enquadrarTodos) { enquadrarTodos = false; enquadrar(); }
     if ([...caminhoes().keys()].some(k => !pedidas.has(k))) buscar();  // placa trocada no painel
   }
 
   let ocupado = false, relogio = null;
   async function buscar() {
-    if (ocupado || !chave || document.hidden) return;
+    if (ocupado || !chave || !aberto || document.hidden) return;
     ocupado = true;
     try {
       pedidas = new Set(caminhoes().keys());
@@ -269,11 +297,43 @@
     if (chave) desenhar();
   }
 
+  if (frota) {
+    verTodos.addEventListener('click', () => {
+      if (noAdm && aberto) {  // segundo toque: fecha tudo de novo
+        aberto = enquadrarTodos = false;
+        caixa.hidden = true;
+        if (camada) camada.clearLayers();
+        ancora.open = false;
+        verTodos.textContent = '\u{1F69A} ' + ROTULO;
+        return;
+      }
+      aberto = true;
+      caixa.hidden = false;
+      if (noAdm) verTodos.textContent = 'Fechar os caminhões';
+      if (!chave) { caixa.scrollIntoView({ block: 'center' }); return; }
+      // Todos mesmo: sem o filtro de motorista e com a lista dos que estao sem rota.
+      const filtro = document.getElementById('seletorMotorista');
+      if (filtro && filtro.value) { filtro.value = ''; filtro.dispatchEvent(new Event('change')); }
+      tipoSel.value = 'pesado';
+      listaAberta = enquadrarTodos = true;
+      const grupo = corpo.querySelector('details');
+      if (grupo) grupo.open = true;
+      ancora.open = true;
+      desenhar();
+      buscar();
+    });
+    // Veio do botao de um dia antigo.
+    if (location.search === VER) {
+      history.replaceState(null, '', location.pathname);
+      setTimeout(() => verTodos.click());
+    }
+  }
+
   if (!chave) { pedirLiberacao('A posição dos caminhões ao vivo ainda não está liberada aqui.'); return; }
   // O painel chama isto quando refaz o mapa ou muda o filtro de motorista.
   window.desenharCaminhoes = () => { if (chave) desenhar(); };
   if (noPainel) {
-    ancora.open = true;
+    if (aberto) ancora.open = true;
     const filtro = document.getElementById('seletorMotorista');
     if (filtro) filtro.addEventListener('change', () => setTimeout(desenhar));
   } else addEventListener('mapa-pronto', () => { if (posicoes) desenhar(); });

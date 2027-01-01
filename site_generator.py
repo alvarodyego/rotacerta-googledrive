@@ -1869,12 +1869,6 @@ _ADMIN_TEMPLATE = """<!doctype html>
   </details>
 
   <h2 class="secao-titulo">Ajustar rotas de hoje</h2>
-  <p class="secao-ajuda">
-    Corrija motorista, veículo, ordem de visita ou tire uma parada de uma rota
-    de hoje sem esperar um novo arquivo de Pedidos. O km mostrado ao
-    motorista continua sendo o original; a página dele só avisa que a rota
-    foi ajustada manualmente.
-  </p>
   <div id="listaAjustes"></div>
 </main>
 <footer><div class="marca">{marca}</div></footer>
@@ -1910,7 +1904,7 @@ function aplicarFiltroMotorista(id) {{
   }});
 }}
 function gruposParaMapa(idFiltro) {{
-  return ROTAS_HOJE.filter(r => !foiExcluida(r) && (!idFiltro || r.id === idFiltro)).map(r => ({{ id: r.id, rotulo: r.rotulo, paradas: r.paradas }}));
+  return ROTAS_HOJE.filter(r => !foiExcluida(r) && (!idFiltro || r.id === idFiltro)).map(r => ({{ id: r.id, rotulo: nomeDaRota(r), paradas: r.paradas }}));
 }}
 popularFiltroMotorista(ROTAS_HOJE);
 
@@ -2000,6 +1994,7 @@ function abrirAdministracao() {{
 Acesso.exigir('admin').then(abrirAdministracao);
 """ + _JS_FILTRO_DATA + _JS_FILTRO_MOTORISTA + _JS_MAPA_GERAL + """
 </script>
+<script src="{site_rel}caminhoes.js"></script>
 </body>
 </html>
 """
@@ -2025,12 +2020,6 @@ _ANALISTA_TEMPLATE = """<!doctype html>
 </header>
 """ + _HTML_FILTRO_DATA + _HTML_FILTRO_MOTORISTA + _HTML_MAPA_GERAL + """<main>
   <h2 class="secao-titulo">Ajustar rotas de hoje</h2>
-  <p class="secao-ajuda">
-    Corrija motorista, veículo, ordem de visita ou tire uma parada de uma rota
-    de hoje sem esperar um novo arquivo de Pedidos. O km mostrado ao
-    motorista continua sendo o original; a página dele só avisa que a rota
-    foi ajustada manualmente.
-  </p>
   <div id="listaAjustes"></div>
 </main>
 <footer><div class="marca">{marca}</div></footer>
