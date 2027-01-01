@@ -41,7 +41,7 @@ INICIO = date(2026, 12, 27)  # primeiro dia montado pelos Pedidos
 HORA_VIRADA = 17
 # Aumente ao mudar o visual ou os botoes da rota, para o robo refazer as
 # paginas ja' publicadas mesmo sem arquivo novo.
-VERSAO_PAGINAS = 29
+VERSAO_PAGINAS = 30
 # Na virada do mes o ultimo dia do mes anterior ainda pode mudar.
 DIAS_MES_ANTERIOR = 5
 ARQUIVO_ESTADO = ".pedidos_state.json"
@@ -109,7 +109,7 @@ def _marca(validas: dict[str, Carga], suspeitas: list[Carga], contatos: dict[str
     dados = [
         [c.romaneio, c.placa, c.motorista]
         + [[e.codigo_cliente, e.pedido_num, e.cliente, e.endereco, e.latitude, e.longitude,
-            e.vendedores, e.telefones]
+            e.vendedores, e.telefones, e.notas]
            for e in c.entregas + c.sem_coordenada]
         for c in list(validas.values()) + suspeitas
     ]
