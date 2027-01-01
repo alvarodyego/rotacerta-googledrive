@@ -239,7 +239,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../index.html"><img src="../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>QKA-2010 - Motorista 740</h1>
-    <div class="sub">Araguatins &middot; Rota de 30/12/2026 &middot; Atualizado em 01/01/2027 08:06</div>
+    <div class="sub">Araguatins &middot; Rota de 31/12/2026 &middot; Atualizado em 01/01/2027 08:21</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -247,9 +247,9 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <main>
   <ol class="paradas" id="listaParadas"></ol>
   <div class="resumo">
-    <div><span>Rota (ida e volta)</span><b>2.48 km</b></div>
-    <div><span>Saída &rarr; 1ª parada</span><b>1.24 km</b></div>
-    <div><span>Última parada &rarr; volta</span><b>1.24 km</b></div>
+    <div><span>Rota (ida e volta)</span><b>2.85 km</b></div>
+    <div><span>Saída &rarr; 1ª parada</span><b>1.42 km</b></div>
+    <div><span>Última parada &rarr; volta</span><b>1.42 km</b></div>
   </div>
 </main>
 <footer><div class="marca">Distribuidora OG de Bebidas &middot; Revendedor Autorizado Heineken</div></footer>
@@ -259,17 +259,17 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"chave": "20261230003-00012849", "seq": 1, "codigo": "00012849", "pedido": "0002", "cliente": "COMERCIAL LOPES", "endereco": "RU1 MONTANO DIAS - CENTRO - ARAGUATINS/TO - CEP 77950000", "lat": -5.64732, "lon": -48.126141, "dist_anterior_km": 1.2404000000000002, "dist_proxima_km": null, "vendedores": {"316": ["0002"]}, "telefones": ["5563992037927"]}];
+const PARADAS = [{"seq": 1, "codigo": "00012323", "pedido": "0016", "cliente": "OPEN-DRINKS", "endereco": "AL ALAMEDA 01 - VILA CIDINHA - ARAGUATINS/TO - CEP 77950000", "lat": -5.648184, "lon": -48.105305, "dist_anterior_km": 1.4235, "dist_proxima_km": null, "vendedores": {"316": ["0016"]}, "telefones": ["5563999774449"]}];
 const ORIGEM = {"lat": -5.6462, "lon": -48.1168};
-const TRACADO_IDA = [[-5.646437, -48.116867], [-5.646171, -48.117816], [-5.646333, -48.118004], [-5.646721, -48.118364], [-5.647389, -48.118858], [-5.648027, -48.119223], [-5.649071, -48.119616], [-5.647318, -48.12614]];
-const TRACADO_VOLTA = [[-5.647318, -48.12614], [-5.649071, -48.119616], [-5.648027, -48.119223], [-5.647389, -48.118858], [-5.646721, -48.118364], [-5.646333, -48.118004], [-5.646171, -48.117816], [-5.646437, -48.116867]];
-const DATA_ISO = '2026-12-30';
-const DIA_BANCO = '2026-12-30_2737';  // o dia no Firestore, por revenda (ver revendas.py)
+const TRACADO_IDA = [[-5.646437, -48.116867], [-5.648664, -48.108271], [-5.64743, -48.10787], [-5.64809, -48.105281]];
+const TRACADO_VOLTA = [[-5.64809, -48.105281], [-5.64743, -48.10787], [-5.648664, -48.108271], [-5.646437, -48.116867]];
+const DATA_ISO = '2026-12-31';
+const DIA_BANCO = '2026-12-31_2737';  // o dia no Firestore, por revenda (ver revendas.py)
 const ROTULO_ROTA = "QKA-2010 - Motorista 740";
 const NUMERO_MOTORISTA = "740";
-const ROTA_ID = "20261230003";
+const ROTA_ID = "20261231003";
 const PAGINA = "QKA-2010-Motorista-740-2";
-const EXCLUSAO = "20261230003";
+const EXCLUSAO = "20261231003";
 const VEICULO_ORIGINAL = "QKA-2010";
 // Mudam com a troca feita no painel do controlador (aplicarTroca).
 let rotuloAtual = ROTULO_ROTA, motoristaAtual = NUMERO_MOTORISTA, veiculoAtual = VEICULO_ORIGINAL;

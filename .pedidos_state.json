@@ -1,13 +1,14 @@
 {
   "dias": {
     "2026-12-27": "a0e21efb96cdd820",
-    "2026-12-29": "1d4e2deb0794f3e0",
+    "2026-12-29": "643fd0857e82b2c9",
     "2026-12-28": "2468de79cf86edaa",
-    "2026-12-30": "851a668d72ad7b9a"
+    "2026-12-30": "851a668d72ad7b9a",
+    "2026-12-31": "88128cdb21eba7fe"
   },
   "versoes": {
-    "00 - Base de Dados - OG/Pedidos/PEDIDOS 3674 122026.CSV": "2026-12-31T11:28:53Z",
-    "00 - Base de Dados - OG/Base Clientes/CLIENTES 3674.CSV": "2026-12-29T15:35:47Z"
+    "00 - Base de Dados - OG/Pedidos/PEDIDOS 3674 122026.CSV": "2027-01-01T10:57:33Z",
+    "00 - Base de Dados - OG/Base Clientes/CLIENTES 3674.CSV": "2027-01-01T10:56:09Z"
   },
   "momento": "2027-01-01 False v26",
   "contatos": {
@@ -22,20 +23,20 @@
     "109": "5563999761840",
     "110": "5563991031019"
   },
-  "inicial": "2026-12-30",
+  "inicial": "2026-12-31",
   "revendas": {
     "3675": {
       "dias": {
         "2026-12-27": "43ae5b05b84316a5",
         "2026-12-28": "feed5e6ff57dfaf5",
         "2026-12-29": "29abe4e76f301b9e",
-        "2026-12-30": "680e8b9e4316a320"
+        "2026-12-30": "6d83ba9e3f42248b"
       },
       "inicial": "2026-12-30",
       "contatos": {},
       "versoes": {
-        "00 - Base de Dados - OG/Pedidos/PEDIDOS 3675 122026.CSV": "2026-12-31T11:26:58Z",
-        "00 - Base de Dados - OG/Base Clientes/CLIENTES 3675.CSV": "2026-12-29T15:35:38Z"
+        "00 - Base de Dados - OG/Pedidos/PEDIDOS 3675 122026.CSV": "2027-01-01T10:43:21Z",
+        "00 - Base de Dados - OG/Base Clientes/CLIENTES 3675.CSV": "2027-01-01T10:42:29Z"
       },
       "momento": "2027-01-01 False v26"
     },
@@ -44,13 +45,14 @@
         "2026-12-27": "12d5505ac13d57da",
         "2026-12-28": "c312423ac9d41eb3",
         "2026-12-29": "1aab2cffa7276979",
-        "2026-12-30": "5cb48777328c914f"
+        "2026-12-30": "5cb48777328c914f",
+        "2026-12-31": "aba74afaf99c704c"
       },
-      "inicial": "2026-12-30",
+      "inicial": "2026-12-31",
       "contatos": {},
       "versoes": {
-        "00 - Base de Dados - OG/Pedidos/PEDIDOS 2737 122026.CSV": "2026-12-31T11:27:21Z",
-        "00 - Base de Dados - OG/Base Clientes/CLIENTES 2737.CSV": "2026-12-29T15:35:34Z"
+        "00 - Base de Dados - OG/Pedidos/PEDIDOS 2737 122026.CSV": "2027-01-01T10:43:04Z",
+        "00 - Base de Dados - OG/Base Clientes/CLIENTES 2737.CSV": "2027-01-01T10:42:19Z"
       },
       "momento": "2027-01-01 False v26"
     }

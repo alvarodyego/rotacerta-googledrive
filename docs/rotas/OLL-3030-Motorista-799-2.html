@@ -239,7 +239,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../index.html"><img src="../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>OLL-3030 - Motorista 799</h1>
-    <div class="sub">Rota de 30/12/2026 &middot; Atualizado em 01/01/2027 08:05</div>
+    <div class="sub">Rota de 31/12/2026 &middot; Atualizado em 01/01/2027 08:20</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
@@ -247,9 +247,9 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <main>
   <ol class="paradas" id="listaParadas"></ol>
   <div class="resumo">
-    <div><span>Rota (ida e volta)</span><b>20.78 km</b></div>
-    <div><span>Saída &rarr; 1ª parada</span><b>9.70 km</b></div>
-    <div><span>Última parada &rarr; volta</span><b>11.08 km</b></div>
+    <div><span>Rota (ida e volta)</span><b>18.09 km</b></div>
+    <div><span>Saída &rarr; 1ª parada</span><b>8.22 km</b></div>
+    <div><span>Última parada &rarr; volta</span><b>9.87 km</b></div>
   </div>
 </main>
 <footer><div class="marca">Distribuidora OG de Bebidas &middot; Revendedor Autorizado Heineken</div></footer>
@@ -259,17 +259,17 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PARADAS = [{"chave": "20261230005-01002860", "seq": 1, "codigo": "01002860", "pedido": "0087", "cliente": "DIST DE BEBIDAS MART", "endereco": "RUA 001 CONJ 18 LOTE 06 - VILA PATROCINIO - ARAGUAINA/TO - CEP 77826614", "lat": -7.20253, "lon": -48.182613, "dist_anterior_km": 9.699, "dist_proxima_km": null, "vendedores": {"104": ["0087"]}, "telefones": ["5563991072741"]}];
+const PARADAS = [{"seq": 1, "codigo": "01002118", "pedido": "0010", "cliente": "JR DIST BEBIDAS LTDA", "endereco": "RU1 1 DE JANEIRO 2795 - BAIRRO SAO JOAO - ARAGUAINA/TO - CEP 77800000", "lat": -7.196118, "lon": -48.195909, "dist_anterior_km": 8.218, "dist_proxima_km": null, "vendedores": {"600": ["0010"]}, "telefones": ["5563992027852"]}];
 const ORIGEM = {"lat": -7.22722092594843, "lon": -48.24978544427654};
-const TRACADO_IDA = [[-7.22693, -48.250414], [-7.214238, -48.244759], [-7.207152, -48.241101], [-7.20786, -48.239589], [-7.208275, -48.236456], [-7.208161, -48.234652], [-7.203712, -48.223746], [-7.201798, -48.21526], [-7.202998, -48.206099], [-7.202821, -48.202811], [-7.202499, -48.201412], [-7.19847, -48.193958], [-7.198707, -48.192954], [-7.198349, -48.19089], [-7.19868, -48.189526], [-7.203308, -48.183349], [-7.203935, -48.181862], [-7.203584, -48.181683], [-7.202532, -48.182614]];
-const TRACADO_VOLTA = [[-7.202532, -48.182614], [-7.202214, -48.183005], [-7.202433, -48.183182], [-7.198269, -48.188637], [-7.197574, -48.191546], [-7.19804, -48.193477], [-7.202135, -48.201101], [-7.202732, -48.203209], [-7.201754, -48.215578], [-7.203626, -48.223875], [-7.208109, -48.234907], [-7.208174, -48.23658], [-7.207592, -48.239863], [-7.207057, -48.241057], [-7.206163, -48.240633], [-7.205925, -48.241098], [-7.228225, -48.251482], [-7.232451, -48.252836], [-7.232299, -48.252231], [-7.229477, -48.251564], [-7.22693, -48.250414]];
-const DATA_ISO = '2026-12-30';
-const DIA_BANCO = '2026-12-30';  // o dia no Firestore, por revenda (ver revendas.py)
+const TRACADO_IDA = [[-7.22693, -48.250414], [-7.214238, -48.244759], [-7.207152, -48.241101], [-7.20786, -48.239589], [-7.208275, -48.236456], [-7.208161, -48.234652], [-7.203712, -48.223746], [-7.201798, -48.21526], [-7.203045, -48.205468], [-7.202583, -48.201627], [-7.19995, -48.19682], [-7.199605, -48.197036], [-7.19844, -48.194895], [-7.196643, -48.195782], [-7.196534, -48.196134], [-7.19609, -48.196007]];
+const TRACADO_VOLTA = [[-7.19609, -48.196007], [-7.196534, -48.196134], [-7.19667, -48.196969], [-7.199161, -48.195664], [-7.202135, -48.201101], [-7.202763, -48.203333], [-7.201754, -48.215578], [-7.203626, -48.223875], [-7.207513, -48.233078], [-7.208176, -48.235404], [-7.207592, -48.239863], [-7.207057, -48.241057], [-7.206163, -48.240633], [-7.205925, -48.241098], [-7.228225, -48.251482], [-7.232451, -48.252836], [-7.232299, -48.252231], [-7.229477, -48.251564], [-7.22693, -48.250414]];
+const DATA_ISO = '2026-12-31';
+const DIA_BANCO = '2026-12-31';  // o dia no Firestore, por revenda (ver revendas.py)
 const ROTULO_ROTA = "OLL-3030 - Motorista 799";
 const NUMERO_MOTORISTA = "799";
-const ROTA_ID = "20261230005";
+const ROTA_ID = "20261231002";
 const PAGINA = "OLL-3030-Motorista-799-2";
-const EXCLUSAO = "20261230005";
+const EXCLUSAO = "20261231002";
 const VEICULO_ORIGINAL = "OLL-3030";
 // Mudam com a troca feita no painel do controlador (aplicarTroca).
 let rotuloAtual = ROTULO_ROTA, motoristaAtual = NUMERO_MOTORISTA, veiculoAtual = VEICULO_ORIGINAL;
@@ -389,7 +389,7 @@ function aplicarStatus(li, status, marker, numero, temMensagem) {
 // WhatsApp do motorista na conversa certa, com a mensagem pronta, e ele toca em
 // enviar. Os numeros vem da lista "Contatos WhatsApp" do SharePoint. Codigo sem
 // numero na lista: o WhatsApp abre pedindo para escolher o contato.
-const TELEFONES_AVISO = {"104": "5563992196314", "400": "5563991111981"};
+const TELEFONES_AVISO = {"400": "5563991111981"};
 const ICONE_WHATS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">' +
   '<path d="M3 21l1.6-4.8A9 9 0 1 1 8 19.6z"/><path fill="currentColor" stroke="none" d="M9 7.2c-.9.3-1.4 1.2-1.1 2.3.7 2.9 3 5.3 6 6.1 1.1.3 2.1-.2 2.4-1.1l.1-.7-2.3-1.2-1 1.1c-1.3-.5-2.3-1.5-2.9-2.8l1-1.1-1.1-2.5z"/></svg>';
 const ICONE_FEITO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>';
