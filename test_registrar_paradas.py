@@ -124,7 +124,8 @@ class TestExecucao(unittest.TestCase):
         def infleet(chave, consulta, variaveis):
             if consulta == rp.VEICULOS:
                 return {"listVehicles": [{"id": "9", "plate": "ABC1D23"}]}
-            if historico != "ok":
+            self.chamadas = getattr(self, "chamadas", 0) + 1
+            if historico == "falha" or (historico == "uma" and self.chamadas == 1):
                 raise rp.InfleetError("HTTP 500")
             self.assertEqual(variaveis, {"id": "9", "de": "2026-12-30T03:00:00Z", "ate": "2026-12-31T03:00:00Z"})
             return {"listVehiclePositions": self.historico}
@@ -166,6 +167,19 @@ class TestExecucao(unittest.TestCase):
         self.assertEqual(self.controle()["fechados"], [])
         self.rodar(agora + timedelta(hours=1))
         self.assertEqual({l["Fonte"] for l in self.paradas()}, {"Histórico do rastreador"})
+
+    def test_falha_passageira_do_historico_e_calculo_novo_refaz_o_dia(self):
+        agora = datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA)
+        self.assertIn("0 pelas posicoes de 10 em 10 min, 1 falha(s)", self.rodar(agora, "uma"))
+        with mock.patch.object(rp, "VERSAO", 99):
+            self.assertIn("1 caminhoes", self.rodar(agora + timedelta(minutes=10)))
+        self.assertEqual(self.controle()["versao"], 99)
+
+    def test_historico_com_poucas_leituras_a_menos_vale(self):
+        cheio = [p(f"{h:02}:00", BAR) for h in range(6, 16)]
+        self.assertTrue(rp.esta_completo(cheio[:4] + cheio[5:], cheio))
+        self.assertFalse(rp.esta_completo(cheio[:5], cheio))
+        self.assertFalse(rp.esta_completo([], cheio))
 
     def test_relatorio_aberto_por_alguem_nao_perde_as_paradas(self):
         self.erro_ao_gravar = "Gravar na biblioteca: HTTP 423 resourceLocked"
