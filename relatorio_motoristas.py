@@ -196,7 +196,7 @@ def montar_relatorio(mes: date, paradas: list[dict], entregas: list[dict], ender
             "No cliente: o caminhão ficou parado a até 150 metros do endereço cadastrado, por 3 minutos ou mais. Mede o caminhão, não a pessoa.",
             "Fora dos clientes: parado 10 minutos ou mais em outro lugar. Inclui almoço, posto, oficina e também cliente com a localização "
             "errada no cadastro. A Observação mostra o cliente mais perto.",
-            "Não entram: paradas na distribuidora e o lugar onde o caminhão passou a noite.",
+            "Não entram: paradas na distribuidora e o que aconteceu à noite: onde o caminhão dormiu e paradas que começaram entre 22h e 5h.",
             "Clientes vizinhos: quando há mais de um cliente no mesmo ponto, o tempo fica no mais perto e os outros aparecem como "
             "\"Junto com outra parada\", para não contar o tempo duas vezes.",
             "Entregue sem parada registrada: o motorista marcou Entregue, mas o rastreador não mostra o caminhão parado ali. É motivo para "
