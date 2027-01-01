@@ -142,6 +142,7 @@ export async function abrirPaineis(opcoes) {
     entradas[entradas.length - 1] = RAIZ + pasta + (diaPedido ? 'historico/' + diaPedido + '/' : '') + tela + '.html' + depois.search + depois.hash;
     aviso.hidden = false;
     aviso.textContent = 'Carregando...';
+    troca.hidden = true;
     if (moldura) { moldura.remove(); moldura = janela = null; }
     try {
       await Promise.all(firebase.apps.slice().map(a => a.delete()));
@@ -198,14 +199,14 @@ export async function abrirPaineis(opcoes) {
       comum.L = telas.criarLeaflet(janela, doc, janela.navigator, comum.setTimeout, comum.clearTimeout);
       comum.L.Icon.Default.imagePath = 'data:,';  // todo pino daqui tem desenho proprio
     }
+    troca.hidden = preso !== null;
     telas[tela]({
+      aoMudar: gestao => { troca.hidden = preso !== null || gestao; },  // entrou ou saiu
       raiz: RAIZ, revendas: revendas.map(([pasta, nome]) => [pasta, nome]), preso, chave, referrer, logo: telas.LOGO,
       globais: Object.assign(comum, { window: janela, document: doc, location: local, history: historia, localStorage: locais, sessionStorage: daAba, fetch: buscar, firebase }),
     }, campos);
 
     // Sem entrada na gestao, a barra de cima leva de uma tela para a outra.
-    const entrou = preso !== null || janela.Acesso.ehGestao();
-    troca.hidden = entrou;
     troca.textContent = tela === 'vendas' ? 'Entrar na gestão' : 'Só as entregas, sem senha';
     troca.onclick = () => ir(RAIZ + (revendas.some(r => r[0] === opcoes.inicio) ? opcoes.inicio : revendas[0][0]) + (tela === 'vendas' ? 'painel.html' : 'vendas.html'));
   }
