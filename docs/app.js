@@ -243,9 +243,9 @@
         const notas = Object.values(p.notas || {}).flat();
         a.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(
           (h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite') + '! Aqui é da *Distribuidora OG*, revendedor autorizado Heineken.\n\n' +
-          'Nosso motorista está no seu endereço para entregar o pedido feito no dia ' + diaAberto.split('-').reverse().join('/') +
-          ', mas encontrou o local fechado ou sem ninguém para receber.\n\n' +
-          'Alguém pode receber agora? Se não der, por favor, responda por aqui com o melhor horário.\n\n' +
+          'Estou no seu endereço para entregar o pedido feito no dia ' + diaAberto.split('-').reverse().join('/') +
+          ', mas encontrei o local fechado ou sem ninguém para receber.\n\n' +
+          'Consegue me atender agora ou pedir para alguém receber? Se não der, por favor, responda por aqui com o melhor horário.\n\n' +
           'Cliente: ' + bonito(p.cliente) + (notas.length ? '\n' + (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') : ''));
       });
       return a;
