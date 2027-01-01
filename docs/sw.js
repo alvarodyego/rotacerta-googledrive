@@ -12,7 +12,7 @@ const CDN = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js',
 ];
-const BASICOS = ['index.html', 'app.js', 'acesso.js', 'nomes-no-mapa.js', 'app.css', 'assets/logo-og.png', 'historico/manifest.json', 'foto-chave.json'];
+const BASICOS = ['index.html', 'app.js', 'acesso.js', 'nomes-no-mapa.js', 'app.css', 'visual.css', 'assets/inter.woff2', 'assets/logo-og.png', 'historico/manifest.json', 'foto-chave.json'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -35,7 +35,7 @@ function chaveDe(url) {
   let p = url.pathname.slice(RAIZ.length);
   if (p === '' || p.endsWith('/')) p += 'index.html';
   const doMotorista = /^((guarai|araguatins)\/)?(historico\/\d{4}-\d\d-\d\d\/)?(index\.html|rotas\/[^/]+\.html)$/.test(p) ||
-    /^(app\.(js|css)|acesso\.js|nomes-no-mapa\.js|assets\/[^/]+|((guarai|araguatins)\/)?historico\/manifest\.json|foto-chave\.json)$/.test(p);
+    /^(app\.(js|css)|visual\.css|acesso\.js|nomes-no-mapa\.js|assets\/[^/]+|((guarai|araguatins)\/)?historico\/manifest\.json|foto-chave\.json)$/.test(p);
   return doMotorista ? RAIZ + p : null;
 }
 
@@ -61,7 +61,7 @@ async function guardada(chave, ehPagina) {
 
 async function responder(chave, ehPagina, rede) {
   // Visual e figuras nao podem segurar a tela: esperam menos pela rede.
-  const espera = /\.(js|css|png)$/.test(chave) ? 1500 : ESPERA_MS;
+  const espera = /\.(js|css|png|woff2)$/.test(chave) ? 1500 : ESPERA_MS;
   const demora = new Promise(ok => setTimeout(ok, espera));
   try {
     const r = await Promise.race([rede, demora]);

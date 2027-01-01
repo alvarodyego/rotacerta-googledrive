@@ -53,9 +53,10 @@ gestor das senhas abre.
 | analista | rotas e tela do analista |
 | adm (ADM Geral) | tudo, a partir de `admin.html`; o painel de senhas, só quem é gestor |
 
-- Barra da gestão: controlador, analista e adm têm no topo de todas as telas
-  (painéis, lista e rota aberta) "Voltar", "Todas as rotas" e o menu "Painéis",
-  no mesmo dia e revenda. Vem de `mostrarMenu` em `docs/acesso.js`, por isso vale
+- Barra da gestão: controlador, analista e adm têm em todas as telas (painéis,
+  lista e rota aberta), embaixo no celular e ao lado no computador, "Todas as
+  rotas", "Devoluções", "Voltar depois", "Motorista" e "Painéis", no mesmo dia e
+  revenda; o "Voltar" fica no topo do celular e no menu do computador. Vem de `mostrarMenu` em `docs/acesso.js`, por isso vale
   também para os dias antigos. Motorista e supervisor de vendas não a veem.
   "Todas as rotas" abre a lista com as três revendas juntas (`mostrarTodas`), o
   mesmo que "Todas as revendas" no seletor da lista. "Trocar de usuário", no
@@ -238,6 +239,14 @@ O `og-rotas-motoristas` é o sistema antigo e não está em uso: não copie nada
 lá para cá. Ao mudar o visual ou os botões da rota, aumente `VERSAO_PAGINAS` em
 `publicar_pedidos.py`, para o robô refazer as páginas já publicadas.
 
+O visual (cores, letra, listas, menu) fica em arquivos comuns, que todos os dias
+e as três revendas leem na hora, sem refazer página: `docs/visual.css` (tudo),
+`docs/app.css` e `docs/app.js` (rota do motorista) e `docs/painel.js` (resumo do
+dia, uma linha por rota e as gavetas dos painéis). Eles reorganizam na tela o que
+a página já traz; por isso, ao trocar `id` ou classe em `site_generator.py`,
+confira esses arquivos. Mudança só neles não pede `VERSAO_PAGINAS` novo. A letra
+é a Inter (`docs/assets/inter.woff2`, licença ao lado).
+
 ## Botões "Avisar o vendedor" e "Avisar o supervisor" (envio pelo motorista)
 
 Depois de marcar Entregue ou Devolução, o motorista vê dois
@@ -296,7 +305,7 @@ O painel do controlador e a rota aberta mostram o caminhão pelo rastreador, a
 cada 20 segundos, e dizem se ele está no cliente (até 150 m da coordenada do
 cadastro) e há quanto tempo está parado (`docs/caminhoes.js`). O painel do
 controlador mostra também os veículos fora das rotas dele, em uma lista à parte.
-O botão **Ver todos os caminhões**, no painel do controlador e no Painel ADM
+O botão **Caminhões**, no painel do controlador e no Painel ADM
 Geral, mostra a frota toda no mapa, com ou sem rota; no ADM Geral nada aparece
 antes do toque, e em dia antigo ele leva para a tela de hoje. Só funciona no
 aparelho **liberado**: a chave vem do botão "Ver com a rota dos pedidos", na aba

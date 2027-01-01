@@ -107,6 +107,42 @@ window.Acesso = (function () {
     return e;
   }
 
+  // O visual comum (visual.css) e, nos paineis, a arrumacao da tela (painel.js).
+  // As telas do motorista ja' trazem o visual pelo app.css.
+  const noPainel = !!document.getElementById('detalhesMapaGeral');
+  if (!document.querySelector('link[href$="app.css"]')) document.head.append(el('link', { rel: 'stylesheet', href: RAIZ + 'visual.css' }));
+  if (noPainel) {
+    document.documentElement.classList.add('painel');
+    document.head.append(el('script', { src: RAIZ + 'painel.js' }));
+  }
+  const ICONES = {
+    voltar: '<path d="M15 5l-7 7 7 7"/>', abrir: '<path d="M9 5l7 7-7 7"/>', subir: '<path d="M5 15l7-7 7 7"/>', descer: '<path d="M5 9l7 7 7-7"/>',
+    lista: '<path d="M8.5 6H20M8.5 12H20M8.5 18H20M4 6h.01M4 12h.01M4 18h.01"/>',
+    devolucao: '<path d="M9 14.5L4 9.5l5-5"/><path d="M4 9.5h10a6 6 0 0 1 0 12h-3"/>',
+    fechado: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.4 2"/>',
+    pessoa: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+    grade: '<path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z"/>',
+    chave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l3 3"/>',
+    mapa: '<path d="M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4zM9 4v13M15 7v13"/>',
+    caminhao: '<path d="M2.5 6h11v10.5h-11zM13.5 10h4.2l3.8 3.5v3h-8z"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+    baixar: '<path d="M12 4v11M7 10.5l5 5 5-5M4.5 20h15"/>', mais: '<path stroke-width="3.5" d="M5 12h.01M12 12h.01M19 12h.01"/>',
+    troca: '<path d="M4 8h15M15.5 4.5L19 8l-3.5 3.5M20 16H5M8.5 12.500L5 16l3.500 3.500"/>',
+    sair: '<path d="M10 4H5v16h5M10 12h10M16.5 8.500L20 12l-3.500 3.500"/>',
+    aviso: '<path d="M4 5h16v11.500H10L5.500 20v-3.500H4z"/>', alerta: '<path d="M12 4L2.8 20h18.4zM12 10v4.5M12 17.3h.01"/>',
+    tirar: '<path d="M6 6l12 12M18 6L6 18"/>',
+  };
+  const icone = qual => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + ICONES[qual] + '</svg>';
+
+  // O cadastro vem todo em maiusculas: "BAR DO ZE LTDA" vira "Bar do Ze Ltda".
+  // So' na tela; pesquisa e mensagens seguem com o texto do cadastro.
+  const MINUSCULAS = ['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'na', 'no', 'com', 'para'];
+  const bonito = texto => String(texto).replace(/[A-Za-zÀ-ÿ0-9]+/g, (w, i) => {
+    const m = w.toLowerCase();
+    if (i && MINUSCULAS.includes(m)) return m;
+    if (w.length < 3 || /\d/.test(w) || !/[aeiouyà-ü]/.test(m)) return w;
+    return m[0].toUpperCase() + m.slice(1);
+  });
+
   document.head.append(el('style', { textContent:
     '.acesso-tela{display:flex!important;position:fixed;inset:0;z-index:100000;background:#f3f5f4;align-items:center;justify-content:center;padding:20px;overflow:auto}' +
     '.acesso-tela form{max-width:360px;width:100%;margin:auto;text-align:center;background:#fff;border:1px solid #dfe5e2;border-radius:16px;padding:28px 24px;font:16px/1.4 system-ui,sans-serif;color:#17211c}' +
@@ -124,7 +160,9 @@ window.Acesso = (function () {
   function fechar() {
     if (tela) tela.remove();
     tela = null;
+    if (!document.body.classList.contains('bloqueado')) return;
     document.body.classList.remove('bloqueado');
+    dispatchEvent(new Event('tela-liberada'));  // painel.js
   }
 
   // campos: [{ nome, rotulo, senha }]; enviar(valores) devolve promessa.
@@ -210,7 +248,8 @@ window.Acesso = (function () {
     });
   }
 
-  // ---- barra da gestao: voltar, todas as rotas e os paineis, sempre no topo ----
+  // ---- menu da gestao: voltar, todas as rotas e os paineis, sempre na tela ----
+  // Embaixo no celular, ao lado no computador (visual.css).
   const TELAS = { painel: 'painel.html', vendas: 'vendas.html', analista: 'analista.html', admin: 'admin.html', senhas: 'senhas.html' };
 
   // Abre pelo codigo ou, enquanto a exigencia esta' desligada, pela senha antiga.
@@ -224,15 +263,7 @@ window.Acesso = (function () {
 
   document.head.append(el('style', { textContent:
     '.revenda-titulo{margin:18px 4px 10px;font-size:1.05rem}.revenda-titulo small{font-weight:400;color:#55625b}' +
-    '.acesso-menu{position:sticky;top:0;z-index:1600;display:flex;gap:8px;box-sizing:border-box;min-height:60px;padding:8px 12px;background:#07502f;font:600 .95rem/1.2 system-ui,sans-serif}' +
-    '.acesso-menu>*,.acesso-menu summary{box-sizing:border-box;min-height:44px}.acesso-menu>button,.acesso-menu>a,.acesso-menu summary{display:flex;align-items:center;justify-content:center;padding:0 12px;border:1px solid #7cc4a0;border-radius:8px;background:none;color:#fff;font:inherit;text-decoration:none;white-space:nowrap;cursor:pointer}' +
-    '.acesso-menu>a{background:#fff;color:#07502f}.acesso-menu>button:disabled{opacity:.5;cursor:default}.acesso-menu details{position:relative;margin-left:auto}.acesso-menu summary{list-style:none}.acesso-menu summary::-webkit-details-marker{display:none}.acesso-menu summary::after{content:"\\25BE";margin-left:6px}' +
-    '.acesso-menu details div{position:absolute;right:0;top:50px;width:max-content;max-width:calc(100vw - 24px);padding:6px;border-radius:10px;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.35)}.acesso-menu details a{display:flex;align-items:center;min-height:46px;padding:0 14px;border-radius:6px;color:#17211c;text-decoration:none}.acesso-menu details a[aria-current]{background:#e8f3ed;color:#07502f}' +
-    '.acesso-menu details button{width:100%;min-height:46px;margin-top:6px;border:1px solid #0a6b41;border-radius:6px;background:#fff;color:#07502f;font:inherit;cursor:pointer}' +
-    '.acesso-menu :focus-visible{outline:3px solid #7cc4a0;outline-offset:2px}html.instalado .acesso-menu~header{top:60px}.acesso-menu~main .parada{scroll-margin-top:150px}' +
-    '.acesso-menu>.so-marcadas,.acesso-menu>.do-motorista{background:none;color:#fff}.acesso-menu>.so-marcadas[aria-current]{background:#fff;color:#07502f}html.vendo-marcadas .acesso-menu>a:not(.so-marcadas){background:none;color:#fff}html.vendo-marcadas{overflow:hidden}' +
-    // No celular estes botoes ficam na segunda linha da barra.
-    '@media (max-width:700px){.acesso-menu{flex-wrap:wrap}.acesso-menu>.so-marcadas,.acesso-menu>.do-motorista{order:1;flex:1 1 auto;padding:0 6px}html.instalado .acesso-menu~header{top:112px}.acesso-menu~main .parada{scroll-margin-top:202px}}' +
+    'html.vendo-marcadas{overflow:hidden}' +
     '.marcadas{position:fixed;inset:0;z-index:1550;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:16px 14px 40px;background:#f1f4f2;color:#17211c;font:400 1rem/1.45 system-ui,sans-serif}.marcadas>*{max-width:760px;margin-left:auto;margin-right:auto}' +
     '.marcadas h2{margin-top:0;margin-bottom:2px;font-size:1.25rem}.marcadas h3{margin-top:20px;margin-bottom:8px;font-size:1.05rem}.marcadas h3 small,.marcadas p{font-weight:400;color:#55625b}.marcadas p{margin-top:0;margin-bottom:8px;font-size:.9rem}' +
     '.marcadas .marcada{display:block;box-sizing:border-box;margin-bottom:8px;padding:12px 14px;border:1px solid #d9e0dc;border-left:5px solid #c81e1e;border-radius:10px;background:#fff;color:inherit;text-decoration:none;overflow-wrap:anywhere}.marcadas.fechado .marcada{border-left-color:#a16207}.marcadas .marcada b,.marcadas .marcada span{display:block}.marcadas .marcada span{margin-top:3px;font-size:.88rem;color:#55625b}.marcadas .marcada .rota{color:#17211c;font-weight:600}' +
@@ -242,10 +273,15 @@ window.Acesso = (function () {
     const antes = document.querySelector('.acesso-menu');
     const telas = Object.keys(TELAS).filter(alcanca);
     // Motorista e supervisor de vendas nao tem a barra.
-    if (!ehGestao()) { if (antes) antes.remove(); return; }
+    const tirar = () => {
+      antes.remove();
+      document.querySelectorAll('.voltar-topo').forEach(b => b.remove());
+      document.documentElement.classList.remove('gestao');
+    };
+    if (!ehGestao()) { if (antes) tirar(); return; }
     // A tela do motorista passa aqui de tempo em tempo: nao fecha o menu aberto.
     if (antes && antes.dataset.telas === telas.join()) return;
-    if (antes) antes.remove();
+    if (antes) tirar();
 
     // Tudo no mesmo dia e na mesma revenda da tela aberta.
     const [, base, tela] = aqui.match(/^((?:.*\/)?)([^/]*)$/);
@@ -255,30 +291,44 @@ window.Acesso = (function () {
     const casa = telas.some(q => TELAS[q] === minha) ? minha : TELAS[telas[0]];
 
     // Voltar: a tela anterior; aberta direto pelo link, a que fica acima desta.
+    // No celular fica no topo; no computador, no menu ao lado.
     const veioDaqui = history.length > 1 && document.referrer.startsWith(RAIZ.href);
     const acima = naRota ? 'index.html' : tela === casa ? '' : casa;
-    const voltar = el('button', { type: 'button', textContent: '\u2039 Voltar', disabled: !veioDaqui && !acima });
-    voltar.addEventListener('click', () => { if (veioDaqui) history.back(); else location.href = pasta + acima; });
+    const voltar = classe => {
+      const b = el('button', { type: 'button', className: classe, disabled: !veioDaqui && !acima });
+      b.innerHTML = icone('voltar') + '<span>Voltar</span>';
+      b.addEventListener('click', () => { if (veioDaqui) history.back(); else location.href = pasta + acima; });
+      return b;
+    };
 
-    const link = (href, texto, atual) => {
-      const a = el('a', { href, textContent: texto });
+    const item = (e, desenho, curto, longo) => {
+      e.innerHTML = icone(desenho) + (longo ? '<span class="curto"></span><span class="longo"></span>' : '<span></span>');
+      e.children[1].textContent = curto;
+      if (longo) e.children[2].textContent = longo;
+      return e;
+    };
+    const link = (href, atual, ...resto) => {
+      const a = item(el('a', { href }), ...resto);
       if (atual) a.setAttribute('aria-current', 'page');
       return a;
     };
-    const menu = el('details', {}, el('summary', { textContent: 'Painéis' }), el('div', {}, ...telas.map(q =>
-      link((q === 'senhas' ? RAIZ : pasta) + TELAS[q], TITULO[q], !naRota && tela === TELAS[q]))));
-    const trocar = el('button', { type: 'button', textContent: 'Trocar de usuário' });
+    const PAINEIS = { painel: ['lista', 'Controlador'], vendas: ['pessoa', 'Supervisor de vendas'], analista: ['mapa', 'Analista'],
+      admin: ['grade', 'ADM Geral'], senhas: ['chave', 'Senhas e acessos'] };
+    const trocar = item(el('button', { type: 'button' }), 'troca', 'Trocar de usuário');
     trocar.addEventListener('click', () => {
       trocar.disabled = true;
       trocarUsuario(Object.keys(TELAS).find(q => !naRota && TELAS[q] === tela) || 'motorista');
     });
-    menu.lastChild.append(trocar);
-    document.addEventListener('click', ev => { if (!menu.contains(ev.target)) menu.open = false; });
-    menu.addEventListener('keydown', ev => {
-      if (ev.key === 'Escape') { menu.open = false; menu.firstChild.focus(); }
-    });
+    const sairDaqui = item(el('button', { type: 'button' }), 'sair', 'Sair');
+    sairDaqui.addEventListener('click', sair);
+    const folha = el('div', { className: 'menu-folha', id: 'menuFolha' }, el('h3', { textContent: 'Painéis' }),
+      ...telas.map(q => link((q === 'senhas' ? RAIZ : pasta) + TELAS[q], !naRota && tela === TELAS[q], ...PAINEIS[q])),
+      el('div', { className: 'menu-quem' }, ...(eu ? [el('p', { textContent: eu.usuario.nome ? eu.usuario.nome + ' (' + eu.usuario.codigo + ')' : eu.usuario.codigo })] : []), trocar, sairDaqui));
+    const paineis = item(el('button', { type: 'button', className: 'menu-paineis' + (!naRota && Object.values(TELAS).includes(tela) ? ' aqui' : '') }), 'grade', 'Painéis');
+    paineis.setAttribute('aria-controls', folha.id);
 
-    const todas = link(pasta + 'index.html', 'Todas as rotas', naListaDeRotas);
+    const todas = link(pasta + 'index.html', naListaDeRotas && !!sessionStorage.getItem(TODAS), 'lista', 'Rotas', 'Todas as rotas');
+    todas.classList.add('de-todas');
     todas.addEventListener('click', ev => {
       sessionStorage.setItem(TODAS, 'sim');
       if (naListaDeRotas) {
@@ -291,26 +341,39 @@ window.Acesso = (function () {
     // Na tela sem o banco (senhas), abrem na lista de rotas.
     const semBanco = !(window.firebase && firebase.apps.length);
     const marcadas = Object.entries(MARCADAS).map(([hash, m]) => {
-      const a = link((semBanco ? pasta + 'index.html' : '') + hash, m.botao);
+      const a = link((semBanco ? pasta + 'index.html' : '') + hash, false, m.status, m.botao);
       a.className = 'so-marcadas';
       a.dataset.hash = hash;
+      a.append(el('b', { className: 'conta ' + m.status }));
       return a;
     });
     // O que o motorista ve: a lista do dia, so' desta revenda. E' so' de ida: a
     // tela dele nao mostra a barra.
-    const motorista = link(pasta + 'index.html', 'Motorista', naListaDeRotas && !sessionStorage.getItem(TODAS));
-    motorista.className = 'do-motorista';
-    motorista.title = 'Painel do motorista';
+    const motorista = link(pasta + 'index.html', naListaDeRotas && !sessionStorage.getItem(TODAS), 'pessoa', 'Motorista', 'Tela do motorista');
+    motorista.classList.add('do-motorista');
     motorista.addEventListener('click', () => sessionStorage.removeItem(TODAS));
-    const barra = el('nav', { className: 'acesso-menu' }, voltar, todas, ...marcadas, motorista, menu);
+    const marca = el('div', { className: 'menu-marca' }, el('img', { src: RAIZ + 'assets/logo-og.png', width: 240, height: 166, alt: '' }), 'Rota Certa');
+    const barra = el('nav', { className: 'acesso-menu' }, marca, voltar('menu-voltar'), todas, ...marcadas, motorista, paineis, folha);
     barra.setAttribute('aria-label', 'Menu da gestão');
     barra.dataset.telas = telas.join();
+    const abrirFolha = sim => { barra.classList.toggle('aberto', sim); paineis.setAttribute('aria-expanded', String(sim)); };
+    abrirFolha(false);
+    paineis.addEventListener('click', () => abrirFolha(!barra.classList.contains('aberto')));
+    document.addEventListener('click', ev => { if (ev.target === folha || !folha.contains(ev.target) && !paineis.contains(ev.target)) abrirFolha(false); });
+    barra.addEventListener('keydown', ev => { if (ev.key === 'Escape' && barra.classList.contains('aberto')) { abrirFolha(false); paineis.focus(); } });
     document.body.prepend(barra);
+    document.documentElement.classList.add('gestao');
+    const topo = document.querySelector('header');
+    if (topo) {
+      const b = voltar('no-topo voltar-topo');
+      b.setAttribute('aria-label', 'Voltar');
+      topo.prepend(b);
+    }
     // As paginas de dias antigos ainda trazem os atalhos que a barra substitui.
     const atalhos = document.querySelector('.atalhos');
     if (atalhos) atalhos.remove();
     if (naListaDeRotas && sessionStorage.getItem(TODAS)) mostrarTodas();
-    if (!semBanco) mostrarMarcadas();
+    if (!semBanco) { mostrarMarcadas(); setTimeout(contarMarcadas, 1500); }
   }
 
   // ---- so' as devolucoes, ou so' os "voltar depois", do dia da tela ----
@@ -337,8 +400,7 @@ window.Acesso = (function () {
     document.documentElement.classList.toggle('vendo-marcadas', !!qual);
     if (!qual) return;
 
-    const dia = (aqui.match(/historico\/(\d{4}-\d\d-\d\d)\//) || [])[1] ||
-      (typeof DATA_ISO === 'string' ? DATA_ISO : document.getElementById('seletorData').value);
+    const dia = diaDaTela();
     const fechar = el('button', { type: 'button', className: 'fechar-marcadas', textContent: 'Fechar' });
     fechar.addEventListener('click', () => { history.pushState(null, '', location.pathname + location.search); mostrarMarcadas(); });
     const tela = el('section', { className: 'marcadas ' + qual.status, tabIndex: -1 },
@@ -346,46 +408,70 @@ window.Acesso = (function () {
       el('p', { textContent: 'Rotas de ' + dia.split('-').reverse().join('/') + ', nas três revendas. Toque no cliente para abrir a rota.' }));
     tela.dataset.status = qual.status;
     tela.setAttribute('aria-label', qual.titulo);
-    tela.style.top = document.querySelector('.acesso-menu').offsetHeight + 'px';
     const paradas = [];
     pararMarcadas = () => paradas.splice(0).forEach(parar => parar());
     REVENDAS.forEach(([pasta, nome]) => {
       const conta = el('small'), lista = el('div', {}, el('p', { textContent: 'Carregando...' }));
       tela.append(el('h3', {}, nome + ' ', conta), lista);
-      acompanharMarcadas(pasta, dia, qual, conta, lista, paradas, () => tela.isConnected).catch(err => {
-        console.error(err);
-        lista.replaceChildren(el('p', { textContent: 'Não foi possível carregar ' + nome + '. Confira a internet e recarregue a página.' }));
-      });
+      paradas.push(seguirMarcadas(pasta, dia, fonte => desenharMarcadas(fonte, nome, qual, conta, lista)));
     });
     tela.append(fechar);
     document.body.append(tela);
     tela.focus();
   }
 
-  async function acompanharMarcadas(pasta, dia, qual, conta, lista, paradas, naTela) {
+  const diaDaTela = () => (aqui.match(/historico\/(\d{4}-\d\d-\d\d)\//) || [])[1] ||
+    (typeof DATA_ISO === 'string' ? DATA_ISO : document.getElementById('seletorData').value);
+
+  // O que esta' marcado em cada revenda no dia. Uma consulta so' por revenda,
+  // usada pela lista e pelo numero do menu: os dois sempre batem.
+  const fontes = new Map();
+  function seguirMarcadas(pasta, dia, aoMudar) {
+    let fonte = fontes.get(pasta);
+    if (!fonte) {
+      fonte = { ouvintes: new Set(), achadas: null, aviso: '' };
+      fontes.set(pasta, fonte);
+      fonte.avisar = () => fonte.ouvintes.forEach(f => f(fonte));
+      const falhou = err => {
+        console.error(err);
+        fontes.delete(pasta);  // a proxima abertura tenta de novo
+        fonte.aviso = 'Não foi possível carregar. Confira a internet e recarregue a página.';
+        fonte.avisar();
+      };
+      acompanharMarcadas(pasta, dia, fonte, falhou).catch(falhou);
+    }
+    fonte.ouvintes.add(aoMudar);
+    if (fonte.achadas || fonte.aviso) aoMudar(fonte);
+    return () => fonte.ouvintes.delete(aoMudar);
+  }
+
+  const contas = new Map();  // pasta -> fonte
+  function contarMarcadas() {
+    REVENDAS.forEach(([pasta]) => {
+      if (!contas.has(pasta)) seguirMarcadas(pasta, diaDaTela(), fonte => { contas.set(pasta, fonte); pintarContas(); });
+    });
+    pintarContas();
+  }
+  function pintarContas() {
+    const achadas = [...contas.values()].flatMap(f => f.achadas || []);
+    document.querySelectorAll('.so-marcadas').forEach(a => {
+      const n = achadas.filter(x => x.m.status === MARCADAS[a.dataset.hash].status).length;
+      a.querySelector('.conta').textContent = contas.size === REVENDAS.length && n ? n : '';
+    });
+  }
+
+  async function acompanharMarcadas(pasta, dia, fonte, falhou) {
     const base = RAIZ + pasta + 'historico/' + dia + '/';
-    const nenhuma = texto => lista.replaceChildren(el('p', { textContent: texto }));
     const r = await fetch(base + 'painel.html');
-    if (r.status === 404) return nenhuma('Nenhuma rota nesta data.');
+    if (r.status === 404) { fonte.aviso = 'Nenhuma rota nesta data.'; fonte.avisar(); return; }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const pagina = await r.text();
     const rotas = JSON.parse(pagina.match(/const ROTAS = (.*);\n/)[1]);
     const diaBanco = (pagina.match(/const DIA_BANCO = '([^']+)'/) || [])[1] || dia;
-    if (!naTela()) return;
-
-    // O endereco do cliente so' esta' na pagina da rota.
-    const enderecos = new Map();
-    const enderecosDa = rota => {
-      if (!enderecos.has(rota.pagina)) {
-        enderecos.set(rota.pagina, fetch(base + 'rotas/' + encodeURIComponent(rota.pagina) + '.html').then(x => x.text())
-          .then(x => new Map(JSON.parse(x.match(/const PARADAS = (.*);\n/)[1]).map(p => [p.codigo, p.endereco])))
-          .catch(err => { console.error('Enderecos de ' + rota.pagina + ':', err); return new Map(); }));
-      }
-      return enderecos.get(rota.pagina);
-    };
+    fonte.base = base;
 
     let marcas = null, ajustes = null;
-    const desenhar = () => {
+    const juntar = () => {
       if (!marcas || !ajustes) return;
       const achadas = [], codigos = new Set();
       rotas.forEach(rota => {
@@ -396,39 +482,59 @@ window.Acesso = (function () {
         rota.paradas.forEach(p => {
           // Cliente em duas cargas do dia e' marcado como romaneio-cliente.
           const m = marcas.get(rota.id + '-' + p.codigo) || marcas.get(p.codigo);
-          if (!m || m.status !== qual.status || (troca.removidos || []).includes(p.codigo)) return;
+          if (!m || (troca.removidos || []).includes(p.codigo)) return;
           const motorista = troca.motorista_numero || rota.motorista_numero;
           achadas.push({ m, p, rota, quem: (troca.veiculo || rota.veiculo || 'Sem placa') + ' · ' + (motorista ? 'Motorista ' + motorista : 'Sem motorista definido') });
         });
       });
       // Marcacao de cliente que saiu das rotas depois de marcado: nao some calada.
       marcas.forEach((m, codigo) => {
-        if (m.status === qual.status && !codigos.has(codigo)) achadas.push({ m, p: { codigo, cliente: m.cliente || 'Cliente' }, quem: m.rotulo || '' });
+        if (!codigos.has(codigo)) achadas.push({ m, p: { codigo, cliente: m.cliente || 'Cliente' }, quem: m.rotulo || '' });
       });
-      const hora = a => a.m.atualizado_em && a.m.atualizado_em.toDate ? a.m.atualizado_em.toDate() : null;
-      achadas.sort((a, b) => (hora(b) || Infinity) - (hora(a) || Infinity));
-      conta.textContent = '(' + achadas.length + ')';
-      if (!achadas.length) return nenhuma(qual.nada);
-      lista.replaceChildren(...achadas.map(a => {
-        const quando = hora(a), onde = el('span');
-        const item = el(a.rota ? 'a' : 'div', { className: 'marcada' }, el('b', { textContent: a.p.codigo + ' - ' + a.p.cliente }), onde,
-          el('span', { className: 'rota', textContent: a.quem }),
-          el('span', { textContent: (a.rota ? (/^RT/.test(a.rota.id) ? 'Rota ' : 'Romaneio ') + a.rota.id : 'Fora das rotas publicadas') + ' · ' +
-            (quando ? 'Marcado em ' + quando.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ' às') : 'Marcado agora') }));
-        if (a.rota) {
-          item.href = base + 'rotas/' + encodeURIComponent(a.rota.pagina) + '.html#cliente=' + encodeURIComponent(a.p.codigo);
-          enderecosDa(a.rota).then(e => { onde.textContent = e.get(a.p.codigo) || 'Endereço não informado'; });
-        }
-        return item;
-      }));
+      fonte.achadas = achadas;
+      fonte.avisar();
     };
     const banco = firebase.firestore();
-    const ouvir = (colecao, aoChegar) => paradas.push(banco.collection(colecao).where('data', '==', diaBanco).onSnapshot(achados => {
+    const ouvir = (colecao, aoChegar) => banco.collection(colecao).where('data', '==', diaBanco).onSnapshot(achados => {
       aoChegar(achados);
-      desenhar();
-    }, err => { console.error(colecao + ':', err); nenhuma('Não foi possível ler as marcações. Confira a internet e recarregue a página.'); }));
+      juntar();
+    }, falhou);
     ouvir('status_entregas', achados => { marcas = new Map(); achados.forEach(doc => marcas.set(doc.data().codigo, doc.data())); });
     ouvir('ajustes_rotas', achados => { ajustes = new Map(); achados.forEach(doc => ajustes.set(doc.data().rota_id, doc.data())); });
+  }
+
+  // O endereco do cliente so' esta' na pagina da rota.
+  const enderecos = new Map();
+  function enderecosDa(pagina) {
+    if (!enderecos.has(pagina)) {
+      enderecos.set(pagina, fetch(pagina).then(x => x.text())
+        .then(x => new Map(JSON.parse(x.match(/const PARADAS = (.*);\n/)[1]).map(p => [p.codigo, p.endereco])))
+        .catch(err => { console.error('Enderecos de ' + pagina + ':', err); return new Map(); }));
+    }
+    return enderecos.get(pagina);
+  }
+
+  function desenharMarcadas(fonte, nome, qual, conta, lista) {
+    const nenhuma = texto => lista.replaceChildren(el('p', { textContent: texto }));
+    if (fonte.aviso) return nenhuma(fonte.aviso);
+    const achadas = fonte.achadas.filter(a => a.m.status === qual.status);
+    const hora = a => a.m.atualizado_em && a.m.atualizado_em.toDate ? a.m.atualizado_em.toDate() : null;
+    achadas.sort((a, b) => (hora(b) || Infinity) - (hora(a) || Infinity));
+    conta.textContent = '(' + achadas.length + ')';
+    if (!achadas.length) return nenhuma(qual.nada);
+    lista.replaceChildren(...achadas.map(a => {
+      const quando = hora(a), onde = el('span');
+      const item = el(a.rota ? 'a' : 'div', { className: 'marcada' }, el('b', { textContent: a.p.codigo + ' - ' + bonito(a.p.cliente) }), onde,
+        el('span', { className: 'rota', textContent: a.quem }),
+        el('span', { textContent: (a.rota ? (/^RT/.test(a.rota.id) ? 'Rota ' : 'Romaneio ') + a.rota.id : 'Fora das rotas publicadas') + ' · ' +
+          (quando ? 'Marcado em ' + quando.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ' às') : 'Marcado agora') }));
+      if (a.rota) {
+        const pagina = fonte.base + 'rotas/' + encodeURIComponent(a.rota.pagina) + '.html';
+        item.href = pagina + '#cliente=' + encodeURIComponent(a.p.codigo);
+        enderecosDa(pagina).then(e => { onde.textContent = e.get(a.p.codigo) || 'Endereço não informado'; });
+      }
+      return item;
+    }));
   }
 
   // Na lista de rotas, junta as das outras revendas, do mesmo dia. Elas ficam
@@ -440,6 +546,8 @@ window.Acesso = (function () {
     if (seletor) seletor.value = 'todas';
     const doMotorista = document.querySelector('.do-motorista');
     if (doMotorista) doMotorista.removeAttribute('aria-current');
+    const deTodas = document.querySelector('.de-todas');
+    if (deTodas) deTodas.setAttribute('aria-current', 'page');
     if (todasNaTela) return;
     todasNaTela = true;
     const lista = document.querySelector('.lista-rotas');
@@ -498,6 +606,7 @@ window.Acesso = (function () {
     mostrarMenu();
     const antes = document.querySelector('.acesso-quem');
     if (antes) antes.remove();
+    if (ehGestao()) return;  // o menu ja' diz quem entrou e tem o Sair
     const eu = login();
     if (!eu && soLivres()) {
       const entrar = el('button', { type: 'button', textContent: 'Entrar com código e senha' });
@@ -513,6 +622,43 @@ window.Acesso = (function () {
     document.querySelector('footer').before(el('div', { className: 'acesso-quem' },
       'Entrou como ' + (eu.usuario.nome ? eu.usuario.nome + ' (' + eu.usuario.codigo + ')' : eu.usuario.codigo) + ' ·', b));
   }
+
+  // ---- filtros em uma fila: revenda, data e motorista ----
+  // Uma lista so' com todos os dias, no lugar de ano, mes, dia e "Ir para hoje".
+  // Os campos antigos da pagina seguem nela, escondidos: outras partes os leem.
+  function montarFiltros() {
+    const data = document.querySelector('.filtro-data');
+    if (!data || aqui.startsWith('teste-pedidos/')) return;
+    const fila = el('div', { className: 'filtros' });
+    data.before(fila);
+    fila.append(data);
+    const motorista = document.querySelector('.filtro-motorista');
+    if (motorista) { fila.append(motorista); motorista.querySelector('label').textContent = 'Motorista'; }
+    [...data.children].forEach(e => e.classList.add('filtro-antigo'));
+    const dia = (aqui.match(/historico\/(\d{4}-\d\d-\d\d)\//) || [])[1] || document.getElementById('seletorData').value;
+    const br = d => d.split('-').reverse().join('/');
+    const escolha = el('select', { id: 'seletorDia' }, new Option(br(dia), dia, true, true));
+    escolha.autocomplete = 'off';
+    data.append(el('label', { htmlFor: 'seletorDia', textContent: 'Data' }), escolha);
+    fetch(RAIZ + PASTA + 'historico/manifest.json').then(r => r.json()).then(dias => {
+      const ordem = dias.map(d => d.data).sort().reverse();
+      if (!ordem.length) return;
+      if (!ordem.includes(dia)) ordem.unshift(dia);
+      const meses = new Map();
+      ordem.forEach(d => {
+        const mes = new Date(d + 'T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+        if (!meses.has(mes)) meses.set(mes, el('optgroup', { label: mes[0].toUpperCase() + mes.slice(1) }));
+        meses.get(mes).append(new Option(br(d), d, d === dia, d === dia));
+      });
+      escolha.replaceChildren(...meses.values());
+      escolha.value = dia;
+      escolha.addEventListener('change', () => {
+        // O dia mais novo abre a tela principal, que acompanha a rota nova.
+        location.href = RAIZ + PASTA + (escolha.value === ordem[0] ? '' : 'historico/' + escolha.value + '/') + (aqui.match(/[^/]*$/)[0] || 'index.html');
+      });
+    }).catch(err => console.error('Lista de datas:', err));
+  }
+  montarFiltros();
 
   // ---- escolha da revenda, nas listas de rotas e nos paineis ----
   // Leva para a mesma tela e o mesmo dia da outra revenda; se ela nao tem rota
@@ -543,7 +689,7 @@ window.Acesso = (function () {
       sessionStorage.removeItem(TODAS);
       irParaRevenda(escolha.value);
     });
-    data.before(el('div', { className: 'filtro-data acesso-revenda' }, el('label', { htmlFor: 'seletorRevenda', textContent: 'Revenda:' }), escolha));
+    data.before(el('div', { className: 'filtro-data acesso-revenda' }, el('label', { htmlFor: 'seletorRevenda', textContent: 'Revenda' }), escolha));
   }
   mostrarRevendas();
   // Voltar no navegador traz a tela com a escolha que tinha sido feita.
@@ -752,7 +898,7 @@ window.Acesso = (function () {
     buscar();
   }
 
-  return { acompanharPosicoes, pedir, sair, mostrar, fechar, mostrarQuem, recusa,
+  return { icone, bonito, acompanharPosicoes, pedir, sair, mostrar, fechar, mostrarQuem, recusa,
     guardar: r => gravar('acesso_login', { sessao: r.sessao, usuario: r.usuario }),
     entrarDeNovo: (qual, texto) => new Promise(ok => pedirLogin(qual, () => { fechar(); mostrarQuem(); ok(); }, texto)),
     exigir: qual => qual === 'motorista' ? motorista() : gestao(qual) };

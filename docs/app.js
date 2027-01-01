@@ -5,6 +5,7 @@
   // Pasta da revenda aberta: '' em Araguaina (ver revendas.py).
   const PASTA = (location.pathname.slice(RAIZ.pathname.length).match(/^(guarai|araguatins)\//) || [''])[0];
   const lista = document.querySelector('.lista-rotas');
+  const main = document.querySelector('main');
   const naTelaInicial = [RAIZ.pathname + PASTA, RAIZ.pathname + PASTA + 'index.html'].includes(location.pathname);
   const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
@@ -50,14 +51,7 @@
   };
   if (window.rotaAberta) registrarLocalizacao();  // a rota abriu antes deste arquivo
 
-  if (instalado) {
-    document.documentElement.classList.add('instalado');
-    const voltar = document.querySelector('.voltar');
-    if (voltar) {
-      voltar.setAttribute('aria-label', 'Voltar para todas as rotas');
-      document.querySelector('header').prepend(voltar);
-    }
-  }
+  if (instalado) document.documentElement.classList.add('instalado');
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register(RAIZ + 'sw.js').catch(err => console.error('Sem modo offline:', err));
@@ -155,15 +149,308 @@
   const limpar = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const palavrasDe = t => limpar(t).split(/\s+/).filter(Boolean);
   const LUPA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>';
+  let paradas = null;  // as paradas na tela, na ordem da rota (ver montarTela)
+  const fichas = () => paradas || [...document.getElementById('listaParadas').children];
+  const fichaDe = p => fichas()[paradasEfetivas.indexOf(p)];
+  let repintarTela = () => {}, abrirFicha = () => {}, distanciaAte = null;
   if (lista) montarPesquisa();
   else {
-    if (document.getElementById('listaParadas')) montarFiltroDaRota();
+    if (document.getElementById('listaParadas')) { montarTopo(); montarFiltroDaRota(); montarTela(); }
     mostrarCliente();
     if (window.mapaDaRota) mostrarPosicao();
     else addEventListener('mapa-pronto', mostrarPosicao, { once: true });
     if (window.mapaDaRota) montarFinalizacao();
     else addEventListener('mapa-pronto', montarFinalizacao, { once: true });
     montarFotos().catch(err => console.error('Foto do local indisponivel:', err));
+  }
+
+  // ---- visual da rota (modelo aprovado pela empresa em 01/01/2027) ----
+  // A pagina gerada monta cada parada inteira; aqui a tela e' arrumada em volta
+  // dela: a proxima parada em destaque e as outras em uma linha, que abre com um
+  // toque. Os elementos sao os mesmos, so' mudam de lugar: marcar, ligar, avisar
+  // e fotografar continuam sendo os da pagina. Vale tambem para dias antigos.
+  function icone(qual) {
+    return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + {
+      voltar: '<path d="M15 5l-7 7 7 7"/>', abrir: '<path d="M9 5l7 7-7 7"/>',
+      lupa: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+      maps: '<path d="M20.5 3.5L3.5 10.6l7 2.9 2.9 7z"/>',
+      fone: '<path d="M5 3.500h3.600l1.700 4.600-2.200 1.600a12.500 12.500 0 0 0 6.200 6.200l1.600-2.200 4.600 1.700V19a1.700 1.700 0 0 1-1.800 1.600A16.600 16.600 0 0 1 3.400 5.300 1.700 1.700 0 0 1 5 3.500z"/>',
+      entregue: '<path d="M4.500 12.500l5 5 10-11"/>',
+      devolucao: '<path d="M9 14.500L4 9.500l5-5"/><path d="M4 9.500h10a6 6 0 0 1 0 12h-3"/>',
+      fechado: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.400 2"/>',
+      camera: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.400"/>',
+      aviso: '<path d="M4 5h16v11.500H10L5.500 20v-3.500H4z"/>',
+      mira: '<circle cx="12" cy="12" r="6"/><path d="M12 2.500V6M12 18v3.500M2.500 12H6M18 12h3.500"/>'
+    }[qual] + '</svg>';
+  }
+
+  function montarTopo() {
+    const topo = document.querySelector('header'), h1 = topo.querySelector('h1'), sub = topo.querySelector('.sub');
+    document.documentElement.classList.add('rota');
+    const voltar = document.querySelector('.voltar');
+    if (voltar) {
+      voltar.innerHTML = icone('voltar');
+      voltar.setAttribute('aria-label', 'Voltar para todas as rotas');
+      topo.prepend(voltar);
+    }
+    // O h1 segue com "PLACA - Motorista N", que outras partes leem e trocam.
+    const titulo = criar('div', 'titulo-rota'), placa = criar('b', ''), quem = criar('span', '');
+    titulo.setAttribute('aria-hidden', 'true');
+    titulo.append(placa, quem);
+    h1.parentNode.classList.add('titulo-lido');
+    h1.parentNode.after(titulo);
+    const [antes, atualizado] = sub.textContent.split(/\s*·?\s*(?=Atualizado em)/);
+    const revenda = (/^(.*?)\s*·?\s*Rota de/.exec(antes) || [])[1];
+    const pintar = () => {
+      const [p, ...resto] = h1.textContent.split(' - ');
+      placa.textContent = p;
+      quem.textContent = [revenda, resto.join(' - '), 'rota de ' + diaAberto.split('-').reverse().join('/')].filter(Boolean).join(' · ');
+    };
+    new MutationObserver(pintar).observe(h1, { childList: true, characterData: true, subtree: true });
+    pintar();
+    if (atualizado) document.querySelector('footer').prepend(criar('div', '', atualizado));
+  }
+
+  /* global DIA_BANCO, chavesDe */
+  function montarTela() {
+    const ol = document.getElementById('listaParadas'), raiz = document.documentElement;
+    const NOMES = { entregue: 'Entregue', devolucao: 'Devolução', fechado: 'Voltar / Fechado' };
+    const dia = typeof DIA_BANCO === 'undefined' ? diaAberto : DIA_BANCO;
+    const horas = new Map();  // codigo -> hora em que foi marcada
+    let bonito = t => t;
+    let aba = 'faltam', atual = null, partes = null;
+
+    const feita = p => ['entregue', 'devolucao'].includes(lerStatus(p.codigo));
+    const seguinte = () => paradasEfetivas.find(p => !lerStatus(p.codigo)) ||
+      paradasEfetivas.find(p => lerStatus(p.codigo) === 'fechado') || null;
+
+    // ---- uma parada ----
+    function arrumar(li, p) {
+      const info = li.querySelector('.info'), q = s => li.querySelector(s);
+      const linha = criar('button', 'linha-parada');
+      linha.type = 'button';
+      const nome = criar('b', ''), resumo = criar('small', ''), meio = criar('span', 'meio'), situacao = criar('em', '');
+      meio.append(nome, resumo);
+      linha.append(q('.num'), meio, situacao);
+      linha.insertAdjacentHTML('beforeend', icone('abrir'));
+      li.prepend(linha);
+
+      const vendedores = Object.keys(p.vendedores || {});
+      const pedido = String(p.pedido).split(' / ').map(n => parseInt(n, 10)).join(' e ');
+      q('.codigo').textContent = 'Pedido ' + pedido + (vendedores.length ? ' · Vendedor ' + vendedores.join(' e ') : '') + ' · cliente ' + p.codigo;
+      if (p.lat !== null) q('.meta').classList.add('dispensavel');
+
+      const aviso = q('.mensagem-admin');
+      if (aviso) {
+        const texto = criar('div', '');
+        texto.append(criar('b', '', 'Aviso do escritório'), p.mensagem);
+        aviso.innerHTML = icone('aviso');
+        aviso.append(texto);
+      }
+
+      const acoes = criar('div', 'acoes'), maps = q('.btn-maps'), fones = [...li.querySelectorAll('.btn-telefone')];
+      if (maps) { maps.innerHTML = icone('maps') + (p.lat !== null ? 'Abrir no Maps' : 'Procurar no Maps'); acoes.append(maps); }
+      fones.forEach(a => {
+        a.innerHTML = icone('fone') + (fones.length > 1 ? a.textContent.replace(/^[^)]*\)\s*/, '') : 'Ligar');
+        acoes.append(a);
+      });
+      acoes.classList.add('fones-' + Math.min(fones.length, 2));
+      q('.status-botoes').before(acoes);
+      li.querySelectorAll('.status-btn').forEach(b => { b.innerHTML = icone(b.dataset.status) + '<span>' + NOMES[b.dataset.status] + '</span>'; });
+
+      const avisar = q('.avisar-vendedor');
+      if (avisar && avisar.children.length) avisar.prepend(criar('p', '', 'Avisar pelo WhatsApp'));
+
+      linha.addEventListener('click', () => { if (li !== fichaAtual()) abrir(li, !li.classList.contains('aberta')); });
+      q('.status-botoes').addEventListener('click', () => {
+        if (lerStatus(p.codigo)) horas.set(p.codigo, new Date()); else horas.delete(p.codigo);
+        repintar();
+      });
+      // Fica onde esta' ate' a pessoa seguir adiante: a foto e o aviso ao vendedor
+      // so' aparecem depois de marcar. Na captura, antes de o botao marcar.
+      q('.status-botoes').addEventListener('click', e => { if (e.target.closest('.status-btn')) li.dataset.fica = 'sim'; }, true);
+      li.repintar = () => {
+        const s = lerStatus(p.codigo), hora = horas.get(p.codigo);
+        nome.textContent = bonito(p.cliente);
+        const partesDoEndereco = String(p.endereco || '').split(' - ').filter(x => !/^CEP\b/i.test(x));
+        resumo.textContent = s ? (hora ? 'Marcado às ' + hora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'Marcado')
+          : p.mensagem ? 'Aviso: ' + p.mensagem : p.lat === null ? 'Sem localização no mapa' : bonito(partesDoEndereco.slice(0, 2).join(', '));
+        resumo.className = !s && p.mensagem ? 'com-aviso' : '';
+        q('.endereco').textContent = bonito(partesDoEndereco.join(', '));
+        situacao.textContent = s ? NOMES[s] : '';
+        situacao.className = s;
+        linha.setAttribute('aria-expanded', String(li.classList.contains('aberta') || li === fichaAtual()));
+      };
+    }
+
+    const fichaAtual = () => atual && !raiz.classList.contains('pesquisando') ? fichaDe(atual) : null;
+    function abrir(li, sim) {
+      li.classList.toggle('aberta', sim);
+      if (!sim) delete li.dataset.fica;
+      repintar();
+    }
+
+    // ---- a tela toda ----
+    function repintar() {
+      if (!paradas) return;
+      const total = paradasEfetivas.length, conta = s => paradasEfetivas.filter(p => lerStatus(p.codigo) === s).length;
+      const prontas = conta('entregue') + conta('devolucao'), faltam = total - prontas;
+      partes.feitas.textContent = prontas + ' de ' + total + (total === 1 ? ' parada feita' : ' paradas feitas');
+      partes.faltam.textContent = faltam ? (faltam === 1 ? 'falta 1' : 'faltam ' + faltam) : 'tudo feito';
+      partes.andamento.replaceChildren(...Object.keys(NOMES).filter(conta).map(s => {
+        const i = criar('i', s);
+        i.style.width = conta(s) / total * 100 + '%';
+        return i;
+      }));
+
+      // A parada do cartao so' muda quando a pessoa pede, para dar tempo de
+      // avisar o vendedor, fotografar ou corrigir um toque errado.
+      if (raiz.classList.contains('finalizada')) atual = null;
+      else if (!atual || !fichaDe(atual).dataset.fica) atual = seguinte();
+      const ficha = fichaAtual(), marcada = ficha && lerStatus(atual.codigo) && ficha.dataset.fica;
+      if (ficha && ficha.parentNode !== partes.proxima) partes.proxima.replaceChildren(ficha);
+      paradas.forEach((li, i) => {
+        if (li !== ficha && li.parentNode !== ol) li.remove();
+        if (li !== ficha && !li.parentNode) {
+          // Volta para o lugar dela na ordem da rota.
+          const depois = paradas.slice(i + 1).find(x => x.parentNode === ol);
+          ol.insertBefore(li, depois || null);
+        }
+        const ehFeita = feita(paradasEfetivas[i]);
+        li.hidden = li !== ficha && !raiz.classList.contains('pesquisando') && !li.dataset.fica && ehFeita !== (aba === 'feitas');
+        li.repintar();
+      });
+      partes.cartao.hidden = !ficha;
+      if (ficha) {
+        const s = lerStatus(atual.codigo), outra = seguinte();
+        partes.titulo.textContent = marcada ? 'Marcado: ' + NOMES[s] : s === 'fechado' ? 'Voltar neste cliente' : 'Próxima parada';
+        partes.cartao.className = 'proxima ' + (marcada ? s : '');
+        const m = distanciaAte && atual.lat !== null ? distanciaAte(atual) : null;
+        const km = v => v.toFixed(1).replace('.', ',') + ' km';
+        partes.distancia.textContent = m !== null ? 'a ' + (m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : km(m / 1000)) + ' em linha reta'
+          : atual.lat !== null && Number.isFinite(atual.dist_anterior_km) ? km(atual.dist_anterior_km) + (atual.seq === 1 ? ' da saída' : ' da anterior') : '';
+        partes.seguir.hidden = !marcada || outra === atual || !outra;
+      }
+      partes.abas.forEach(b => {
+        const sim = b.dataset.aba === aba;
+        b.setAttribute('aria-selected', String(sim));
+        b.textContent = b.dataset.aba === 'feitas' ? 'Feitas ' + prontas : 'Faltam ' + faltam;
+      });
+      const naLista = [...ol.children].some(li => !li.hidden);
+      partes.vazio.hidden = naLista || raiz.classList.contains('pesquisando');
+      partes.vazio.textContent = aba === 'feitas' ? 'Nenhuma parada feita ainda.' : ficha ? 'Só falta a parada de cima.' : 'Nenhuma parada faltando. Confira e finalize a rota.';
+    }
+
+    function montar() {
+      if (paradas || !ol.children.length) return;
+      paradas = [...ol.children];
+      const mapa = document.getElementById('mapa');
+
+      // mapa
+      const caixa = criar('div', 'mapa-caixa');
+      mapa.before(caixa);
+      caixa.append(mapa);
+      const aoVivo = document.querySelector('.ao-vivo');
+      if (aoVivo) caixa.after(aoVivo);
+      const cheio = criar('button', 'mapa-botao', 'Tela cheia');
+      cheio.type = 'button';
+      const encher = sim => {
+        raiz.classList.toggle('mapa-cheio', sim);
+        cheio.textContent = sim ? 'Fechar o mapa' : 'Tela cheia';
+        dispatchEvent(new Event('resize'));  // o mapa se redesenha no tamanho novo
+      };
+      cheio.addEventListener('click', () => encher(!raiz.classList.contains('mapa-cheio')));
+      addEventListener('keydown', e => { if (e.key === 'Escape' && raiz.classList.contains('mapa-cheio')) encher(false); });
+      caixa.append(cheio);
+
+      // andamento, no topo
+      const progresso = criar('div', 'progresso');
+      partes = { feitas: criar('b', ''), faltam: criar('span', ''), andamento: criar('div', 'andamento'), cartao: criar('section', 'proxima'),
+        titulo: criar('h2', ''), distancia: criar('span', ''), proxima: criar('ol', ''), seguir: criar('button', 'seguir', 'Ir para a próxima parada'),
+        vazio: criar('p', 'lista-vazia') };
+      progresso.append(partes.feitas, partes.faltam, partes.andamento);
+      document.querySelector('header').append(progresso);
+
+      // proxima parada
+      const sobre = criar('div', 'sobre');
+      sobre.append(partes.titulo, partes.distancia);
+      partes.seguir.type = 'button';
+      partes.seguir.addEventListener('click', () => {
+        const li = fichaDe(atual);
+        delete li.dataset.fica;
+        li.classList.remove('aberta');
+        repintar();
+        partes.cartao.scrollIntoView({ block: 'nearest' });
+      });
+      partes.cartao.append(sobre, partes.proxima, partes.seguir);
+
+      // Faltam e Feitas
+      const abas = criar('div', 'abas');
+      abas.setAttribute('role', 'tablist');
+      partes.abas = ['faltam', 'feitas'].map(qual => {
+        const b = criar('button', '');
+        b.type = 'button';
+        b.dataset.aba = qual;
+        b.setAttribute('role', 'tab');
+        b.addEventListener('click', () => mudarAba(qual));
+        abas.append(b);
+        return b;
+      });
+      ol.before(partes.cartao, abas);
+      ol.after(partes.vazio);
+
+      // distancias
+      const NUMEROS = [[/^(Rota|Otimizada) \(/, 'Rota completa'], [/^Saída/, 'Até a 1ª parada'], [/^Última/, 'Volta à base']];
+      document.querySelectorAll('.resumo > div').forEach(d => {
+        const rotulo = d.querySelector('span'), achado = NUMEROS.find(([r]) => r.test(rotulo.textContent));
+        if (!achado) { d.remove(); return; }
+        rotulo.textContent = achado[1];
+        const b = d.querySelector('b');
+        b.textContent = parseFloat(b.textContent).toFixed(1).replace('.', ',') + ' km';
+      });
+
+      paradas.forEach((li, i) => arrumar(li, paradasEfetivas[i]));
+      if (paradasEfetivas.every(feita)) aba = 'feitas';
+      repintarTela = repintar;
+      repintar();
+      dispatchEvent(new Event('resize'));
+      // A situacao tambem muda sozinha, com o que vem do banco.
+      let antes = '';
+      new MutationObserver(() => {
+        const agora = paradasEfetivas.map(p => lerStatus(p.codigo)).join();
+        if (agora !== antes) { antes = agora; repintar(); }
+      }).observe(main, { subtree: true, attributes: true, attributeFilter: ['class'] });
+      acessoPronto.then(() => { bonito = Acesso.bonito; repintar(); });
+      if (typeof db !== 'undefined' && db) {
+        db.collection('status_entregas').where('data', '==', dia).get().then(achados => {
+          const marcas = new Map();
+          achados.forEach(doc => marcas.set(doc.data().codigo, doc.data()));
+          paradasEfetivas.forEach(p => {
+            const m = (typeof chavesDe === 'undefined' ? [p.codigo] : chavesDe(p.codigo)).map(c => marcas.get(c)).find(Boolean);
+            if (m && m.atualizado_em && m.atualizado_em.toDate && !horas.has(p.codigo)) horas.set(p.codigo, m.atualizado_em.toDate());
+          });
+          repintar();
+        }).catch(err => console.warn('Hora das marcacoes:', err.message));
+      }
+    }
+
+    function mudarAba(qual) {
+      aba = qual;
+      paradas.forEach(li => { if (li !== fichaAtual()) { delete li.dataset.fica; li.classList.remove('aberta'); } });
+      repintar();
+    }
+    // Leva ate' uma parada, esteja no cartao, na outra aba ou fechada.
+    abrirFicha = li => {
+      if (paradas && li !== fichaAtual()) {
+        mudarAba(feita(paradasEfetivas[paradas.indexOf(li)]) ? 'feitas' : 'faltam');
+        abrir(li, true);
+      }
+      li.scrollIntoView({ block: 'start' });
+    };
+    addEventListener('mapa-pronto', montar);
+    // Pagina ate' 29/12/2026 nao avisa: a lista aparecer ja' basta.
+    new MutationObserver(montar).observe(ol, { childList: true });
+    montar();
   }
 
   // Dentro da rota: o que for digitado deixa na tela so' as paradas que combinam.
@@ -179,6 +466,19 @@
     situacao.setAttribute('role', 'status');
     situacao.hidden = true;
     document.querySelector('header').after(caixa, situacao);
+    caixa.hidden = true;
+    const lupa = criar('button', 'no-topo');
+    lupa.type = 'button';
+    lupa.innerHTML = icone('lupa');
+    lupa.setAttribute('aria-label', 'Pesquisar cliente nesta rota');
+    lupa.setAttribute('aria-expanded', 'false');
+    document.querySelector('.titulo-rota').after(lupa);
+    lupa.addEventListener('click', () => {
+      caixa.hidden = !caixa.hidden;
+      lupa.setAttribute('aria-expanded', String(!caixa.hidden));
+      if (!caixa.hidden) { scrollTo(0, 0); campo.focus(); }
+      else if (campo.value) { campo.value = ''; campo.dispatchEvent(new Event('input')); }
+    });
     campo.addEventListener('input', () => {
       const palavras = palavrasDe(campo.value);
       let total = 0;
@@ -192,6 +492,7 @@
       situacao.textContent = total ? total + ' encontrada(s) nesta rota.' : 'Nenhum cliente encontrado nesta rota.';
       // Sem o mapa na frente, o resultado aparece logo abaixo do campo.
       document.documentElement.classList.toggle('pesquisando', palavras.length > 0);
+      repintarTela();
       if (!palavras.length) dispatchEvent(new Event('resize'));  // o mapa se redesenha
     });
     campo.addEventListener('keydown', e => { if (e.key === 'Enter') campo.blur(); });
@@ -291,7 +592,7 @@
       if (el) {
         const parada = el.closest('.parada');
         parada.classList.add('destaque');
-        parada.scrollIntoView({ block: 'start' });
+        abrirFicha(parada);
       }
       if (el || ++tentativas > 100) clearInterval(relogio);
     }, 200);
@@ -316,45 +617,32 @@
     const APROXIMADA_M = 1000;  // sem GPS, o celular estima pela rede
     const VELHA_MS = 120000;    // sem posicao nova: a bolinha fica cinza
 
-    const faixa = criar('div', 'faixa-posicao');
-    const botao = criar('button', 'btn-posicao', 'Seguir minha posição');
+    const botao = criar('button', 'mapa-botao btn-posicao');
     botao.type = 'button';
+    botao.innerHTML = icone('mira');
     botao.disabled = true;
-    const proxima = criar('button', 'proxima-parada');
-    proxima.type = 'button';
     const situacao = criar('p', 'posicao-situacao');
     situacao.setAttribute('role', 'status');
-    faixa.append(proxima, situacao, botao);
-    document.getElementById('mapa').after(faixa);
+    document.querySelector('.mapa-caixa').append(botao);
+    document.querySelector('.abas').before(situacao);
 
     let ponto = null, margem = null, ultima = null, momento = 0;
     let escuta = null, seguindo = false, erro = '';
 
-    function paradaSeguinte() {
-      return paradasEfetivas.find(p => !lerStatus(p.codigo)) ||
-        paradasEfetivas.find(p => lerStatus(p.codigo) === 'fechado');
-    }
-
     function pintar() {
-      const p = paradaSeguinte();
       const velha = !ultima || Date.now() - momento > VELHA_MS;
       const aproximada = ultima && ultima.accuracy > APROXIMADA_M;
-      proxima.disabled = !p;
-      proxima.textContent = p ? (lerStatus(p.codigo) ? 'Voltar em: ' : 'Próxima: ') + p.seq + '. ' + p.cliente
-        : 'Todas as paradas foram marcadas.';
-      if (p && p.lat !== null && !velha && !aproximada) {
-        const m = mapa.distance([ultima.latitude, ultima.longitude], [p.lat, p.lon]);
-        proxima.append(criar('small', '', (m < 1000 ? Math.round(m / 10) * 10 + ' m'
-          : (m / 1000).toFixed(1).replace('.', ',') + ' km') + ' em linha reta'));
-      }
-      situacao.textContent = erro || (!ultima ? 'Procurando a sua posição...'
+      distanciaAte = velha || aproximada ? null : p => mapa.distance([ultima.latitude, ultima.longitude], [p.lat, p.lon]);
+      repintarTela();
+      situacao.textContent = erro || (!ultima ? ''
         // Pode ser falta de sinal ou so' o caminhao parado: diz apenas a hora.
         : velha ? 'Última posição recebida às ' +
           new Date(momento).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '.'
         : aproximada ? 'Posição aproximada. Ligue o GPS do celular para ver o lugar certo.' : '');
       if (ponto) ponto.getElement().classList.toggle('velha', velha);
       botao.disabled = !ultima;
-      botao.textContent = seguindo ? 'Ver a rota inteira' : 'Seguir minha posição';
+      botao.setAttribute('aria-pressed', String(seguindo));
+      botao.setAttribute('aria-label', seguindo ? 'Ver a rota inteira' : 'Seguir minha posição');
     }
 
     function chegou(pos) {
@@ -402,11 +690,6 @@
       pintar();
     });
     mapa.on('dragstart', () => { seguindo = false; pintar(); });
-    proxima.addEventListener('click', () => {
-      const li = document.getElementById('listaParadas').children[paradasEfetivas.indexOf(paradaSeguinte())];
-      if (li) li.scrollIntoView({ block: 'start' });
-    });
-    document.getElementById('listaParadas').addEventListener('click', () => setTimeout(pintar));
     document.addEventListener('visibilitychange', ligarOuDesligar);
     setInterval(pintar, 15000);
     ligarOuDesligar();
@@ -423,7 +706,6 @@
     if (typeof db === 'undefined' || !db || typeof DIA_BANCO === 'undefined') return;
     // Pagina antiga nao guarda o envio feito sem internet (ver montarFotos).
     if (![...document.scripts].some(s => s.textContent.includes('enablePersistence'))) return;
-    const ol = document.getElementById('listaParadas');
     const ref = db.collection('rotas_finalizadas').doc(DIA_BANCO + '_' + ROTA_ID);
     const ESPERA_S = 15;
     // Hora em que a ultima parada foi marcada: se o aplicativo for fechado
@@ -437,7 +719,8 @@
     const abrir = criar('button', 'btn-finalizar', 'Finalizar rota');
     abrir.type = 'button';
     caixa.append(abrir, aviso);
-    ol.after(caixa);
+    caixa.append(criar('p', 'finalizar-ajuda', 'O sistema pede confirmação antes de finalizar.'));
+    main.append(caixa);
     const faixa = criar('p', 'rota-finalizada');
     faixa.setAttribute('role', 'status');
     faixa.hidden = true;
@@ -471,7 +754,8 @@
     function pintar() {
       const fechada = !!fim;
       document.documentElement.classList.toggle('finalizada', fechada);
-      ol.querySelectorAll('.status-btn').forEach(b => { b.disabled = fechada; });
+      fichas().forEach(li => li.querySelectorAll('.status-btn').forEach(b => { b.disabled = fechada; }));
+      repintarTela();
       abrir.hidden = fechada;
       faixa.hidden = !fechada;
       if (!fechada) return;
@@ -508,8 +792,7 @@
     voltar.addEventListener('click', () => {
       tela.close();
       if (!faltaUma) return;
-      const li = ol.children[paradasEfetivas.indexOf(faltaUma)];
-      if (li) li.scrollIntoView({ block: 'start' });
+      abrirFicha(fichaDe(faltaUma));
     });
 
     function finalizar(automatica, quando) {
@@ -564,7 +847,7 @@
     }
 
     desfazer.addEventListener('click', pararContagem);
-    ol.addEventListener('click', e => {
+    main.addEventListener('click', e => {
       if (!e.target.closest('.status-btn') || fim) return;
       // Depois do botao da parada gravar a marcacao.
       setTimeout(() => { if (tudoEntregue()) contarParaFinalizar(); else pararContagem(); });
@@ -603,7 +886,7 @@
     if (!r.ok) return;  // o robo ainda nao criou a chave
     const publica = await crypto.subtle.importKey('spki', deBase64((await r.json()).chave),
       { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
-    const montar = () => [...ol.children].forEach((li, i) => {
+    const montar = () => fichas().forEach((li, i) => {
       if (!li.querySelector('.foto-local')) montarFoto(li, paradasEfetivas[i], publica);
     });
     new MutationObserver(montar).observe(ol, { childList: true });
@@ -633,7 +916,7 @@
 
     const pintar = (texto, erro) => {
       const [situacao, hora] = (localStorage.getItem(chave) || '').split('|');
-      botao.textContent = situacao ? 'Bater outra foto' : 'Bater foto do local';
+      botao.innerHTML = icone('camera') + (situacao ? 'Bater outra foto' : 'Bater foto do local');
       aviso.textContent = texto || (situacao === 'enviada' ? 'Foto das ' + hora + ' enviada.' :
         situacao ? 'Foto das ' + hora + ' guardada no celular. Vai sozinha quando houver internet.' : '');
       aviso.classList.toggle('erro', !!erro);
@@ -746,8 +1029,6 @@
 
   // ---- instalar ----
   if (!lista) return;
-  const main = document.querySelector('main');
-
   function cartao(titulo, texto) {
     const c = criar('section', 'cartao-app');
     const icone = document.createElement('img');
