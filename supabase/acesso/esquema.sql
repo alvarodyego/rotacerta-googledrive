@@ -85,7 +85,3 @@ create index on acesso.localizacao (dia);
 alter table acesso.antigas enable row level security;
 alter table acesso.sessoes_antigas enable row level security;
 alter table acesso.localizacao enable row level security;
-
--- Migracao "acesso_pela_placa" (01/01/2027): o caminhao entra pela placa.
-alter table acesso.usuarios add column trocar_senha boolean not null default false;  -- cria outra senha ao entrar
-alter table acesso.config add column trocar_placa boolean not null default true;     -- a senha padrao da placa pede troca

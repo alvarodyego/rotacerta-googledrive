@@ -175,23 +175,6 @@ window.Acesso = (function () {
     });
   }
 
-  // Entrou com a senha padrao da placa: cria a do caminhao antes de seguir.
-  function pedirSenhaNova(pronto) {
-    mostrar({
-      titulo: 'Crie a senha do caminhão', botao: 'Salvar e abrir a rota',
-      texto: 'A placa vale como senha só na primeira vez. Escolha outra, com pelo menos 6 números ou letras, e passe a quem dirige este caminhão.',
-      campos: [{ nome: 'senha', rotulo: 'Senha nova', senha: true, auto: 'new-password' },
-        { nome: 'outra', rotulo: 'Repita a senha', senha: true, auto: 'new-password' }],
-      outro: { texto: 'Sair', acao: sair },
-      enviar: async v => {
-        if (v.senha !== v.outra) throw recusa('As duas senhas estão diferentes.');
-        const { usuario } = await pedir({ acao: 'minhaSenha', senha: v.senha });
-        gravar('acesso_login', { sessao: login().sessao, usuario });
-        pronto();
-      },
-    });
-  }
-
   // Entrou, mas com um perfil que nao abre esta tela.
   function pedirOutro(qual, pronto) {
     pedirLogin(qual, pronto, 'O acesso ' + login().usuario.codigo + ' não abre esta tela. Entre com outro ou vá para o seu painel.',
@@ -488,18 +471,7 @@ window.Acesso = (function () {
       else if (!tela || telaDeOutro) prender();
     })
       .observe(alvo, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style'] });
-    let criandoSenha = false;
     const aplicar = () => {
-      const eu = login();
-      // Sem internet nao da' para trocar: a rota abre, e pede na proxima vez.
-      if (eu && eu.usuario.perfil === 'motorista' && eu.usuario.trocar && navigator.onLine) {
-        if (criandoSenha) return;
-        criandoSenha = true;
-        telaDeOutro = false;
-        pedirSenhaNova(() => { criandoSenha = false; fechar(); aplicar(); });
-        return;
-      }
-      if (criandoSenha) { criandoSenha = false; fechar(); }
       if (exigida() && !abre('motorista') && !abreSemSenha()) {
         const pronto = () => { fechar(); aplicar(); };
         if (telaDeOutro) { telaDeOutro = false; fechar(); }
