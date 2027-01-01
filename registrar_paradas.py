@@ -50,6 +50,8 @@ MINIMO_CLIENTE_MIN = 3  # menos que isso e' semaforo ou passagem
 MINIMO_FORA_MIN = 10
 BORDA_MAX_MIN = 5    # quanto, no maximo, se estima antes da primeira e depois da ultima leitura
 
+VERSAO = 2  # mudar quando mudar o calculo, para refazer os dias ja' fechados
+
 PASTA = f"{REVENDA}/GERAL/LOCALIZACAO"
 CONTROLE = f"{PASTA}/PARADAS/controle.json"
 CLIENTE, FORA, NA_BASE, PONTA = "No cliente", "Fora dos clientes", "Na distribuidora", "Início ou fim do dia"
@@ -196,9 +198,10 @@ def ler_historico(chave: str, veiculo: str, dia: date) -> list[Ponto]:
 
 
 def esta_completo(historico: list[Ponto], gravados: list[Ponto]) -> bool:
-    """O historico tem de cobrir, com mais detalhe, o que ja' foi gravado."""
+    """O historico tem de cobrir o que ja' foi gravado. Pode ter algumas
+    leituras a menos: o rastreador descarta umas depois."""
     folga = timedelta(minutes=30)
-    return (len(historico) >= len(gravados)
+    return (len(historico) >= 0.8 * len(gravados)
             and historico[0].quando <= min(p.quando for p in gravados) + folga
             and historico[-1].quando >= max(p.quando for p in gravados) - folga)
 
@@ -286,7 +289,9 @@ def main() -> None:
         try:
             controle = json.loads(ler_da_biblioteca(token, biblioteca, CONTROLE))
         except ArquivoNaoEncontrado:
-            controle = {"fechados": [], "feito": ""}
+            controle = {}
+        if controle.get("versao") != VERSAO:
+            controle = {"versao": VERSAO, "fechados": [], "feito": ""}
         if controle["feito"] and agora - datetime.fromisoformat(controle["feito"]) < timedelta(minutes=INTERVALO_MIN):
             print("Tempo de parada: ja' atualizado nesta hora.")
             return
@@ -315,18 +320,19 @@ def main() -> None:
             veiculos = {}
         paradas = {m: _ler(token, biblioteca, f"{PASTA}/PARADAS/PARADAS {m:%m%Y}.csv")
                    for m in sorted({d.replace(day=1) for d in dias} | set(meses))}
-        caminhoes = reserva = 0
+        caminhoes = reserva = falhas = 0
         for dia in dias:
             posicoes = _ler(token, biblioteca, f"{PASTA}/{dia:%m%Y}/POSICOES {dia.isoformat()}.csv")
             gravados = pontos_gravados(posicoes)
             linhas, completo = [], True
             for placa, romaneios in sorted(rotas_do_dia(posicoes).items()):
                 fonte, pontos = "Histórico do rastreador", []
-                try:
-                    if placa in veiculos:
+                for _ in range(2 if placa in veiculos else 0):
+                    try:
                         pontos = ler_historico(chave, veiculos[placa], dia)
-                except InfleetError:
-                    pass
+                        break
+                    except InfleetError:
+                        falhas += 1
                 if not esta_completo(pontos, gravados[placa]):  # falhou ou veio cortado
                     fonte, pontos, completo = "Posições de 10 em 10 min", gravados[placa], False
                     reserva += 1
@@ -362,7 +368,7 @@ def main() -> None:
     except (SharePointError, InfleetError, PedidosError) as exc:
         sys.exit(f"NAO DEU CERTO: {exc}")
     print(f"Tempo de parada: {len(dias)} dia(s), {caminhoes} caminhoes, {len(todas)} paradas no periodo, "
-          f"{reserva} pelas posicoes de 10 em 10 min")
+          f"{reserva} pelas posicoes de 10 em 10 min, {falhas} falha(s) do historico")
 
 
 if __name__ == "__main__":
