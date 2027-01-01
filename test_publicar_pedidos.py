@@ -68,6 +68,7 @@ class TestAtualizar(unittest.TestCase):
                 pagina = f.read()
             self.assertEqual('id="duasCargas"' in pagina, avisa, nome)
             self.assertEqual("mostrarDuasCargas(" in pagina, avisa, nome)
+            self.assertEqual('PLACAS_SEM_AVISO = ["QKA-2010", "RAS-6161"];' in pagina, avisa, nome)
             self.assertNotIn("[edicao]", pagina)
             if avisa:
                 rotas = json.loads(re.search(r"const ROTAS(?:_HOJE)? = (.*);", pagina)[1])
