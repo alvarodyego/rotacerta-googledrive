@@ -299,7 +299,8 @@
       const total = paradasEfetivas.length, conta = s => paradasEfetivas.filter(p => lerStatus(p.codigo) === s).length;
       const prontas = conta('entregue') + conta('devolucao'), faltam = total - prontas;
       partes.feitas.textContent = prontas + ' de ' + total + (total === 1 ? ' parada feita' : ' paradas feitas');
-      partes.faltam.textContent = faltam ? (faltam === 1 ? 'falta 1' : 'faltam ' + faltam) : 'tudo feito';
+      // Pedido da empresa (01/01/2027): situacao da rota no lugar de "tudo feito"; quantas faltam esta' na aba.
+      partes.faltam.textContent = raiz.classList.contains('finalizada') ? 'Finalizada' : 'Aberta';
       partes.andamento.replaceChildren(...Object.keys(NOMES).filter(conta).map(s => {
         const i = criar('i', s);
         i.style.width = conta(s) / total * 100 + '%';
