@@ -159,6 +159,17 @@ main#painel { max-width: 1320px; display: grid; grid-template-columns: repeat(au
 .situacao-caminhoes p { margin: 4px 0; }
 .situacao-caminhoes .livre b { color: var(--entregue); }
 .situacao-caminhoes .na-rua b { color: var(--aviso); }
+
+/* cliente em mais de uma carga */
+.duas-cargas { max-width: 1320px; margin: 12px auto 0; padding: 0 12px; }
+main > .duas-cargas { padding: 0; margin-top: 0; }
+.duas-cargas > div { background: #fdf0ef; border: 1px solid #efb9b5; border-left: 5px solid var(--devolucao); border-radius: var(--raio); padding: 10px 14px; font-size: 0.88rem; }
+.duas-cargas h2 { margin: 0 0 4px; font-size: 1rem; color: #9b1c1c; }
+.duas-cargas p { margin: 0; color: var(--texto-2); font-size: 0.82rem; }
+.duas-cargas .dc-cliente { margin-top: 10px; padding-top: 8px; border-top: 1px solid #f3d3d0; overflow-wrap: anywhere; }
+.duas-cargas ul { margin: 4px 0 0; padding-left: 18px; }
+.duas-cargas li { margin: 3px 0; }
+.tag-duas-cargas { background: var(--devolucao); white-space: nowrap; }
 .btn-troca { min-height: 40px; margin: 0 0 10px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--verde); background: #fff; color: var(--verde); font-size: 0.85rem; font-weight: 600; }
 .troca { width: min(420px, calc(100vw - 32px)); border: 0; border-radius: 14px; padding: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
 .troca::backdrop { background: rgba(0,0,0,.45); }
@@ -228,7 +239,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
 .ajuste-botoes { display: flex; gap: 8px; flex-wrap: wrap; }
 .ajuste-status { font-size: 0.85rem; margin-top: 6px; min-height: 1.4em; }
 .ajuste-rota.excluida { opacity: 0.6; }
-.tag-ajustada, .tag-mensagem, .ajuste-rota.excluida summary::after { display: inline-block; color: #fff; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; margin-left: 6px; vertical-align: middle; }
+.tag-ajustada, .tag-mensagem, .tag-duas-cargas, .ajuste-rota.excluida summary::after { display: inline-block; color: #fff; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; margin-left: 6px; vertical-align: middle; }
 .tag-ajustada { background: var(--verde); }
 .tag-mensagem { background: var(--aviso); }
 .ajuste-rota.excluida summary::after { content: 'excluída'; background: var(--devolucao); }
@@ -239,7 +250,7 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="../../../index.html"><img src="../../../../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>MVX-7A14 - Motorista 781</h1>
-    <div class="sub">Guaraí &middot; Rota de 28/12/2026 &middot; Atualizado em 01/01/2027 08:24</div>
+    <div class="sub">Guaraí &middot; Rota de 28/12/2026 &middot; Atualizado em 01/01/2027 08:31</div>
   </div>
 </header>
 <a class="voltar" href="../index.html">&lsaquo; Todas as rotas</a>
