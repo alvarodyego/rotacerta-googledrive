@@ -39,8 +39,12 @@ function chaveDe(url) {
   return doMotorista ? RAIZ + p : null;
 }
 
+// O site passou para outro endereco e o antigo so' redireciona.
+const mudouDeEndereco = r => r.redirected && new URL(r.url).origin !== self.location.origin;
+
 async function daRede(chave) {
   const resposta = await fetch(chave, { cache: 'no-cache' });
+  if (mudouDeEndereco(resposta)) return resposta;  // nao guarda: e' do site novo
   const guardadas = await caches.open(PAGINAS);
   if (resposta.ok) await guardadas.put(chave, resposta.clone());
   else if (resposta.status === 404) await guardadas.delete(chave);
@@ -61,12 +65,15 @@ async function responder(chave, ehPagina, rede) {
   const demora = new Promise(ok => setTimeout(ok, espera));
   try {
     const r = await Promise.race([rede, demora]);
+    // O navegador recusa abrir uma pagina ja' redirecionada: manda ir ate' la'.
+    if (r && ehPagina && mudouDeEndereco(r)) return Response.redirect(r.url, 302);
     if (r && r.status < 500) return r;
   } catch (err) { /* sem internet */ }
   const copia = await guardada(chave, ehPagina);
   if (copia) return copia;
   try {
-    return await rede;
+    const r = await rede;
+    return ehPagina && mudouDeEndereco(r) ? Response.redirect(r.url, 302) : r;
   } catch (err) {
     if (!ehPagina) return Response.error();
     return new Response('<!doctype html><html lang="pt-br"><meta charset="utf-8">' +

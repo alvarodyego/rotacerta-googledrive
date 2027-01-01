@@ -4,7 +4,9 @@
 // Nenhuma senha, sessao ou convite pode ir para o log.
 import postgres from 'npm:postgres@3.4.5';
 
-const ORIGEM = 'https://alvarodyego.github.io';
+// Enderecos do site que podem chamar o servico: o novo e o antigo.
+const ORIGENS = ['https://rota.distribuidoraog.com.br', 'https://alvarodyego.github.io'];
+const origemAceita = (req: Request) => ORIGENS.find((o) => o === req.headers.get('origin')) ?? ORIGENS[0];
 const PERFIS = ['motorista', 'controlador', 'supervisor', 'analista', 'adm'];
 const DIAS_SESSAO: Record<string, number> = { motorista: 180, controlador: 7, supervisor: 7, analista: 7, adm: 7 };
 const ERROS_POR_ORIGEM = 5;   // mesmo codigo, mesma internet, em 15 minutos
@@ -307,7 +309,7 @@ async function gerir(eu: any, p: any) {
 
 Deno.serve(async (req: Request) => {
   const cabecalhos = {
-    'Access-Control-Allow-Origin': ORIGEM,
+    'Access-Control-Allow-Origin': origemAceita(req), 'Vary': 'Origin',
     'Access-Control-Allow-Headers': 'content-type',
     'Access-Control-Allow-Methods': 'POST',
     'Access-Control-Max-Age': '86400',
