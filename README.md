@@ -53,6 +53,12 @@ gestor das senhas abre.
 | analista | rotas e tela do analista |
 | adm (ADM Geral) | tudo, a partir de `admin.html`; o painel de senhas, só quem é gestor |
 
+- Barra da gestão: controlador, analista e adm têm no topo de todas as telas
+  (painéis, lista e rota aberta) "Voltar", "Todas as rotas" e o menu "Painéis",
+  no mesmo dia e revenda. Vem de `mostrarMenu` em `docs/acesso.js`, por isso vale
+  também para os dias antigos. Motorista e supervisor de vendas não a veem.
+  "Todas as rotas" abre a lista com as três revendas juntas (`mostrarTodas`), o
+  mesmo que "Todas as revendas" no seletor da lista.
 - Duas chaves no painel ligam a exigência: uma para o app dos motoristas, outra
   para painel, analista e administração. **Desligadas**, o motorista entra sem
   senha e a gestão usa a senha antiga, única para todos (tabela
@@ -255,6 +261,18 @@ valendo pela placa original.
 financeiro) ou Sem conclusão (passou de `DIAS_ROTA_ABERTA` dias). As rotas "Em
 andamento" de dias anteriores continuam ligadas ao caminhão no arquivo POSICOES
 e na aba Caminhões, porque há rota que leva 2 a 3 dias.
+
+As colunas `Latitude` e `Longitude` são as do cadastro do cliente (vazias quando
+ele não tem) e servem para a aba Caminhões mostrar as paradas da rota no mapa.
+
+## Cores e nomes no mapa
+
+No mapa da rota e no dos painéis, o pino fica verde em Entregue, vermelho em
+Devolução e âmbar em Voltar depois / Fechado, na hora em que o motorista marca.
+Nos painéis, a parada pendente tem a cor do motorista, e a marcada guarda essa cor
+na borda; por isso `PALETA_CORES` não pode ter verde, vermelho nem amarelo. O
+nome do cliente fica ao lado do pino (`docs/nomes-no-mapa.js`): onde não cabem
+todos, aparecem os que cabem, e os outros surgem ao aproximar.
 
 ## Caminhão ao vivo para a gestão
 
