@@ -15,7 +15,8 @@ html header > div { flex: 1; min-width: 0; }
 html header h1 { font-size: 17px; line-height: 1.25; }
 html header .sub, html header p { margin: 1px 0 0; font-size: 13px; color: #c5dcd0; }
 html header .topo-logo, html header > img { order: 3; flex: none; }
-html header .topo-logo img, html header > img { width: 50px; height: auto; padding: 5px 6px; border-radius: 9px; background: #fff; }
+/* A logo vai sem quadro; o fio branco separa o verde dela do verde do fundo. */
+html header .topo-logo img, html header > img { width: 58px; height: auto; padding: 0; border-radius: 0; background: none; filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
 html .no-topo, html header .voltar { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: rgba(255,255,255,.12); color: #fff; font-size: 0; text-decoration: none; }
 html .no-topo:disabled { display: none; }
 
@@ -206,7 +207,7 @@ html .painel-atualizado { font-size: 12.5px; }
   html.gestao .barra-app, html.gestao .contagem-fim { left: calc(var(--menu) + 12px); bottom: 12px; }
   html .acesso-menu { top: 0; right: auto; width: 248px; height: auto; display: flex; flex-direction: column; gap: 0; padding: 20px 12px; border: 0; background: var(--verde-escuro); color: #dcebe3; overflow: auto; }
   html .acesso-menu > .menu-marca { display: flex; align-items: center; gap: 12px; padding: 0 8px 18px; color: #fff; font-size: 16px; font-weight: 700; }
-  html .menu-marca img { width: 52px; height: auto; padding: 5px 6px; border-radius: 9px; background: #fff; }
+  html .menu-marca img { width: 62px; height: auto; filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
   html .acesso-menu > a, html .acesso-menu > button, html .menu-folha a, html .menu-folha button { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 10px; color: inherit; font-size: 15px; font-weight: 500; }
   html .acesso-menu > .menu-voltar { display: flex; } html .acesso-menu > .menu-voltar:disabled { opacity: .45; cursor: default; }
   html .acesso-menu > .menu-paineis, html .acesso-menu .curto { display: none; } html .acesso-menu .longo { display: inline; }
