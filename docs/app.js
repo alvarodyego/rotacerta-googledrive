@@ -227,13 +227,15 @@
 
     // WhatsApp do cliente com a mensagem da entrega pronta, conforme a marcacao;
     // quem envia e' a pessoa. Telefone fixo fica so' com o botao de ligar.
+    // Os textos sao para o motorista mandar do local da entrega. O dia da rota e'
+    // a data do pedido (pedidos_parser.py): a entrega costuma ser no dia seguinte.
     const TEXTO_CLIENTE = {
-      '': quando => 'A entrega do seu pedido está na nossa rota ' + quando + '. Por favor, deixe alguém no local para receber.',
-      entregue: quando => 'A entrega do seu pedido ' + quando + ' foi feita. Obrigado pela preferência!',
-      devolucao: quando => 'A entrega do seu pedido ' + quando + ' não foi concluída. Em caso de dúvida, fale com o seu vendedor.',
-      fechado: quando => 'Não conseguimos concluir a entrega do seu pedido ' + quando + '. Por favor, avise por aqui o melhor horário para voltarmos.'
+      '': feito => 'Estamos no local para entregar o seu pedido ' + feito + '. Por favor, peça para alguém receber a entrega.',
+      entregue: feito => 'O seu pedido ' + feito + ' foi entregue. Obrigado pela preferência!',
+      devolucao: feito => 'Estivemos no local, mas a entrega do seu pedido ' + feito + ' não foi concluída. Em caso de dúvida, fale com o seu vendedor.',
+      fechado: feito => 'Estamos no local para entregar o seu pedido ' + feito + ' e não encontramos ninguém para receber. Por favor, avise por aqui se alguém pode receber agora ou o melhor horário para voltarmos.'
     };
-    function whatsDoCliente(fone, p, pedidos) {
+    function whatsDoCliente(fone, p) {
       const numero = fone.getAttribute('href').replace(/\D/g, '');
       if (!/^55\d\d9\d{8}$/.test(numero)) return null;
       const a = criar('a', 'btn-whats');
@@ -243,13 +245,13 @@
       a.rel = 'noopener';
       a.setAttribute('aria-label', 'WhatsApp de ' + p.cliente + ', ' + numero.slice(2, 4) + ' ' + numero.slice(4, 9) + '-' + numero.slice(9));
       a.addEventListener('click', () => {
-        const agora = new Date(), h = agora.getHours();
-        const hoje = [agora.getFullYear(), agora.getMonth() + 1, agora.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-        const quando = diaAberto === hoje ? 'de hoje' : 'do dia ' + diaAberto.split('-').reverse().join('/');
+        const h = new Date().getHours();
+        const feito = 'feito no dia ' + diaAberto.split('-').reverse().join('/');
+        const notas = Object.values(p.notas || {}).flat();
         a.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(
           (h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite') + '! Aqui é da *Distribuidora OG*, revendedor autorizado Heineken.\n\n' +
-          TEXTO_CLIENTE[lerStatus(p.codigo) || ''](quando) + '\n\n' +
-          'Cliente: ' + bonito(p.cliente) + '\n' + pedidos.split(' · ').join('\n'));
+          TEXTO_CLIENTE[lerStatus(p.codigo) || ''](feito) + '\n\n' +
+          'Cliente: ' + bonito(p.cliente) + (notas.length ? '\n' + (notas.length > 1 ? 'Notas fiscais: ' : 'Nota fiscal: ') + notas.join(', ') : ''));
       });
       return a;
     }
@@ -293,7 +295,7 @@
 
       const avisar = q('.avisar-vendedor');
       if (avisar) {
-        const clientes = fones.map(a => whatsDoCliente(a, p, notas || 'Pedido ' + pedido)).filter(Boolean);
+        const clientes = fones.map(a => whatsDoCliente(a, p)).filter(Boolean);
         clientes.forEach((a, i) => { a.lastChild.textContent = 'Cliente' + (clientes.length > 1 ? ' ' + (i + 1) : ''); });
         avisar.prepend(...clientes);
         if (avisar.children.length) avisar.prepend(criar('p', '', 'Avisar pelo WhatsApp'));
