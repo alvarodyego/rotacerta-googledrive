@@ -28,6 +28,7 @@ import json
 import os
 import sys
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from typing import Callable
 
@@ -238,8 +239,9 @@ def enviar_revenda(token: str, biblioteca: str, revenda: Revenda, hoje: date, ul
     dias_abertos = [hoje - timedelta(days=n) for n in range(DIAS_ROTA_ABERTA + 1)]
     finalizadas = {d: f for d, f in controle.get("finalizadas", {}).items() if d < dias_abertos[-1].isoformat()}
     finalizadas.update(ler_finalizadas(dias_abertos, revenda))
-    contagens = {d.isoformat(): contar_marcacoes(d, revenda)
-                 for d in (hoje - timedelta(days=n) for n in range(DIAS_MARCAVEIS + 1))}
+    dias = [hoje - timedelta(days=n) for n in range(DIAS_MARCAVEIS + 1)]
+    with ThreadPoolExecutor(6) as fila:  # uma de cada vez, as tres revendas levavam mais de um minuto
+        contagens = dict(zip((d.isoformat() for d in dias), fila.map(lambda d: contar_marcacoes(d, revenda), dias)))
     agora = {"versoes": versoes, "ultima": ultima, "trocas": trocas, "finalizadas": finalizadas,
              "contagens": contagens, "conferido": hoje.isoformat(), "formato": FORMATO}
     if all(controle.get(k) == v for k, v in agora.items()):
