@@ -40,9 +40,14 @@ function sortear(letras: string, n: number): string {
   }
   return s;
 }
+// O caminhao tambem entra, pela placa (pedido da empresa, 01/01/2027): o codigo
+// e' a placa, e a senha padrao tambem.
+const ehPlaca = (codigo: string, perfil: string) => perfil === 'motorista' && /^[A-Z]{3}\d[A-Z\d]\d{2}$/.test(codigo);
+// A placa digitada como senha vale com ou sem traco, maiuscula ou minuscula.
+const semTraco = (codigo: string, senha: string) => (codigoDe(senha) === codigo ? codigo : senha);
 // Motorista digita na rua: so' numeros. Gestao: sem letras que se confundem.
-const senhaNova = (perfil: string) =>
-  perfil === 'motorista' ? sortear('0123456789', 6) : sortear('abcdefghjkmnpqrstuvwxyz23456789', 10);
+const senhaNova = (codigo: string, perfil: string) =>
+  ehPlaca(codigo, perfil) ? codigo : perfil === 'motorista' ? sortear('0123456789', 6) : sortear('abcdefghjkmnpqrstuvwxyz23456789', 10);
 
 function conferirSenha(senha: unknown, perfil: string): string {
   const s = typeof senha === 'string' ? senha : '';
@@ -63,7 +68,7 @@ async function abrirSessao(u: any) {
   await sql`update acesso.usuarios set ultimo_acesso = now() where codigo = ${u.codigo}`;
   return { sessao, usuario: publico(u) };
 }
-const publico = (u: any) => ({ codigo: u.codigo, nome: u.nome, perfil: u.perfil, gestor: u.gestor });
+const publico = (u: any) => ({ codigo: u.codigo, nome: u.nome, perfil: u.perfil, gestor: u.gestor, trocar: u.trocar_senha });
 
 async function config() {
   const [c] = await sql`select exigir_motorista, exigir_gestao from acesso.config`;
@@ -91,7 +96,8 @@ async function entrar(p: any, origem: string) {
   const senha = typeof p.senha === 'string' ? p.senha.slice(0, 200) : '';
   if (!codigo || !senha) throw new Recusa(400, 'Digite o código e a senha.');
   const acertou = await contarTentativa(codigo, origem);
-  const [u] = await sql`select *, senha = extensions.crypt(${senha}, senha) as confere
+  const digitada = ehPlaca(codigo, 'motorista') ? semTraco(codigo, senha) : senha;
+  const [u] = await sql`select *, senha = extensions.crypt(${digitada}, senha) as confere
     from acesso.usuarios where codigo = ${codigo}`;
   if (!u || !u.confere) throw new Recusa(401, 'Código ou senha incorretos.');
   if (!u.ativo) throw new Recusa(403, 'Acesso bloqueado. Fale com o administrativo.');
@@ -108,6 +114,23 @@ async function quem(sessao: unknown) {
     where s.resumo = ${await resumo(s)} and s.expira_em > now() and u.ativo`;
   if (!u) throw new Recusa(401, 'Entre de novo.');
   return u;
+}
+
+// Quem entrou com a senha padrao da placa cria a do caminhao. So' serve para
+// isso: depois de trocada, quem muda e' o gestor.
+async function criarMinhaSenha(p: any) {
+  const u = await quem(p.sessao);
+  if (!u.trocar_senha) throw new Recusa(403, 'A senha só pode ser trocada pelo administrativo.');
+  const senha = conferirSenha(p.senha, u.perfil);
+  if (codigoDe(senha) === u.codigo) throw new Recusa(400, 'Escolha uma senha diferente da placa.');
+  await sql.begin(async (tx: any) => {
+    const feito = await tx`update acesso.usuarios set senha = extensions.crypt(${senha}, extensions.gen_salt('bf', 10)),
+      senha_em = now(), trocar_senha = false where codigo = ${u.codigo} and trocar_senha returning codigo`;
+    if (!feito.length) throw new Recusa(403, 'A senha deste caminhão já foi trocada. Entre de novo.');
+    await tx`delete from acesso.sessoes where codigo = ${u.codigo} and resumo <> ${u.resumo}`;
+    await tx`insert into acesso.registro (quem, acao, alvo) values (${u.codigo}, 'criou a própria senha', ${u.codigo})`;
+  });
+  return { usuario: publico({ ...u, trocar_senha: false }) };
 }
 
 // Senha unica da gestao, de antes das individuais. Ficava legivel no Firestore;
@@ -209,8 +232,12 @@ async function gerir(eu: any, p: any) {
     if (!u) throw new Recusa(404, 'Acesso não encontrado.');
     return u;
   };
+  // A senha padrao da placa pede troca na primeira entrada, se a empresa quiser.
+  const [{ trocar_placa }] = await sql`select trocar_placa from acesso.config`;
+  const pedeTroca = (u: any, senha: string) => trocar_placa && ehPlaca(u.codigo, u.perfil) && senha === u.codigo;
   const gravarSenha = async (tx: any, u: any, senha: string) => {
-    await tx`update acesso.usuarios set senha = extensions.crypt(${senha}, extensions.gen_salt('bf', 10)), senha_em = now() where codigo = ${u.codigo}`;
+    await tx`update acesso.usuarios set senha = extensions.crypt(${senha}, extensions.gen_salt('bf', 10)), senha_em = now(),
+      trocar_senha = ${pedeTroca(u, senha)} where codigo = ${u.codigo}`;
     // Quem trocou a propria senha continua no aparelho em que esta'.
     await tx`delete from acesso.sessoes where codigo = ${u.codigo} and resumo <> ${eu.resumo}`;
     await tx`delete from acesso.tentativas where codigo = ${u.codigo}`;
@@ -237,7 +264,7 @@ async function gerir(eu: any, p: any) {
           await tx`update acesso.usuarios set nome = ${nome}, perfil = ${p.perfil} where codigo = ${codigo}`;
           // Perfil novo pede senha nova: a de motorista e' mais curta.
           if (mudou) {
-            await tx`update acesso.usuarios set senha = null, senha_em = null where codigo = ${codigo}`;
+            await tx`update acesso.usuarios set senha = null, senha_em = null, trocar_senha = false where codigo = ${codigo}`;
             await tx`delete from acesso.sessoes where codigo = ${codigo}`;
           }
           await anotar(tx, mudou ? 'mudou o perfil para ' + p.perfil : 'mudou o nome', codigo);
@@ -247,17 +274,18 @@ async function gerir(eu: any, p: any) {
     }
     case 'senha': {
       const u = await alvo();
-      const senha = p.senha ? conferirSenha(p.senha, u.perfil) : senhaNova(u.perfil);
+      const senha = p.senha ? conferirSenha(ehPlaca(u.codigo, u.perfil) ? semTraco(u.codigo, String(p.senha)) : p.senha, u.perfil) : senhaNova(u.codigo, u.perfil);
       await sql.begin((tx: any) => gravarSenha(tx, u, senha));
       return { ...await lista(), senhas: [{ codigo: u.codigo, nome: u.nome, senha }] };
     }
     case 'gerar': { // todos os motoristas ativos que ainda nao tem senha
       const sem = await sql`select * from acesso.usuarios where perfil = 'motorista' and ativo and senha is null order by codigo limit 60`;
-      const senhas = sem.map((u: any) => ({ codigo: u.codigo, nome: u.nome, senha: senhaNova(u.perfil) }));
+      const senhas = sem.map((u: any) => ({ codigo: u.codigo, nome: u.nome, senha: senhaNova(u.codigo, u.perfil) }));
+      const linhas = senhas.map((s: any, i: number) => ({ ...s, trocar: pedeTroca(sem[i], s.senha) }));
       // Um comando so' para todos: um por vez passava do tempo de espera da tela.
       await sql.begin(async (tx: any) => {
-        await tx`update acesso.usuarios u set senha = extensions.crypt(n.senha, extensions.gen_salt('bf', 10)), senha_em = now()
-          from jsonb_to_recordset(${tx.json(senhas)}::jsonb) as n(codigo text, senha text) where u.codigo = n.codigo`;
+        await tx`update acesso.usuarios u set senha = extensions.crypt(n.senha, extensions.gen_salt('bf', 10)), senha_em = now(), trocar_senha = n.trocar
+          from jsonb_to_recordset(${tx.json(linhas)}::jsonb) as n(codigo text, senha text, trocar boolean) where u.codigo = n.codigo`;
         await anotar(tx, 'criou senha para ' + senhas.length + ' motoristas');
       });
       return { ...await lista(), senhas };
@@ -323,6 +351,7 @@ Deno.serve(async (req: Request) => {
       case 'posicao': return responde(await gravarPosicao(p));
       case 'posicoes': return responde(await lerPosicoes(p));
       case 'ativar': return responde(await ativar(p));
+      case 'minhaSenha': return responde(await criarMinhaSenha(p));
       case 'conferir': {
         const u = await quem(p.sessao);
         // Quem usa sempre nao precisa digitar de novo.
