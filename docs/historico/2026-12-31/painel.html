@@ -377,10 +377,12 @@ function mostrarSituacaoCaminhoes() {
 }
 
 
+const PLACAS_SEM_AVISO = ["QKA-2010", "RAS-6161"];
 function clientesEmDuasCargas(rotas, ajustes) {
   const clientes = new Map();
   rotas.filter(r => !foiExcluida(r)).forEach(rota => {
     const ajuste = ajustes[rota.id] || {};
+    if (PLACAS_SEM_AVISO.includes(ajuste.veiculo || rota.veiculo)) return;
     rota.paradas.filter(p => !(ajuste.removidos || []).includes(p.codigo)).forEach(p => {
       if (!clientes.has(p.codigo)) clientes.set(p.codigo, { codigo: p.codigo, cliente: p.cliente, cargas: [] });
       clientes.get(p.codigo).cargas.push({ romaneio: rota.id, placa: ajuste.veiculo || rota.veiculo,
