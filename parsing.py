@@ -24,8 +24,8 @@ class Entrega:
     pedido_num: str
     peso_kg: float
     valor: float
-    latitude: float
-    longitude: float
+    latitude: float | None  # None = sem localizacao no cadastro
+    longitude: float | None
     hora_chegada: str
     hora_duracao_parada: str
     hora_entrega_original: str

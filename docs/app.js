@@ -342,7 +342,7 @@
       proxima.disabled = !p;
       proxima.textContent = p ? (lerStatus(p.codigo) ? 'Voltar em: ' : 'Próxima: ') + p.seq + '. ' + p.cliente
         : 'Todas as paradas foram marcadas.';
-      if (p && !velha && !aproximada) {
+      if (p && p.lat !== null && !velha && !aproximada) {
         const m = mapa.distance([ultima.latitude, ultima.longitude], [p.lat, p.lon]);
         proxima.append(criar('small', '', (m < 1000 ? Math.round(m / 10) * 10 + ' m'
           : (m / 1000).toFixed(1).replace('.', ',') + ' km') + ' em linha reta'));

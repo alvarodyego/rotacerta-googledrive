@@ -11,7 +11,8 @@ from __future__ import annotations
 
 import io
 from calendar import monthrange
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+from math import cos, hypot, radians
 
 import xlsxwriter
 
@@ -19,6 +20,9 @@ CLIENTE, FORA = "No cliente", "Fora dos clientes"
 ENTREGUE, DEVOLUCAO, FECHADO, SEM = "Entregue", "Devolução", "Voltar depois / Fechado", "Sem marcação"
 LOCAL_SIM, LOCAL_JUNTO, LOCAL_NAO, LOCAL_SEM = ("Sim", "Junto com outra parada", "Não registrada", "Placa sem rastreador")
 SEM_MOTORISTA = "Não informado"
+NO_CLIENTE_M = 150    # o mesmo de registrar_paradas.py
+MINIMO_CLIENTES = 5   # com menos, um cliente vizinho ja' confunde
+DIAS_DE_ENTREGA = 5
 # Com pedidos diferentes na mesma parada, vale o que ainda pede atencao.
 ORDEM = (SEM, FECHADO, DEVOLUCAO, ENTREGUE)
 
@@ -63,6 +67,33 @@ def clientes_das_rotas(entregas: list[dict], paradas: list[dict], desde: date) -
     return sorted(linhas, key=lambda l: (l["DataRota"], l["Motorista"], l["Romaneio"], l["Cliente"]))
 
 
+def conferir_placas(entregas: list[dict], paradas: list[dict], desde: date) -> list[dict]:
+    """Cargas em que o caminhao dos Pedidos quase nao parou nos clientes e outro
+    parou: a placa deve estar trocada, e as paradas contam para o motorista errado."""
+    perto = lambda c, p: hypot((c[1] - p[1]) * cos(radians(c[0])), c[0] - p[0]) * 111195 <= NO_CLIENTE_M
+    por_placa: dict[str, list[tuple[str, tuple[float, float]]]] = {}
+    for p in paradas:
+        if p["Tipo"] in (CLIENTE, FORA):
+            por_placa.setdefault(p["Placa"], []).append((p["Data"], (float(p["Latitude"]), float(p["Longitude"]))))
+    cargas: dict[str, dict] = {}
+    for l in entregas:
+        if l["EmRota"] == "Sim" and l["SituacaoRota"] != "Programada" and l["DataRota"] >= desde.isoformat() and l["Latitude"]:
+            cargas.setdefault(l["Romaneio"], {**l, "lugares": {}})["lugares"][l["CodigoCliente"]] = (
+                float(l["Latitude"]), float(l["Longitude"]))
+    achados = []
+    for c in cargas.values():
+        n = len(c["lugares"])
+        if n < MINIMO_CLIENTES or c["Placa"] not in por_placa:
+            continue
+        ate = (date.fromisoformat(c["DataRota"]) + timedelta(days=DIAS_DE_ENTREGA)).isoformat()
+        parou = {placa: sum(any(perto(lugar, p) for d, p in lugares if c["DataRota"] < d <= ate) for lugar in c["lugares"].values())
+                 for placa, lugares in por_placa.items()}
+        outra = max((k for k in parou if k != c["Placa"]), key=parou.get, default="")
+        if outra and parou[c["Placa"]] < 0.3 * n and parou[outra] >= 0.5 * n:
+            achados.append({**c, "Clientes": n, "Parou": parou[c["Placa"]], "Outra": outra, "OutraParou": parou[outra]})
+    return sorted(achados, key=lambda c: (c["DataRota"], c["Romaneio"]))
+
+
 def montar_relatorio(mes: date, paradas: list[dict], entregas: list[dict], enderecos: dict[str, str],
                      inicio: date, entregas_desde: date, agora: datetime) -> bytes:
     do_mes = [p for p in paradas if p["Data"].startswith(f"{mes:%Y-%m}") and p["Tipo"] in (CLIENTE, FORA)]
@@ -87,6 +118,7 @@ def montar_relatorio(mes: date, paradas: list[dict], entregas: list[dict], ender
 
     resumo = livro.add_worksheet("Resumo")
     folha_p, folha_c = livro.add_worksheet("Paradas"), livro.add_worksheet("Clientes da rota")
+    folha_t = livro.add_worksheet("Conferir placa")
     ajuda = livro.add_worksheet("Como ler")
 
     def tabela(folha, colunas: list[tuple], linhas: list[list]) -> None:
@@ -134,9 +166,21 @@ def montar_relatorio(mes: date, paradas: list[dict], entregas: list[dict], ender
                      ("Situação marcada", 22, texto), ("Parada no local", 23, texto), ("Minutos parado", 10, inteiro),
                      ("Paradas", 9, inteiro), ("Contada em", 24, texto)], linhas_c)
 
+    # A carga sai no dia seguinte: a da vespera do inicio ja' tem as paradas todas.
+    trocadas = conferir_placas(entregas, paradas, inicio - timedelta(days=1))
+    linhas_t = [[_data(c["DataRota"]), c["Romaneio"], quem(c), c["Placa"], c["Clientes"], c["Parou"], c["Outra"], c["OutraParou"]]
+                for c in trocadas] or [[None, "Nenhuma carga para conferir", *[None] * 6]]
+    tabela(folha_t, [("Data da rota", 12, data), ("Romaneio", 28, texto), ("Motorista nos Pedidos", 14, texto),
+                     ("Placa nos Pedidos", 13, texto), ("Clientes na carga", 12, inteiro), ("Clientes em que essa placa parou", 18, inteiro),
+                     ("Placa que deve ter feito a entrega", 20, texto), ("Clientes em que ela parou", 16, inteiro)], linhas_t)
+
     ultimo = mes.replace(day=monthrange(mes.year, mes.month)[1])
     resumo.write_string(0, 0, f"Motoristas: paradas e entregas de {mes:%m/%Y}", titulo)
     resumo.write_string(1, 0, f"Atualizado em {agora:%d/%m/%Y às %H:%M}. Troque as datas em amarelo para mudar o período.", f(font_color="#55625B"))
+    if trocadas:
+        n = len(trocadas)
+        resumo.write_string(3, 0, f"Atenção: {n} carga{'s' if n > 1 else ''} com placa que parece trocada. Veja a aba Conferir placa antes de "
+                            "avaliar o motorista.", f(bold=True, font_color="#B45309"))
     resumo.write_string(2, 0, "De", rotulo)
     resumo.write_datetime(2, 1, datetime(mes.year, mes.month, 1), campo)
     resumo.write_string(2, 2, "Até", rotulo)
@@ -201,7 +245,10 @@ def montar_relatorio(mes: date, paradas: list[dict], entregas: list[dict], ender
             "\"Junto com outra parada\", para não contar o tempo duas vezes.",
             "Entregue sem parada registrada: o motorista marcou Entregue, mas o rastreador não mostra o caminhão parado ali. É motivo para "
             "conferir, não prova: pode ser localização errada no cadastro, placa trocada no pedido ou entrega em outro dia.",
-            "Motorista com dois números (723 / 724): o caminhão levava rotas dos dois no mesmo dia, e a parada fora dos clientes não diz de qual era.",
+            "Caminhão com duas cargas no mesmo dia: a parada fora dos clientes fica com a carga do último cliente em que ele parou. Antes do "
+            "primeiro cliente, com a carga desse primeiro.",
+            "Conferir placa: cargas em que o caminhão dos Pedidos quase não parou nos clientes e outro caminhão parou em metade deles ou mais. "
+            "Nelas, as paradas ficam com o motorista errado. Corrija com Trocar motorista ou placa, no painel do controlador.",
             "Uma rota pode levar 2 ou 3 dias. Por isso as paradas contam pela data em que aconteceram e as entregas pela data da rota.",
             f"Entregas e devoluções contam só nas rotas de {entregas_desde:%d/%m/%Y} em diante: as anteriores foram marcadas Entregue em lote, "
             "na implantação. As paradas delas aparecem normalmente.",

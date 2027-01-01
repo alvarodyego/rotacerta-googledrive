@@ -310,7 +310,7 @@ window.Acesso = (function () {
     if (diaBanco && window.firebase) {
       firebase.firestore().collection('ajustes_rotas').where('data', '==', diaBanco).onSnapshot(achados => {
         const excluidas = new Set(), trocas = new Map();
-        achados.forEach(doc => { const d = doc.data(); if (d.excluida) excluidas.add(d.pagina); else trocas.set(d.rota_id, d); });
+        achados.forEach(doc => { const d = doc.data(); if (d.excluida) excluidas.add(d.rota_id); else trocas.set(d.rota_id, d); });
         itens.forEach(li => {
           const troca = trocas.get(li.dataset.rota) || {}, placa = li.querySelector('.placa'), quem = li.querySelector('.quem');
           if (quem) {
@@ -319,7 +319,8 @@ window.Acesso = (function () {
             placa.textContent = troca.veiculo || placa.dataset.original;
             quem.textContent = troca.motorista_numero ? 'Motorista ' + troca.motorista_numero : quem.dataset.original;
           }
-          li.style.display = excluidas.has(li.dataset.pagina) ? 'none' : '';
+          // Lista de dia antigo: a exclusao ainda e' pela pagina.
+          li.style.display = excluidas.has('excluida_' + (li.dataset.exclusao || li.dataset.pagina)) ? 'none' : '';
         });
       }, err => console.error('Trocas de ' + nome + ' nao carregaram:', err));
     }
