@@ -166,22 +166,29 @@ class TestExecucao(unittest.TestCase):
 
     def test_historico_fora_do_ar_usa_as_posicoes_e_tenta_de_novo(self):
         agora = datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA)
-        self.assertIn("1 pelas posicoes de 10 em 10 min", self.rodar(agora, "falha"))
+        self.assertIn("1 completados pelas posicoes de 10 em 10 min", self.rodar(agora, "falha"))
         self.assertEqual(self.controle()["fechados"], [])
         self.rodar(agora + timedelta(hours=1))
         self.assertEqual({l["Fonte"] for l in self.paradas()}, {"Histórico do rastreador"})
 
     def test_falha_passageira_do_historico_e_calculo_novo_refaz_o_dia(self):
         agora = datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA)
-        self.assertIn("0 pelas posicoes de 10 em 10 min, 1 falha(s)", self.rodar(agora, "uma"))
+        self.assertIn("0 completados pelas posicoes de 10 em 10 min, 1 falha(s)", self.rodar(agora, "uma"))
         with mock.patch.object(rp, "VERSAO", 99):
             self.assertIn("1 caminhoes", self.rodar(agora + timedelta(minutes=10)))
         self.assertEqual(self.controle()["versao"], 99)
 
     def test_dia_cortado_e_lido_aos_pedacos(self):
         self.arquivos[f"{GERAL}/122026/POSICOES 2026-12-30.csv"] += b"\r\n2026-12-29;R1;ABC-1D23;721;2026-12-30 06:10:00;-7.227;-48.249;0;Rua A"
-        self.assertIn("0 pelas posicoes", self.rodar(datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA), "cortado"))
+        self.assertIn("0 completados pelas posicoes", self.rodar(datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA), "cortado"))
         self.assertEqual({l["Fonte"] for l in self.paradas()}, {"Histórico do rastreador"})
+
+    def test_buraco_no_historico_e_tapado_pelas_posicoes(self):
+        self.arquivos[f"{GERAL}/122026/POSICOES 2026-12-30.csv"] += b"\r\n2026-12-29;R1;ABC-1D23;721;2026-12-30 21:30:00;-7.227;-48.249;0;Rua A"
+        self.rodar(datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA))
+        self.assertEqual([(l["Minutos"], l["Fonte"]) for l in self.paradas() if l["Tipo"] == rp.CLIENTE],
+                         [("20", "Histórico e posições de 10 em 10 min")])
+        self.assertEqual(self.paradas()[-1]["Saida"], "21:30")
 
     def test_historico_com_poucas_leituras_a_menos_vale(self):
         cheio = [p(f"{h:02}:00", BAR) for h in range(6, 16)]
