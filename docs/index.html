@@ -236,29 +236,22 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="index.html"><img src="assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>Rotas do dia</h1>
-    <div class="sub">Atualizado em 01/01/2027 08:05</div>
+    <div class="sub">Atualizado em 01/01/2027 08:20</div>
   </div>
 </header>
 <div class="filtro-data">
   <label for="seletorAno">Ver rotas de:</label>
   <select id="seletorAno" class="compacta"></select>
   <select id="seletorMes" class="compacta"></select>
-  <select id="seletorData"><option value="2026-12-30">30/12/2026 (hoje)</option></select>
+  <select id="seletorData"><option value="2026-12-31">31/12/2026 (hoje)</option></select>
   <a href="index.html">Ir para hoje</a>
 </div>
-<div class="aviso-linha-reta"><b>Conferir a placa:</b> a carga 20261230006 tem 11 paradas, mas está na placa OLL-3030, que não entra nas rotas.</div>
+<div class="aviso-linha-reta"><b>OLL-3030, sem localização no mapa:</b> GILDA ALENCAR (01190048, pedido 0011)</div>
 
 <main>
   <ul class="lista-rotas">
-    <li data-pagina="OLL-3030-Motorista-799" data-rota="20261230001" data-exclusao="20261230001"><a href="rotas/OLL-3030-Motorista-799.html"><span class="placa">OLL-3030</span><span class="nome"><span class="quem">Motorista 799</span><small>1 parada &middot; 13.6 km</small></span></a></li>
-    <li data-pagina="OLL-3030-Motorista-799-2" data-rota="20261230005" data-exclusao="20261230005"><a href="rotas/OLL-3030-Motorista-799-2.html"><span class="placa">OLL-3030</span><span class="nome"><span class="quem">Motorista 799</span><small>1 parada &middot; 20.8 km</small></span></a></li>
-    <li data-pagina="OLL-3030-Motorista-799-3" data-rota="20261230007" data-exclusao="20261230007"><a href="rotas/OLL-3030-Motorista-799-3.html"><span class="placa">OLL-3030</span><span class="nome"><span class="quem">Motorista 799</span><small>1 parada &middot; 20.8 km</small></span></a></li>
-    <li data-pagina="TVA-5A26-Motorista-729" data-rota="20261230009" data-exclusao="20261230009"><a href="rotas/TVA-5A26-Motorista-729.html"><span class="placa">TVA-5A26</span><span class="nome"><span class="quem">Motorista 729</span><small>41 paradas &middot; 340.4 km</small></span></a></li>
-    <li data-pagina="RMB-6G40-Motorista-721" data-rota="20261230010" data-exclusao="20261230010"><a href="rotas/RMB-6G40-Motorista-721.html"><span class="placa">RMB-6G40</span><span class="nome"><span class="quem">Motorista 721</span><small>48 paradas &middot; 238.3 km</small></span></a></li>
-    <li data-pagina="RMB-6G43-Motorista-730" data-rota="20261230011" data-exclusao="20261230011"><a href="rotas/RMB-6G43-Motorista-730.html"><span class="placa">RMB-6G43</span><span class="nome"><span class="quem">Motorista 730</span><small>57 paradas &middot; 318.3 km</small></span></a></li>
-    <li data-pagina="RMB-6G37-Motorista-723" data-rota="20261230012" data-exclusao="20261230012"><a href="rotas/RMB-6G37-Motorista-723.html"><span class="placa">RMB-6G37</span><span class="nome"><span class="quem">Motorista 723</span><small>18 paradas &middot; 109.4 km</small></span></a></li>
-    <li data-pagina="OLL-3030-Motorista-799-4" data-rota="20261230013" data-exclusao="20261230013"><a href="rotas/OLL-3030-Motorista-799-4.html"><span class="placa">OLL-3030</span><span class="nome"><span class="quem">Motorista 799</span><small>26 paradas &middot; 28.4 km</small></span></a></li>
-    <li data-pagina="RMB-6G42-Motorista-728" data-rota="20261230014" data-exclusao="20261230014"><a href="rotas/RMB-6G42-Motorista-728.html"><span class="placa">RMB-6G42</span><span class="nome"><span class="quem">Motorista 728</span><small>24 paradas &middot; 31.1 km</small></span></a></li>
+    <li data-pagina="OLL-3030-Motorista-799" data-rota="20261231001" data-exclusao="20261231001"><a href="rotas/OLL-3030-Motorista-799.html"><span class="placa">OLL-3030</span><span class="nome"><span class="quem">Motorista 799</span><small>1 parada &middot; 11.9 km</small></span></a></li>
+    <li data-pagina="OLL-3030-Motorista-799-2" data-rota="20261231002" data-exclusao="20261231002"><a href="rotas/OLL-3030-Motorista-799-2.html"><span class="placa">OLL-3030</span><span class="nome"><span class="quem">Motorista 799</span><small>1 parada &middot; 18.1 km</small></span></a></li>
   </ul>
   <p class="rota-excluida" id="semRotas" style="display:none;">Nenhuma rota disponível nesta data.</p>
 </main>
@@ -314,12 +307,12 @@ fetch('historico/manifest.json').then(r => r.json()).then(dias => {
     if (diasDoMes.length) selDia.value = diasDoMes[0].data;
   }
 
-  const anoAtual = '2026-12-30'.slice(0, 4);
-  const mesAtual = '2026-12-30'.slice(5, 7);
+  const anoAtual = '2026-12-31'.slice(0, 4);
+  const mesAtual = '2026-12-31'.slice(5, 7);
   popularAnos(anoAtual);
   popularMeses(selAno.value, mesAtual);
   popularDias(selAno.value, selMes.value);
-  selDia.value = '2026-12-30';
+  selDia.value = '2026-12-31';
 
   function navegarParaDiaSelecionado() {
     if (selDia.value) window.location.href = 'historico/' + selDia.value + '/index.html';
@@ -344,7 +337,7 @@ fetch('historico/manifest.json').then(r => r.json()).then(dias => {
 // Esconde da lista as rotas excluidas no painel administrativo.
 try {
   firebase.initializeApp({"apiKey": "AIzaSyDZpcc1GgdbknHdkuI4dOx1myDR6PsLPic", "authDomain": "rotacertaog.firebaseapp.com", "projectId": "rotacertaog", "storageBucket": "rotacertaog.firebasestorage.app", "messagingSenderId": "1048075742585", "appId": "1:1048075742585:web:424f99f9a29fa0f23593a8"});
-  firebase.firestore().collection('ajustes_rotas').where('data', '==', '2026-12-30')
+  firebase.firestore().collection('ajustes_rotas').where('data', '==', '2026-12-31')
     .onSnapshot(snapshot => {
       const excluidas = new Set();
       const trocas = new Map();

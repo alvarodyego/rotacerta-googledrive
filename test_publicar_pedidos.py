@@ -83,6 +83,7 @@ class TestAtualizar(unittest.TestCase):
             self.assertEqual('id="btnExcluirTodas"' in pagina, nome == "admin.html", nome)
             self.assertNotRegex(pagina, r"<details[^>]* open")
             self.assertNotIn("card.open = true", pagina)
+            self.assertNotIn("Corrija motorista", pagina)
             self.assertIn('<span class="ao-abrir">Ver mapa das entregas', pagina)
             if nome == "admin.html":
                 gaveta = pagina[pagina.index('<details class="gaveta" id="gavetaExclusao">'):pagina.index("Ajustar rotas de hoje</h2>")]
@@ -109,8 +110,10 @@ class TestAtualizar(unittest.TestCase):
     def test_painel_carrega_os_caminhoes_ao_vivo(self):
         self.rodar(20)
         for pasta, raiz in (("", ""), ("/historico/2026-12-28", "../../")):
-            with open(f"{self.docs}{pasta}/painel.html", encoding="utf-8") as f:
-                self.assertIn(f'<script src="{raiz}caminhoes.js"></script>', f.read())
+            # Posicao e' so' da gestao: nunca no supervisor de vendas.
+            for nome, tem in (("painel", True), ("admin", True), ("analista", False), ("vendas", False)):
+                with open(f"{self.docs}{pasta}/{nome}.html", encoding="utf-8") as f:
+                    self.assertEqual(f'<script src="{raiz}caminhoes.js"></script>' in f.read(), tem or nome == "vendas", nome)
 
     def test_contatos_do_whatsapp(self):
         def c(titulo, tel="63999990001", revenda="Araguaína"):

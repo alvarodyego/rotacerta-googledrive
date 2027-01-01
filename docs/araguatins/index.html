@@ -236,27 +236,22 @@ main > .secao-titulo:first-child { margin-top: 8px; }
   <a class="topo-logo" href="index.html"><img src="../assets/logo-og.png" width="240" height="166" alt="OG Distribuidora de Bebidas"></a>
   <div>
     <h1>Rotas do dia</h1>
-    <div class="sub">Atualizado em 01/01/2027 08:06</div>
+    <div class="sub">Atualizado em 01/01/2027 08:21</div>
   </div>
 </header>
 <div class="filtro-data">
   <label for="seletorAno">Ver rotas de:</label>
   <select id="seletorAno" class="compacta"></select>
   <select id="seletorMes" class="compacta"></select>
-  <select id="seletorData"><option value="2026-12-30">30/12/2026 (hoje)</option></select>
+  <select id="seletorData"><option value="2026-12-31">31/12/2026 (hoje)</option></select>
   <a href="index.html">Ir para hoje</a>
 </div>
-<div class="aviso-linha-reta"><b>RMB-6G39, sem localização no mapa:</b> BAR DA CELDA (00170187, pedido 0066)</div>
+<div class="aviso-linha-reta"><b>QKA-2010, sem localização no mapa:</b> AJUDANTE MARCELO (00011459, pedido 0015)</div>
 
 <main>
   <ul class="lista-rotas">
-    <li data-pagina="QKA-2010-Motorista-740" data-rota="20261230002" data-exclusao="20261230002"><a href="rotas/QKA-2010-Motorista-740.html"><span class="placa">QKA-2010</span><span class="nome"><span class="quem">Motorista 740</span><small>1 parada &middot; 4.5 km</small></span></a></li>
-    <li data-pagina="QKA-2010-Motorista-740-2" data-rota="20261230003" data-exclusao="20261230003"><a href="rotas/QKA-2010-Motorista-740-2.html"><span class="placa">QKA-2010</span><span class="nome"><span class="quem">Motorista 740</span><small>1 parada &middot; 2.5 km</small></span></a></li>
-    <li data-pagina="QKA-2010-Motorista-700" data-rota="20261230004" data-exclusao="20261230004"><a href="rotas/QKA-2010-Motorista-700.html"><span class="placa">QKA-2010</span><span class="nome"><span class="quem">Motorista 700</span><small>5 paradas &middot; 4.5 km</small></span></a></li>
-    <li data-pagina="QKA-2010-Motorista-740-3" data-rota="20261230005" data-exclusao="20261230005"><a href="rotas/QKA-2010-Motorista-740-3.html"><span class="placa">QKA-2010</span><span class="nome"><span class="quem">Motorista 740</span><small>1 parada &middot; 1.2 km</small></span></a></li>
-    <li data-pagina="RMA-4H84-Motorista-704" data-rota="20261230006" data-exclusao="20261230006"><a href="rotas/RMA-4H84-Motorista-704.html"><span class="placa">RMA-4H84</span><span class="nome"><span class="quem">Motorista 704</span><small>25 paradas &middot; 225.8 km</small></span></a></li>
-    <li data-pagina="TVA-4J64-Motorista-703" data-rota="20261230007" data-exclusao="20261230007"><a href="rotas/TVA-4J64-Motorista-703.html"><span class="placa">TVA-4J64</span><span class="nome"><span class="quem">Motorista 703</span><small>8 paradas &middot; 6.1 km</small></span></a></li>
-    <li data-pagina="RMB-6G39-Motorista-702" data-rota="20261230008" data-exclusao="20261230008"><a href="rotas/RMB-6G39-Motorista-702.html"><span class="placa">RMB-6G39</span><span class="nome"><span class="quem">Motorista 702</span><small>31 paradas &middot; 188.7 km</small></span></a></li>
+    <li data-pagina="QKA-2010-Motorista-740" data-rota="20261231002" data-exclusao="20261231002"><a href="rotas/QKA-2010-Motorista-740.html"><span class="placa">QKA-2010</span><span class="nome"><span class="quem">Motorista 740</span><small>2 paradas &middot; 3.6 km</small></span></a></li>
+    <li data-pagina="QKA-2010-Motorista-740-2" data-rota="20261231003" data-exclusao="20261231003"><a href="rotas/QKA-2010-Motorista-740-2.html"><span class="placa">QKA-2010</span><span class="nome"><span class="quem">Motorista 740</span><small>1 parada &middot; 2.8 km</small></span></a></li>
   </ul>
   <p class="rota-excluida" id="semRotas" style="display:none;">Nenhuma rota disponível nesta data.</p>
 </main>
@@ -312,12 +307,12 @@ fetch('historico/manifest.json').then(r => r.json()).then(dias => {
     if (diasDoMes.length) selDia.value = diasDoMes[0].data;
   }
 
-  const anoAtual = '2026-12-30'.slice(0, 4);
-  const mesAtual = '2026-12-30'.slice(5, 7);
+  const anoAtual = '2026-12-31'.slice(0, 4);
+  const mesAtual = '2026-12-31'.slice(5, 7);
   popularAnos(anoAtual);
   popularMeses(selAno.value, mesAtual);
   popularDias(selAno.value, selMes.value);
-  selDia.value = '2026-12-30';
+  selDia.value = '2026-12-31';
 
   function navegarParaDiaSelecionado() {
     if (selDia.value) window.location.href = 'historico/' + selDia.value + '/index.html';
@@ -342,7 +337,7 @@ fetch('historico/manifest.json').then(r => r.json()).then(dias => {
 // Esconde da lista as rotas excluidas no painel administrativo.
 try {
   firebase.initializeApp({"apiKey": "AIzaSyDZpcc1GgdbknHdkuI4dOx1myDR6PsLPic", "authDomain": "rotacertaog.firebaseapp.com", "projectId": "rotacertaog", "storageBucket": "rotacertaog.firebasestorage.app", "messagingSenderId": "1048075742585", "appId": "1:1048075742585:web:424f99f9a29fa0f23593a8"});
-  firebase.firestore().collection('ajustes_rotas').where('data', '==', '2026-12-30_2737')
+  firebase.firestore().collection('ajustes_rotas').where('data', '==', '2026-12-31_2737')
     .onSnapshot(snapshot => {
       const excluidas = new Set();
       const trocas = new Map();
