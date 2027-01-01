@@ -750,7 +750,7 @@ window.Acesso = (function () {
   async function numerosDoDia(d) {
     const chave = quemDirige() + ' ' + d.pasta + d.dia, hoje = diaLocal(0), guardado = (ler('acesso_mes') || {})[chave];
     if (guardado && (guardado.fixo || guardado.em === hoje)) return guardado.n;
-    const n = { entregue: 0, devolucao: 0, fechado: 0, rotas: 0 };
+    const n = { entregue: 0, fechado: 0, rotas: 0 };
     let completo = true;
     const rotas = await minhasRotas(d);
     for (const r of rotas) {
@@ -765,8 +765,8 @@ window.Acesso = (function () {
         const marca = marcas.get(p.chave) || marcas.get(p.codigo);
         if (!marca) return;
         feitas++;
-        // Devolucao conta os pedidos do cliente; as outras, clientes.
-        n[marca] += marca === 'devolucao' ? String(p.pedido).split(' / ').length : 1;
+        // A devolucao sai dos Pedidos (indicesDoMes), para a tela nao ter duas contas.
+        if (marca in n) n[marca]++;
       });
       if (feitas) n.rotas++;
       if (feitas < paradas.length) completo = false;
@@ -775,13 +775,14 @@ window.Acesso = (function () {
     if (fixo || (completo && d.dia < hoje)) gravar('acesso_mes', Object.assign(ler('acesso_mes') || {}, { [chave]: fixo ? { n, fixo } : { n, em: hoje } }));
     return n;
   }
-  // Indice de devolucao do mes, so' a porcentagem (indice_devolucao.py). Vem com a
-  // sessao: cada um recebe apenas o proprio.
-  async function indiceDoMes(mes) {
+  // Os dois indices de devolucao do mes (indice_devolucao.py). Vem com a sessao:
+  // cada um recebe apenas os proprios.
+  async function indicesDoMes(mes) {
     const r = await fetch(INDICES, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessao: login().sessao, mes }) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    const { devolucao } = await r.json();
-    return devolucao === null ? '–' : devolucao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+    const n = await r.json(), porcento = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+    return { faturamento: n.devolucao === null ? '–' : porcento(n.devolucao), pedidos: n.pedidos ? porcento(100 * n.devolvidos / n.pedidos) : '–',
+      conta: n.pedidos ? n.devolvidos.toLocaleString('pt-BR') + ' de ' + n.pedidos.toLocaleString('pt-BR') + ' pedidos' : '' };
   }
   // So' as marcacoes destes clientes, e nao as do dia inteiro: o banco cobra por leitura.
   async function marcasDe(diaBanco, codigos) {
@@ -898,7 +899,8 @@ window.Acesso = (function () {
     diasComRota().then(l => mes.append(...[...new Set(l.map(d => d.dia.slice(0, 7)))].map(m => new Option(nomeDoMes(m), m))))
       .catch(err => console.error('Lista de datas:', err));
 
-    const QUADROS = [['entregue', 'Clientes entregues'], ['devolucao', 'Pedidos devolvidos'], ['fechado', 'Clientes para voltar'], ['rotas', 'Rotas feitas'], ['indice', 'Índice de devolução']];
+    const QUADROS = [['entregue', 'Clientes entregues'], ['fechado', 'Clientes para voltar'], ['rotas', 'Rotas feitas'],
+      ['indice faturamento', 'Devolução no faturamento'], ['indice pedidos', 'Devolução nos pedidos']];
     let vezDoMes = 0;
     mostrarMes = async () => {
       const vez = ++vezDoMes, eu = login(), m = mes.value || (dia || diaLocal(0)).slice(0, 7);
@@ -910,10 +912,14 @@ window.Acesso = (function () {
         el('h2', { textContent: 'Meus números em ' + quando }),
         el('dl', {}, ...QUADROS.map(([qual, nome]) => el('div', { className: qual }, el('dt', { textContent: nome }), valores[qual] = el('dd', { textContent: '...' })))));
       if (antes) antes.replaceWith(caixa); else document.querySelector('main').append(caixa);
-      indiceDoMes(m).catch(err => { console.warn('Indice de devolucao:', err.message); return '–'; }).then(v => { valores.indice.textContent = v; });
+      indicesDoMes(m).catch(err => { console.warn('Indices de devolucao:', err.message); return { faturamento: '–', pedidos: '–', conta: '' }; }).then(v => {
+        valores['indice faturamento'].textContent = v.faturamento;
+        valores['indice pedidos'].textContent = v.pedidos;
+        if (v.conta) valores['indice pedidos'].previousSibling.append(el('small', { textContent: v.conta }));
+      });
       try {
         const lista = (await diasComRota()).filter(d => d.dia.startsWith(m) && d.dia <= diaLocal(0));
-        const soma = { entregue: 0, devolucao: 0, fechado: 0, rotas: 0 };
+        const soma = { entregue: 0, fechado: 0, rotas: 0 };
         for (let i = 0; i < lista.length; i += 6) {
           const grupo = await Promise.all(lista.slice(i, i + 6).map(numerosDoDia));
           if (vez !== vezDoMes) return;
