@@ -249,6 +249,12 @@ a página já traz; por isso, ao trocar `id` ou classe em `site_generator.py`,
 confira esses arquivos. Mudança só neles não pede `VERSAO_PAGINAS` novo. A letra
 é a Inter (`docs/assets/inter.woff2`, licença ao lado).
 
+Na lista do motorista (`docs/acesso.js`), **Última rota** leva ao último dia em que
+ele teve rota e **Mês** mostra os dias dele. O aviso **Falta finalizar** traz as
+rotas dele de dias anteriores sem finalização, com o dia e a placa: vale a partir
+de 01/01/2027 (`COBRA_DESDE`) e por 15 dias, porque depois disso o banco não aceita
+mais. Cliente sem localização no mapa só é avisado em "Todas as rotas", da gestão.
+
 ## Botões "Avisar o vendedor" e "Avisar o supervisor" (envio pelo motorista)
 
 Depois de marcar Entregue ou Devolução, o motorista vê dois
