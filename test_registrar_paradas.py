@@ -127,8 +127,11 @@ class TestExecucao(unittest.TestCase):
             self.chamadas = getattr(self, "chamadas", 0) + 1
             if historico == "falha" or (historico == "uma" and self.chamadas == 1):
                 raise rp.InfleetError("HTTP 500")
-            self.assertEqual(variaveis, {"id": "9", "de": "2026-12-30T03:00:00Z", "ate": "2026-12-31T03:00:00Z"})
-            return {"listVehiclePositions": self.historico}
+            self.assertEqual(variaveis["id"], "9")
+            self.assertGreaterEqual(variaveis["de"], "2026-12-30T03:00:00Z")
+            self.assertLessEqual(variaveis["ate"], "2026-12-31T03:00:00Z")
+            achados = [x for x in self.historico if variaveis["de"] <= x["fixTime"][:19] + "Z" < variaveis["ate"]]
+            return {"listVehiclePositions": achados[-6:] if historico == "cortado" else achados}
         ambiente = {"INFLEET_TOKEN": "segredo", "SP_LISTA_CONFIRMACOES": "b", "ORIGEM_LAT": str(BASE[0]), "ORIGEM_LON": str(BASE[1])}
         cliente = mock.Mock(codigo="1", endereco="RUA UM 10")
         with mock.patch.dict(os.environ, ambiente), mock.patch.object(rp, "datetime", wraps=datetime) as d, \
@@ -174,6 +177,11 @@ class TestExecucao(unittest.TestCase):
         with mock.patch.object(rp, "VERSAO", 99):
             self.assertIn("1 caminhoes", self.rodar(agora + timedelta(minutes=10)))
         self.assertEqual(self.controle()["versao"], 99)
+
+    def test_dia_cortado_e_lido_aos_pedacos(self):
+        self.arquivos[f"{GERAL}/122026/POSICOES 2026-12-30.csv"] += b"\r\n2026-12-29;R1;ABC-1D23;721;2026-12-30 06:10:00;-7.227;-48.249;0;Rua A"
+        self.assertIn("0 pelas posicoes", self.rodar(datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA), "cortado"))
+        self.assertEqual({l["Fonte"] for l in self.paradas()}, {"Histórico do rastreador"})
 
     def test_historico_com_poucas_leituras_a_menos_vale(self):
         cheio = [p(f"{h:02}:00", BAR) for h in range(6, 16)]
