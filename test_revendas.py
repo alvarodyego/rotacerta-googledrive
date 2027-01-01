@@ -74,6 +74,14 @@ class TestRevendas(unittest.TestCase):
         with open(estado, encoding="utf-8") as f:
             self.assertIn('"feito": true', f.read())
 
+    def test_codigo_do_motorista_diz_a_revenda(self):
+        # O site leva cada motorista para a revenda dele, sem perguntar.
+        with open("docs/acesso.js", encoding="utf-8") as f:
+            faixas = re.findall(r"\[(\d+), (\d+), '([a-z]*)/?'\]", re.search(r"const MOTORISTAS = (.*);", f.read())[1])
+        for revenda in (ARAGUAINA, *OUTRAS):
+            for codigo in range(revenda.motorista_min, revenda.motorista_max + 1):
+                self.assertEqual([p for de, ate, p in faixas if int(de) <= codigo <= int(ate)], [revenda.pasta], codigo)
+
 
 if __name__ == "__main__":
     unittest.main()

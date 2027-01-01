@@ -32,6 +32,10 @@ window.Acesso = (function () {
   const REVENDAS = [['', 'Araguaína'], ['guarai/', 'Guaraí'], ['araguatins/', 'Araguatins']];
   // O supervisor de vendas so' acompanha a propria revenda.
   const REVENDA_DO_SUPERVISOR = { 100: '', 400: '', 200: 'guarai/', 300: 'araguatins/' };
+  // Cada motorista e' de uma revenda so', e os codigos nao se repetem entre elas.
+  // Codigo fora daqui fica na revenda do endereco aberto.
+  const MOTORISTAS = [[700, 719, 'araguatins/'], [720, 739, ''], [740, 740, 'araguatins/'], [780, 798, 'guarai/'], [799, 799, '']];
+  const revendaDoMotorista = codigo => (MOTORISTAS.find(([de, ate]) => codigo >= de && codigo <= ate) || [])[2];
   const aqui = location.pathname.slice(RAIZ.pathname.length);
   const PASTA = (REVENDAS.find(([p]) => p && aqui.startsWith(p)) || [''])[0];
   const RECONFERIR_MS = 5 * 60000;
@@ -47,9 +51,11 @@ window.Acesso = (function () {
   // Pasta a que o acesso esta' preso, ou null se pode escolher.
   const presoEm = () => {
     const eu = login();
-    const pasta = eu && eu.usuario.perfil === 'supervisor' ? REVENDA_DO_SUPERVISOR[eu.usuario.codigo] : undefined;
+    const { perfil, codigo } = eu ? eu.usuario : {};
+    const pasta = perfil === 'supervisor' ? REVENDA_DO_SUPERVISOR[codigo] : perfil === 'motorista' ? revendaDoMotorista(codigo) : undefined;
     return pasta === undefined ? null : pasta;
   };
+  const ehMotorista = () => { const eu = login(); return !!eu && eu.usuario.perfil === 'motorista'; };
   const irParaCasa = () => {
     const preso = presoEm();
     location.href = RAIZ + (preso === null ? PASTA : preso) + CASA[login().usuario.perfil];
@@ -169,7 +175,7 @@ window.Acesso = (function () {
     '.acesso-tela button{width:100%;min-height:48px;border-radius:8px;border:0;background:#0a6b41;color:#fff;font:inherit;font-weight:600;cursor:pointer}' +
     '.acesso-tela button.outro{background:none;color:#0a6b41;font-size:.9rem;margin-top:6px}.acesso-tela button:disabled{opacity:.6}' +
     '.acesso-tela .erro{color:#c81e1e;margin:12px 0 0;min-height:1.4em}' +
-    '.lista-rotas li.de-outro,[hidden].acesso-revenda,#semRotaMinha[hidden]{display:none!important}' +
+    '.lista-rotas li.de-outro,#semRotaMinha[hidden]{display:none!important}' +
     '.acesso-quem{padding:12px 16px;text-align:center;font-size:.85rem;color:#55625b}.acesso-quem button{border:0;background:none;color:#0a6b41;font:inherit;font-weight:600;text-decoration:underline;min-height:44px;padding:0 8px;cursor:pointer}' }));
 
   let tela = null;
@@ -1051,6 +1057,8 @@ window.Acesso = (function () {
     if (antes) antes.remove();
     const data = document.querySelector('.filtro-data');
     if (!data || aqui.startsWith('teste-pedidos/')) return;
+    // O motorista nao escolhe: o codigo dele ja' diz a revenda (pedido da empresa, 01/01/2027).
+    if (ehMotorista()) return;
     const escolha = el('select', { id: 'seletorRevenda' }, ...REVENDAS.map(([p, nome]) => new Option(nome, p, p === PASTA, p === PASTA)));
     escolha.disabled = presoEm() === PASTA;
     if (naListaDeRotas && ehGestao()) {
@@ -1109,10 +1117,10 @@ window.Acesso = (function () {
     }
     aviso.hidden = !preso || minhas > 0;
     aviso.textContent = preso ? 'Nenhuma rota ' + (ehPlaca(eu.usuario.codigo) ? 'da placa ' + comTraco(eu.usuario.codigo) : 'do motorista ' + eu.usuario.codigo) +
-        ' nesta data e revenda.' : '';
-    // Sem rota aqui, a escolha da revenda fica: a dele pode ser outra.
-    const revenda = document.querySelector('.acesso-revenda');
-    if (revenda) revenda.hidden = preso && minhas > 0;
+        ' nesta data.' : '';
+    // Na lista de outra revenda so' fica quem tem rota nela (ajuda entre as unidades).
+    const casa = presoEm();
+    if (preso && !minhas && casa !== null && casa !== PASTA) irParaCasa();
   }
 
   // Sem internet a troca de motorista vem da copia do banco no celular.
@@ -1131,7 +1139,7 @@ window.Acesso = (function () {
       texto: 'Você entrou ' + comoEntrou(eu.usuario.codigo) + '. ' + (ehPlaca(eu.usuario.codigo)
         ? 'Se trocou de caminhão, entre com a placa dele.'
         : 'Se trocou de caminhão, peça ao controlador para mudar a rota para o seu código.'),
-      enviar: async () => { location.href = RAIZ + PASTA + 'index.html'; },
+      enviar: async () => irParaCasa(),
       outro: { texto: 'Entrar com outro código', acao: sair } });
   }
 
@@ -1249,6 +1257,14 @@ window.Acesso = (function () {
       }
     }
     if (exigida() && !abre(qual)) await outroAcesso(qual);
+    // O atalho do celular e o link antigo abrem Araguaina: leva cada motorista a' revenda dele.
+    // Quem veio de outra tela do site ("Ultima rota") escolheu este endereco.
+    const casa = presoEm();
+    if (ehMotorista() && casa !== null && casa !== PASTA && /^(index\.html)?$/.test(aqui.slice(PASTA.length)) &&
+        !document.referrer.startsWith(RAIZ.href)) {
+      irParaCasa();
+      await new Promise(() => {});
+    }
   }
   const outroAcesso = qual => pedirNaPorta(login() ? pedirOutro : pedirLogin, qual);
   // O servico nao aceitou mais a entrada que estava no aparelho.
