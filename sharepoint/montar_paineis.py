@@ -94,6 +94,9 @@ def codigo_caminhoes() -> str:
                       "  // A chave vem da pasta LOCALIZACAO, com a permissao da conta que abriu.\n  let chave = __amb.chave;\n")
     s = trocar_trecho(s, "    const a = criar('a', 'Liberar este aparelho pelo SharePoint');\n", "' (só a gestão).');\n",
                       "    p.append('Ela só abre para a gerência, a diretoria e a administração. Se for o seu caso, feche e abra os painéis de novo.');\n")
+    # O relatorio de la' vem pelo servico do site; aqui, do arquivo do SharePoint.
+    s = trocar(s, "    if (window.Porta) pelaEntrada(mes, baixar, gaveta.querySelector('p'));\n", "")
+    s = trocar_trecho(s, "  function pelaEntrada(mes, baixar, erro) {\n", "      baixando = false;\n    });\n  }\n", "")
     # O que so' vale na rota aberta pelo motorista, que aqui nao existe.
     s = trocar(s, "noPainel ? ORIGEM_GERAL : ORIGEM;", "ORIGEM_GERAL;")
     s = trocar_trecho(s, "    return noPainel ? gruposParaMapa(motoristaFiltroAtual())\n", "paradas: paradasEfetivas }];\n",

@@ -152,10 +152,10 @@ html .painel-linha.status-pendente .p-status { color: var(--texto-2); font-weigh
 html .painel-linha .btn-aviso { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px 0 8px; border: 0; background: none; color: var(--verde); font-size: 13.5px; font-weight: 600; }
 
 /* mapa das entregas */
-html .mapa-geral-details { position: relative; margin: 12px 0 0; padding: 0; border: 1px solid var(--borda); border-radius: 14px; background: #fff; overflow: hidden; }
+html .mapa-geral-details { position: relative; margin: 0 0 12px; padding: 0; border: 1px solid var(--borda); border-radius: 14px; background: #fff; overflow: hidden; }
 html .mapa-geral-details:not([open]), html .mapa-geral-details > summary { display: none; }
-html .mapa-geral { height: 60vh; min-height: 340px; isolation: isolate; }
-html .legenda-motoristas { gap: 6px 14px; padding: 12px 14px; font-size: 13px; }
+html .mapa-geral { height: 46vh; min-height: 300px; isolation: isolate; }
+html .legenda-motoristas { gap: 6px 14px; max-height: 92px; overflow: auto; box-sizing: border-box; padding: 12px 14px; font-size: 13px; }
 html .mapa-botao { position: absolute; top: 12px; right: 12px; z-index: 1000; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: #fff; color: var(--texto); box-shadow: 0 1px 5px rgba(0,0,0,.25); font: 600 14px/1 Inter, Roboto, system-ui, sans-serif; cursor: pointer; }
 html.mapa-cheio, html.mapa-cheio body { overflow: hidden; }
 html.mapa-cheio .mapa-geral-details { position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; margin: 0; border: 0; border-radius: 0; }
@@ -243,12 +243,6 @@ html .painel-atualizado { font-size: 12.5px; }
   html .rota-linha .ico { grid-column: auto; grid-row: auto; }
   html .rota-detalhe { padding: 4px 16px 14px; }
   html .rota-detalhe .topo-detalhe { display: flex; align-items: center; gap: 16px; } html .rota-detalhe .painel-contagem { flex: 1; } html .rota-detalhe .btn-troca { width: auto; min-height: 38px; margin: 8px 0; }
-  /* controlador e vendas: o mapa fica ao lado da lista */
-  html .palco.ao-lado { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 27vw, 380px); gap: 16px; align-items: start; }
-  html .palco.ao-lado .mapa-geral-details { position: sticky; top: 16px; margin: 0; } html .palco.ao-lado .mapa-geral { height: calc(100vh - 220px); max-height: 640px; }
-  html.mapa-cheio .palco.ao-lado .mapa-geral-details { position: fixed; top: 0; } html.mapa-cheio .palco.ao-lado .mapa-geral { height: 100vh; max-height: none; }
-  html .palco:not(.ao-lado) .mapa-geral-details { margin: 0 0 12px; }
-  html .ferramentas .so-sem-lado { display: none; }
   /* ADM Geral e analista: o ajuste abre ao lado da lista */
   html #listaAjustes { position: relative; }
   html #listaAjustes.rotas-do-dia:has(> [open]) { padding-right: 396px; border: 0; background: none; overflow: visible; }

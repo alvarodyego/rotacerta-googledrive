@@ -39,29 +39,23 @@
     const resumo = el('section', 'cartao-resumo');
     resumo.setAttribute('aria-label', 'Resumo do dia');
     const ferramentas = el('div', 'ferramentas');
-    const palco = el('div', 'palco' + (acompanha ? ' ao-lado' : ''));
+    const palco = el('div', 'palco');
     const principal = document.querySelector('main');
     mapa.before(caixa);
-    caixa.append(resumo);
+    // O mapa vem sempre primeiro e sempre aberto, antes dos numeros, dos
+    // caminhoes e das rotas (pedido da empresa, 01/01/2027).
+    caixa.append(mapa, resumo);
     if (id('duasCargas')) caixa.append(id('duasCargas'));
     caixa.append(ferramentas, el('h2', 'rotas-titulo', 'Rotas do dia'));
     if (id('exclusaoMsg')) caixa.append(id('exclusaoMsg'));
     document.querySelectorAll('.secao-titulo').forEach(t => t.remove());
     lista.classList.add('rotas-do-dia');
-    if (acompanha) { principal.before(caixa); palco.append(principal, mapa); caixa.append(palco); }
-    else { palco.append(mapa, lista); caixa.append(palco); principal.append(caixa); }
+    if (acompanha) { principal.before(caixa); palco.append(principal); caixa.append(palco); }
+    else { palco.append(lista); caixa.append(palco); principal.append(caixa); }
     if (id('statusConexao')) caixa.append(id('statusConexao'));
 
     // ---- botoes ----
     const apertado = (b, sim) => b.setAttribute('aria-pressed', String(sim));
-    const verMapa = botao(acompanha ? 'so-sem-lado' : '', 'mapa', 'Mapa', () => {
-      mapa.open = !mapa.open;
-      if (mapa.open) mapa.scrollIntoView({ block: 'center' });
-    });
-    mapa.addEventListener('toggle', () => { apertado(verMapa, mapa.open); if (!mapa.open) encher(false); });
-    apertado(verMapa, false);
-    ferramentas.append(verMapa);
-
     const cheio = el('button', 'mapa-botao', 'Tela cheia');
     cheio.type = 'button';
     const encher = sim => {
@@ -96,11 +90,7 @@
       if (aoVivo) barra.after(aoVivo);
       const b = botao('', 'caminhao', 'Caminhões', () => verCaminhoes.click());
       apertado(b, false);
-      addEventListener('caminhoes-lista', ev => {
-        apertado(b, ev.detail);
-        // O botao abriu o mapa; o segundo toque fecha os dois.
-        if (!ev.detail && !(acompanha && largo.matches)) mapa.open = false;
-      });
+      addEventListener('caminhoes-lista', ev => apertado(b, ev.detail));
       ferramentas.append(b);
       const relatorio = id('exportarRelatorio');
       if (relatorio) {
@@ -435,16 +425,9 @@
           dizerHora('Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
         }, err => console.error(colecao + ':', err)));
       }
-      // No computador o mapa do controlador e de vendas fica sempre ao lado.
-      const aoLado = () => { if (acompanha && largo.matches) mapa.open = true; };
-      aoLado();
-      largo.addEventListener('change', aoLado);
-      // Veio do botao "Mapa das rotas" da lista.
-      if (location.search === '?ver=mapa') {
-        history.replaceState(null, '', location.pathname);
-        mapa.open = true;
-        setTimeout(() => mapa.scrollIntoView({ block: 'center' }), 150);
-      }
+      mapa.open = true;
+      // Veio do botao "Mapa das rotas" da lista: o mapa ja' e' o primeiro da tela.
+      if (location.search === '?ver=mapa') history.replaceState(null, '', location.pathname);
     }
     if (document.body.classList.contains('bloqueado')) addEventListener('tela-liberada', () => setTimeout(liberada), { once: true });
     else liberada();
