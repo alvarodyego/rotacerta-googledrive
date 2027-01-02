@@ -297,7 +297,7 @@ window.Acesso = (function () {
     // Motorista e supervisor de vendas nao tem a barra.
     const tirar = () => {
       antes.remove();
-      document.querySelectorAll('.voltar-topo').forEach(b => b.remove());
+      document.querySelectorAll('.voltar-topo, .ferramentas.na-lista').forEach(b => b.remove());
       document.documentElement.classList.remove('gestao');
     };
     if (!ehGestao()) { if (antes) tirar(); return; }
@@ -394,6 +394,23 @@ window.Acesso = (function () {
     // As paginas de dias antigos ainda trazem os atalhos que a barra substitui.
     const atalhos = document.querySelector('.atalhos');
     if (atalhos) atalhos.remove();
+    // A lista e' a primeira tela de quem entra pelo link principal: o mapa das
+    // rotas e a posicao dos caminhoes, que ficam no painel, abrem daqui tambem
+    // (pedido da empresa, 01/01/2027). Quem ja' veio do painel volta ao mesmo.
+    const comMapa = [minha, TELAS.admin, TELAS.painel, TELAS.analista].find(t => telas.some(q => q !== 'vendas' && TELAS[q] === t));
+    if (naListaDeRotas && comMapa) {
+      const atalho = (desenho, texto, destino) => {
+        const b = el('button', { type: 'button' });
+        b.innerHTML = icone(desenho);
+        b.append(texto);
+        b.addEventListener('click', () => { location.href = destino; });
+        return b;
+      };
+      const atalhosDoMapa = el('div', { className: 'ferramentas na-lista' }, atalho('mapa', 'Mapa das rotas', pasta + comMapa + '?ver=mapa'));
+      // O painel do analista nao tem os caminhoes. A posicao e' a de agora: abre na tela de hoje.
+      if (comMapa !== TELAS.analista) atalhosDoMapa.append(atalho('caminhao', 'Caminhões', RAIZ + PASTA + comMapa + '?ver=caminhoes'));
+      document.querySelector('main').prepend(atalhosDoMapa);
+    }
     if (naListaDeRotas && sessionStorage.getItem(TODAS)) mostrarTodas();
     if (!semBanco) { mostrarMarcadas(); setTimeout(contarMarcadas, 1500); }
   }

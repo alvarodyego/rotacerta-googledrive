@@ -77,7 +77,7 @@ def codigo_acesso() -> str:
     s = trocar(s, "  if (!document.querySelector('link[href$=\"app.css\"]')) document.head.append(el('link', { rel: 'stylesheet', href: RAIZ + 'visual.css' }));\n", "")
     s = trocar(s, "    document.head.append(el('script', { src: RAIZ + 'painel.js' }));\n", "")
     s = trocar(s, "RAIZ + 'assets/logo-og.png'", "__amb.logo", 2)
-    s = trocar(s, "document.referrer", "__amb.referrer")
+    s = trocar(s, "document.referrer", "__amb.referrer", 2)  # o segundo e' da porta do site, que aqui nao roda
     # A tela do motorista abre no site, em outra aba: a daqui nao muda.
     s = trocar(s, "    motorista.addEventListener('click', () => sessionStorage.removeItem(TODAS));\n", "")
     s = trocar(s, "  function mostrarQuem() {\n    mostrarMenu();\n", "  function mostrarQuem() {\n    mostrarMenu();\n    __amb.aoMudar(ehGestao());\n")

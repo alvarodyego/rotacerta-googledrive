@@ -439,6 +439,12 @@
       const aoLado = () => { if (acompanha && largo.matches) mapa.open = true; };
       aoLado();
       largo.addEventListener('change', aoLado);
+      // Veio do botao "Mapa das rotas" da lista.
+      if (location.search === '?ver=mapa') {
+        history.replaceState(null, '', location.pathname);
+        mapa.open = true;
+        setTimeout(() => mapa.scrollIntoView({ block: 'center' }), 150);
+      }
     }
     if (document.body.classList.contains('bloqueado')) addEventListener('tela-liberada', () => setTimeout(liberada), { once: true });
     else liberada();
