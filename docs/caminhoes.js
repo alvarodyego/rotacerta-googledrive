@@ -51,9 +51,10 @@
     porRelatorio();
   }
 
-  // Exportar o relatorio dos motoristas (pedido da empresa, 01/01/2027). Aqui so'
-  // ha' o endereco: a planilha fica no SharePoint, que exige a conta da empresa e
-  // so' entrega para a gestao. NUNCA traga os dados dela para este site, que e' aberto.
+  // Exportar o relatorio dos motoristas (pedido da empresa, 01/01/2027). No site,
+  // vem do servico "relatorio" com a entrada do painel (adm e controlador), sem
+  // conta Microsoft; nos paineis de dentro do SharePoint, e' o arquivo de la'.
+  // NUNCA traga os dados dela para este site, que e' aberto.
   // O relatorio e' so' de Araguaina (registrar_paradas.py), a partir de 12/2026.
   function porRelatorio() {
     if (/\/(guarai|araguatins)\//.test(location.pathname)) return;
@@ -66,7 +67,7 @@
       '<div style="padding:12px 2px 2px"><label for="mesRelatorio" style="display:block;margin-bottom:4px;font-weight:600">Mês do relatório</label>' +
       '<select id="mesRelatorio" autocomplete="off" style="box-sizing:border-box;width:100%;min-height:46px;padding:8px 10px;border:1px solid #c3ccc7;border-radius:8px;background:#fff;color:#1d2722;font:inherit;font-size:1rem"></select>' +
       '<a id="baixarRelatorio" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:48px;margin:10px 0;border-radius:10px;background:#0a6b41;color:#fff;font-weight:600;text-decoration:none">Baixar planilha (Excel)</a>' +
-      '</div>';
+      '<p id="erroRelatorio" role="alert" hidden style="margin:0;color:#b91c1c"></p></div>';
     const mes = gaveta.querySelector('select'), baixar = gaveta.querySelector('a');
     const apontar = () => { baixar.href = SITE + '/_layouts/15/download.aspx?SourceUrl=' + encodeURIComponent(ARQUIVO + mes.value + '.xlsx'); };
     const hoje = new Date();
@@ -79,7 +80,47 @@
     }
     mes.addEventListener('change', apontar);
     apontar();
+    if (window.Porta) pelaEntrada(mes, baixar, gaveta.querySelector('p'));
     barra.append(gaveta);
+  }
+
+  function pelaEntrada(mes, baixar, erro) {
+    const SERVICO = 'https://nehrokxgytzigccwmtru.supabase.co/functions/v1/relatorio?forceFunctionRegion=sa-east-1';
+    const rotulo = baixar.textContent;
+    let baixando = false;
+    baixar.removeAttribute('target');
+    baixar.setAttribute('role', 'button');
+    mes.addEventListener('change', () => { erro.hidden = true; });
+    baixar.addEventListener('click', async ev => {
+      ev.preventDefault();
+      if (baixando) return;
+      baixando = true;
+      erro.hidden = true;
+      baixar.textContent = 'Baixando...';
+      const qual = mes.value;
+      try {
+        let eu = null;
+        try { eu = JSON.parse(localStorage.getItem('acesso_login')); } catch (e) { /* sem entrada individual */ }
+        const r = await fetch(SERVICO, { method: 'POST', headers: { 'content-type': 'application/json' },
+          signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined,
+          body: JSON.stringify({ mes: qual, sessao: eu && eu.sessao, antiga: sessionStorage.getItem('painel_desbloqueado') }) });
+        const dados = await r.json().catch(() => ({}));
+        if (!r.ok) throw Object.assign(new Error(dados.erro || 'O serviço não respondeu. Tente de novo.'), { doServico: true });
+        const bytes = Uint8Array.from(atob(dados.arquivo), c => c.charCodeAt(0));
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+        a.download = 'RELATORIO MOTORISTAS ' + qual + '.xlsx';
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      } catch (err) {
+        erro.textContent = err.doServico ? err.message : 'Não foi possível baixar. Confira a internet e tente de novo.';
+        erro.hidden = false;
+      }
+      baixar.textContent = rotulo;
+      baixando = false;
+    });
   }
 
   // A posicao e' a de agora: nao faz sentido em cima de uma rota antiga.
