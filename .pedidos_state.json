@@ -10,7 +10,7 @@
     "00 - Base de Dados - OG/Pedidos/PEDIDOS 3674 122026.CSV": "2027-01-01T10:57:33Z",
     "00 - Base de Dados - OG/Base Clientes/CLIENTES 3674.CSV": "2027-01-01T10:56:09Z"
   },
-  "momento": "2027-01-01 True v31",
+  "momento": "2027-01-02 False v31",
   "contatos": "459ea764aaf87159",
   "inicial": "2026-12-31",
   "revendas": {
@@ -27,7 +27,7 @@
         "00 - Base de Dados - OG/Pedidos/PEDIDOS 3675 122026.CSV": "2027-01-01T10:43:21Z",
         "00 - Base de Dados - OG/Base Clientes/CLIENTES 3675.CSV": "2027-01-01T10:42:29Z"
       },
-      "momento": "2027-01-01 True v31"
+      "momento": "2027-01-02 False v31"
     },
     "2737": {
       "dias": {
@@ -43,7 +43,7 @@
         "00 - Base de Dados - OG/Pedidos/PEDIDOS 2737 122026.CSV": "2027-01-01T10:43:04Z",
         "00 - Base de Dados - OG/Base Clientes/CLIENTES 2737.CSV": "2027-01-01T10:42:19Z"
       },
-      "momento": "2027-01-01 True v31"
+      "momento": "2027-01-02 False v31"
     }
   }
 }
