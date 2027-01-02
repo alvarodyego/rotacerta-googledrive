@@ -13,14 +13,18 @@ clientes de cada rota, do ENTREGAS, gravado por enviar_confirmacoes.py.
 
 A pasta LOCALIZACAO e' lida so' pelos gestores. Posicao, nome e endereco de
 cliente nunca vao para docs/, para o Firestore nem para o log, que sao publicos.
+A planilha vai tambem para o servico "relatorio" (supabase/relatorio), que so' a
+entrega a quem entrou no painel como adm ou controlador.
 """
 from __future__ import annotations
 
+import base64
 import csv
 import io
 import json
 import os
 import sys
+import urllib.request
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
 from math import cos, hypot, radians
@@ -32,7 +36,8 @@ from pedidos_parser import PedidosError, _placa, ler_clientes
 from publicar_pedidos import BASE, BRASILIA, REVENDA
 from relatorio_motoristas import montar_relatorio
 from sharepoint_client import (
-    ArquivoNaoEncontrado, SharePointError, baixar, gravar_na_biblioteca, ler_da_biblioteca, obter_token,
+    ArquivoNaoEncontrado, SharePointError, _abrir, baixar, gravar_na_biblioteca, identidade_do_github,
+    ler_da_biblioteca, obter_token,
 )
 
 INICIO = date(2026, 12, 30)  # primeiro dia com as posicoes do dia inteiro
@@ -54,6 +59,8 @@ VERSAO = 6  # mudar quando mudar o calculo, para refazer os dias ja' fechados
 
 PASTA = f"{REVENDA}/GERAL/LOCALIZACAO"
 CONTROLE = f"{PASTA}/PARADAS/controle.json"
+SERVICO = "https://nehrokxgytzigccwmtru.supabase.co/functions/v1/relatorio?forceFunctionRegion=sa-east-1"
+PUBLICO = "rota-certa-banco"
 CLIENTE, FORA, NA_BASE, PONTA = "No cliente", "Fora dos clientes", "Na distribuidora", "Noite, início ou fim do dia"
 COLUNAS = ("Data", "DataRota", "Revenda", "Romaneio", "Placa", "Motorista", "Tipo", "CodigoCliente", "Cliente",
            "Endereco", "Chegada", "Saida", "Minutos", "MargemMin", "ClientesJunto", "Observacao",
@@ -295,6 +302,13 @@ def _ler(token: str, biblioteca: str, caminho: str) -> list[dict]:
         return []
 
 
+def enviar_ao_painel(mes: date, conteudo: bytes) -> None:
+    """Para o botao Relatorio dos paineis: a gestao baixa com a entrada dela (supabase/relatorio)."""
+    corpo = json.dumps({"github": identidade_do_github(PUBLICO), "mes": f"{mes:%m%Y}",
+                        "arquivo": base64.b64encode(conteudo).decode()}).encode()
+    _abrir(urllib.request.Request(SERVICO, corpo, {"Content-Type": "application/json"}), "Enviar o relatorio ao painel")
+
+
 def _mes_anterior(dia: date) -> date:
     return dia.replace(day=1) - timedelta(days=1)
 
@@ -381,6 +395,7 @@ def main() -> None:
 
         todas = [l for linhas in paradas.values() for l in linhas]
         pendente = False
+        falha_no_painel = ""
         for mes in meses:
             conteudo = montar_relatorio(mes, todas, entregas.get(mes, []), enderecos, INICIO, ENTREGAS_DESDE, agora)
             try:
@@ -390,6 +405,12 @@ def main() -> None:
                     raise
                 pendente = True
                 print("::warning::O relatorio esta' aberto por alguem; a proxima execucao tenta de novo.")
+            try:
+                enviar_ao_painel(mes, conteudo)
+            except SharePointError as exc:
+                pendente, falha_no_painel = True, str(exc)
+        if falha_no_painel:
+            print(f"::warning::O relatorio do painel ficou para a proxima execucao ({falha_no_painel})")
         # Por ultimo: se algo falhar antes, a proxima execucao refaz.
         controle["feito"] = "" if pendente else agora.isoformat()
         gravar_na_biblioteca(token, biblioteca, CONTROLE, json.dumps(controle).encode())

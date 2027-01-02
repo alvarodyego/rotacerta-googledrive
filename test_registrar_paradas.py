@@ -1,3 +1,4 @@
+import base64
 import io
 import json
 import os
@@ -139,7 +140,8 @@ class TestExecucao(unittest.TestCase):
         self.arquivos = {
             f"{GERAL}/122026/POSICOES 2026-12-30.csv": (cab + "2026-12-29;R1;ABC-1D23;721;2026-12-30 08:05:00;-7.19;-48.2;0;Rua A").encode("utf-8-sig"),
             "3674/GERAL/ENTREGAS 122026.csv": (";".join(e) + "\n" + ";".join(e.values())).encode("utf-8-sig")}
-        self.erro_ao_gravar = None
+        self.erro_ao_gravar = self.erro_no_painel = None
+        self.no_painel = {}
         self.historico = [{"latitude": a.lat, "longitude": a.lon, "speed": a.velocidade, "valid": True, "address": "Rua A",
                            "fixTime": a.quando.astimezone(timezone.utc).isoformat()}
                           for a in no_meio(p("08:00", BAR, 30), p("08:01", BAR), p("08:20", BAR), p("08:21", BAR, 20))]
@@ -154,6 +156,14 @@ class TestExecucao(unittest.TestCase):
             if self.erro_ao_gravar and caminho.endswith(".xlsx"):
                 raise SharePointError(self.erro_ao_gravar)
             self.arquivos[caminho] = conteudo
+
+        def ao_painel(req, etapa):
+            if self.erro_no_painel:
+                raise SharePointError(self.erro_no_painel)
+            corpo = json.loads(req.data)
+            self.assertEqual(corpo["github"], "identidade")
+            self.no_painel[corpo["mes"]] = base64.b64decode(corpo["arquivo"])
+            return b"{}"
 
         def infleet(chave, consulta, variaveis):
             if consulta == rp.VEICULOS:
@@ -173,6 +183,8 @@ class TestExecucao(unittest.TestCase):
                 mock.patch.object(rp, "ler_clientes", return_value={"1": cliente}), \
                 mock.patch.object(rp, "consultar_infleet", side_effect=infleet), \
                 mock.patch.object(rp, "ler_da_biblioteca", side_effect=ler), \
+                mock.patch.object(rp, "identidade_do_github", return_value="identidade"), \
+                mock.patch.object(rp, "_abrir", side_effect=ao_painel), \
                 mock.patch.object(rp, "gravar_na_biblioteca", side_effect=gravar), mock.patch("builtins.print") as imprime:
             d.now.return_value = agora
             rp.main()
@@ -233,6 +245,22 @@ class TestExecucao(unittest.TestCase):
     def test_relatorio_aberto_por_alguem_nao_perde_as_paradas(self):
         self.erro_ao_gravar = "Gravar na biblioteca: HTTP 423 resourceLocked"
         self.rodar(datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA))
+        self.assertTrue(self.paradas())
+        self.assertEqual(self.controle()["feito"], "")
+
+    def test_painel_recebe_a_mesma_planilha_mesmo_com_a_do_sharepoint_aberta(self):
+        self.rodar(datetime(2027, 1, 1, 6, 0, tzinfo=rp.BRASILIA))
+        for mes in ("122026", "012027"):
+            self.assertEqual(self.no_painel[mes], self.arquivos[f"{GERAL}/PARADAS/RELATORIO MOTORISTAS {mes}.xlsx"])
+        self.no_painel = {}
+        self.erro_ao_gravar = "HTTP 423"
+        self.rodar(datetime(2027, 1, 1, 8, 0, tzinfo=rp.BRASILIA))
+        self.assertEqual(set(self.no_painel), {"122026", "012027"})
+
+    def test_painel_fora_do_ar_nao_perde_as_paradas(self):
+        self.erro_no_painel = "Enviar o relatorio ao painel: HTTP 500"
+        log = self.rodar(datetime(2026, 12, 31, 6, 0, tzinfo=rp.BRASILIA))
+        self.assertIn("proxima execucao", log)
         self.assertTrue(self.paradas())
         self.assertEqual(self.controle()["feito"], "")
 
